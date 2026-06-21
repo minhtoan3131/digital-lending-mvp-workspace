@@ -1,23 +1,46 @@
-# Maven
+# Maven build output
 target/
+
+# Maven Wrapper runtime jar
+.mvn/wrapper/maven-wrapper.jar
 
 # IntelliJ IDEA
 .idea/
+*.iws
 *.iml
+*.ipr
 out/
+
+# Eclipse / Spring Tool Suite
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+# VS Code
+.vscode/
 
 # macOS
 .DS_Store
+.AppleDouble
+.LSOverride
 
-# Runtime files
+# Local environment and secrets
+.env
+.env.local
+.env.*.local
+
+!.env.example
+!.env.local.example
+
+# Local runtime output
 logs/
 tmp/
 
-# Local environment
-.env
-.env.local
-
-# Maven Wrapper phải được commit
-!.mvn/
-!mvnw
-!mvnw.cmd
+# Editor temporary files
+*.swp
+*.swo
+*~

@@ -1,0 +1,47 @@
+# Maven
+target/
+
+.mvn/wrapper/maven-wrapper.jar
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Eclipse / Spring Tool Suite
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Local environment
+.env
+.env.local
+.env.*.local
+
+!.env.example
+!.env.local.example
+
+# Runtime output
+logs/
+tmp/
+
+local-dms-storage/
+
+# Editor temporary files
+*.swp
+*.swo
+*~
