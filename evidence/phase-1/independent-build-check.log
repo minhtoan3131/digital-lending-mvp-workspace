@@ -1,0 +1,323 @@
+== Independent build check ==
+
+Building lending-bff-gateway
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------< com.digitalbank.lending:lending-bff-gateway >-------------
+[INFO] Building lending-bff-gateway 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.4.1:clean (default-clean) @ lending-bff-gateway ---
+[INFO] Deleting /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway/target
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ lending-bff-gateway ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ lending-bff-gateway ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 6 source files with javac [debug parameters release 21] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ lending-bff-gateway ---
+[INFO] skip non existing resourceDirectory /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ lending-bff-gateway ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 3 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway/src/test/java/com/digitalbank/lending/bff/HealthEndpointTest.java: /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway/src/test/java/com/digitalbank/lending/bff/HealthEndpointTest.java uses unchecked or unsafe operations.
+[INFO] /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway/src/test/java/com/digitalbank/lending/bff/HealthEndpointTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ lending-bff-gateway ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.digitalbank.lending.bff.BffGatewayApplicationTest
+14:51:21.622 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.bff.BffGatewayApplicationTest]: BffGatewayApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+14:51:21.681 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.BffGatewayApplicationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-06-21T14:51:21.911+07:00  INFO 69512 --- [lending-bff-gateway] [           main] c.d.l.bff.BffGatewayApplicationTest      : Starting BffGatewayApplicationTest using Java 21.0.6 with PID 69512 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway)
+2026-06-21T14:51:21.912+07:00  INFO 69512 --- [lending-bff-gateway] [           main] c.d.l.bff.BffGatewayApplicationTest      : No active profile set, falling back to 1 default profile: "default"
+2026-06-21T14:51:22.629+07:00  INFO 69512 --- [lending-bff-gateway] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-06-21T14:51:22.660+07:00  INFO 69512 --- [lending-bff-gateway] [           main] c.d.l.bff.BffGatewayApplicationTest      : Started BffGatewayApplicationTest in 0.913 seconds (process running for 1.419)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.734 s -- in com.digitalbank.lending.bff.BffGatewayApplicationTest
+[INFO] Running com.digitalbank.lending.bff.HealthEndpointTest
+2026-06-21T14:51:23.313+07:00  INFO 69512 --- [lending-bff-gateway] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.bff.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-06-21T14:51:23.315+07:00  INFO 69512 --- [lending-bff-gateway] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.HealthEndpointTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-06-21T14:51:23.330+07:00  INFO 69512 --- [lending-bff-gateway] [           main] c.d.lending.bff.HealthEndpointTest       : Starting HealthEndpointTest using Java 21.0.6 with PID 69512 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway)
+2026-06-21T14:51:23.331+07:00  INFO 69512 --- [lending-bff-gateway] [           main] c.d.lending.bff.HealthEndpointTest       : No active profile set, falling back to 1 default profile: "default"
+2026-06-21T14:51:23.525+07:00  INFO 69512 --- [lending-bff-gateway] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-06-21T14:51:23.534+07:00  INFO 69512 --- [lending-bff-gateway] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-06-21T14:51:23.534+07:00  INFO 69512 --- [lending-bff-gateway] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-06-21T14:51:23.553+07:00  INFO 69512 --- [lending-bff-gateway] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-06-21T14:51:23.554+07:00  INFO 69512 --- [lending-bff-gateway] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 222 ms
+2026-06-21T14:51:23.628+07:00  INFO 69512 --- [lending-bff-gateway] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-06-21T14:51:23.744+07:00  INFO 69512 --- [lending-bff-gateway] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 51135 (http) with context path '/'
+2026-06-21T14:51:23.747+07:00  INFO 69512 --- [lending-bff-gateway] [           main] c.d.lending.bff.HealthEndpointTest       : Started HealthEndpointTest in 0.43 seconds (process running for 2.507)
+2026-06-21T14:51:23.828+07:00  INFO 69512 --- [lending-bff-gateway] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-06-21T14:51:23.829+07:00  INFO 69512 --- [lending-bff-gateway] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-06-21T14:51:23.829+07:00  INFO 69512 --- [lending-bff-gateway] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.608 s -- in com.digitalbank.lending.bff.HealthEndpointTest
+[INFO] Running com.digitalbank.lending.bff.architecture.BffArchitectureTest
+2026-06-21T14:51:23.928+07:00  INFO 69512 --- [lending-bff-gateway] [           main] com.tngtech.archunit.core.PluginLoader   : Detected Java version 21.0.6
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.458 s -- in com.digitalbank.lending.bff.architecture.BffArchitectureTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ lending-bff-gateway ---
+[INFO] Building jar: /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway/target/lending-bff-gateway.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.15:repackage (repackage) @ lending-bff-gateway ---
+[INFO] Replacing main artifact /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway/target/lending-bff-gateway.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-bff-gateway/target/lending-bff-gateway.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.335 s
+[INFO] Finished at: 2026-06-21T14:51:25+07:00
+[INFO] ------------------------------------------------------------------------
+
+Building lending-saga-orchestrator
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------< com.digitalbank.lending:lending-saga-orchestrator >----------
+[INFO] Building lending-saga-orchestrator 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.4.1:clean (default-clean) @ lending-saga-orchestrator ---
+[INFO] Deleting /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator/target
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ lending-saga-orchestrator ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ lending-saga-orchestrator ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 19 source files with javac [debug parameters release 21] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ lending-saga-orchestrator ---
+[INFO] skip non existing resourceDirectory /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ lending-saga-orchestrator ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 3 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator/src/test/java/com/digitalbank/lending/saga/HealthEndpointTest.java: /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator/src/test/java/com/digitalbank/lending/saga/HealthEndpointTest.java uses unchecked or unsafe operations.
+[INFO] /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator/src/test/java/com/digitalbank/lending/saga/HealthEndpointTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ lending-saga-orchestrator ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
+14:51:27.935 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.saga.SagaOrchestratorApplicationTest]: SagaOrchestratorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+14:51:27.988 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.saga.SagaOrchestratorApplication for test class com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-06-21T14:51:28.199+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] c.d.l.s.SagaOrchestratorApplicationTest  : Starting SagaOrchestratorApplicationTest using Java 21.0.6 with PID 69653 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator)
+2026-06-21T14:51:28.199+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] c.d.l.s.SagaOrchestratorApplicationTest  : No active profile set, falling back to 1 default profile: "default"
+2026-06-21T14:51:28.846+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-06-21T14:51:28.879+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] c.d.l.s.SagaOrchestratorApplicationTest  : Started SagaOrchestratorApplicationTest in 0.835 seconds (process running for 1.312)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.429 s -- in com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
+[INFO] Running com.digitalbank.lending.saga.HealthEndpointTest
+2026-06-21T14:51:29.324+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.saga.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-06-21T14:51:29.326+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.saga.SagaOrchestratorApplication for test class com.digitalbank.lending.saga.HealthEndpointTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-06-21T14:51:29.341+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] c.d.lending.saga.HealthEndpointTest      : Starting HealthEndpointTest using Java 21.0.6 with PID 69653 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator)
+2026-06-21T14:51:29.341+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] c.d.lending.saga.HealthEndpointTest      : No active profile set, falling back to 1 default profile: "default"
+2026-06-21T14:51:29.511+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-06-21T14:51:29.518+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-06-21T14:51:29.519+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-06-21T14:51:29.537+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-06-21T14:51:29.537+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 195 ms
+2026-06-21T14:51:29.618+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-06-21T14:51:29.716+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 51138 (http) with context path '/'
+2026-06-21T14:51:29.720+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] c.d.lending.saga.HealthEndpointTest      : Started HealthEndpointTest in 0.391 seconds (process running for 2.153)
+2026-06-21T14:51:29.791+07:00  INFO 69653 --- [lending-saga-orchestrator] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-06-21T14:51:29.791+07:00  INFO 69653 --- [lending-saga-orchestrator] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-06-21T14:51:29.791+07:00  INFO 69653 --- [lending-saga-orchestrator] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.559 s -- in com.digitalbank.lending.saga.HealthEndpointTest
+[INFO] Running com.digitalbank.lending.saga.architecture.SagaArchitectureTest
+2026-06-21T14:51:29.887+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] com.tngtech.archunit.core.PluginLoader   : Detected Java version 21.0.6
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.441 s -- in com.digitalbank.lending.saga.architecture.SagaArchitectureTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ lending-saga-orchestrator ---
+[INFO] Building jar: /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator/target/lending-saga-orchestrator.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.15:repackage (repackage) @ lending-saga-orchestrator ---
+[INFO] Replacing main artifact /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator/target/lending-saga-orchestrator.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/lending-saga-orchestrator/target/lending-saga-orchestrator.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  4.698 s
+[INFO] Finished at: 2026-06-21T14:51:31+07:00
+[INFO] ------------------------------------------------------------------------
+
+Building external-systems-simulator
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------< com.digitalbank.lending:external-systems-simulator >---------
+[INFO] Building external-systems-simulator 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.4.1:clean (default-clean) @ external-systems-simulator ---
+[INFO] Deleting /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/target
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ external-systems-simulator ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ external-systems-simulator ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 15 source files with javac [debug parameters release 21] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ external-systems-simulator ---
+[INFO] skip non existing resourceDirectory /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ external-systems-simulator ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 3 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/src/test/java/com/digitalbank/lending/simulator/HealthEndpointTest.java: /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/src/test/java/com/digitalbank/lending/simulator/HealthEndpointTest.java uses unchecked or unsafe operations.
+[INFO] /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/src/test/java/com/digitalbank/lending/simulator/HealthEndpointTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ external-systems-simulator ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
+14:51:33.892 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest]: ExternalSystemsSimulatorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+14:51:33.946 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-06-21T14:51:34.158+07:00  INFO 69791 --- [external-systems-simulator] [           main] .ExternalSystemsSimulatorApplicationTest : Starting ExternalSystemsSimulatorApplicationTest using Java 21.0.6 with PID 69791 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator)
+2026-06-21T14:51:34.159+07:00  INFO 69791 --- [external-systems-simulator] [           main] .ExternalSystemsSimulatorApplicationTest : No active profile set, falling back to 1 default profile: "default"
+2026-06-21T14:51:34.802+07:00  INFO 69791 --- [external-systems-simulator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-06-21T14:51:34.834+07:00  INFO 69791 --- [external-systems-simulator] [           main] .ExternalSystemsSimulatorApplicationTest : Started ExternalSystemsSimulatorApplicationTest in 0.83 seconds (process running for 1.297)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.421 s -- in com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
+[INFO] Running com.digitalbank.lending.simulator.HealthEndpointTest
+2026-06-21T14:51:35.280+07:00  INFO 69791 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-06-21T14:51:35.281+07:00  INFO 69791 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.HealthEndpointTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-06-21T14:51:35.296+07:00  INFO 69791 --- [external-systems-simulator] [           main] c.d.l.simulator.HealthEndpointTest       : Starting HealthEndpointTest using Java 21.0.6 with PID 69791 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator)
+2026-06-21T14:51:35.296+07:00  INFO 69791 --- [external-systems-simulator] [           main] c.d.l.simulator.HealthEndpointTest       : No active profile set, falling back to 1 default profile: "default"
+2026-06-21T14:51:35.463+07:00  INFO 69791 --- [external-systems-simulator] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-06-21T14:51:35.472+07:00  INFO 69791 --- [external-systems-simulator] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-06-21T14:51:35.472+07:00  INFO 69791 --- [external-systems-simulator] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-06-21T14:51:35.489+07:00  INFO 69791 --- [external-systems-simulator] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-06-21T14:51:35.490+07:00  INFO 69791 --- [external-systems-simulator] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 192 ms
+2026-06-21T14:51:35.560+07:00  INFO 69791 --- [external-systems-simulator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-06-21T14:51:35.658+07:00  INFO 69791 --- [external-systems-simulator] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 51141 (http) with context path '/'
+2026-06-21T14:51:35.663+07:00  INFO 69791 --- [external-systems-simulator] [           main] c.d.l.simulator.HealthEndpointTest       : Started HealthEndpointTest in 0.38 seconds (process running for 2.126)
+2026-06-21T14:51:35.738+07:00  INFO 69791 --- [external-systems-simulator] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-06-21T14:51:35.738+07:00  INFO 69791 --- [external-systems-simulator] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-06-21T14:51:35.739+07:00  INFO 69791 --- [external-systems-simulator] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.579 s -- in com.digitalbank.lending.simulator.HealthEndpointTest
+[INFO] Running com.digitalbank.lending.simulator.architecture.SimulatorArchitectureTest
+2026-06-21T14:51:35.865+07:00  INFO 69791 --- [external-systems-simulator] [           main] com.tngtech.archunit.core.PluginLoader   : Detected Java version 21.0.6
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.454 s -- in com.digitalbank.lending.simulator.architecture.SimulatorArchitectureTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ external-systems-simulator ---
+[INFO] Building jar: /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/target/external-systems-simulator.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.15:repackage (repackage) @ external-systems-simulator ---
+[INFO] Replacing main artifact /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/target/external-systems-simulator.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/target/external-systems-simulator.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  4.793 s
+[INFO] Finished at: 2026-06-21T14:51:37+07:00
+[INFO] ------------------------------------------------------------------------
+PASSED: all applications build independently
