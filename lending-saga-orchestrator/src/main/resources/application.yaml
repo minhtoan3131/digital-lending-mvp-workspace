@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: lending-saga-orchestrator
+
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+  endpoint:
+    health:
+      show-details: never

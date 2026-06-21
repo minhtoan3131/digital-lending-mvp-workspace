@@ -1,0 +1,179 @@
+package com.digitalbank.lending.saga.architecture;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
+@AnalyzeClasses(
+        packages = "com.digitalbank.lending.saga",
+        importOptions = ImportOption.DoNotIncludeTests.class
+)
+class SagaArchitectureTest {
+
+    @ArchTest
+    static final ArchRule loanapplication_internal_must_not_be_used_by_other_modules =
+            noClasses()
+                    .that().resideOutsideOfPackage("..loanapplication..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..loanapplication.internal..");
+
+    @ArchTest
+    static final ArchRule disbursement_internal_must_not_be_used_by_other_modules =
+            noClasses()
+                    .that().resideOutsideOfPackage("..disbursement..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..disbursement.internal..");
+
+    @ArchTest
+    static final ArchRule idempotency_internal_must_not_be_used_by_other_modules =
+            noClasses()
+                    .that().resideOutsideOfPackage("..idempotency..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..idempotency.internal..");
+
+    @ArchTest
+    static final ArchRule outbox_internal_must_not_be_used_by_other_modules =
+            noClasses()
+                    .that().resideOutsideOfPackage("..outbox..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..outbox.internal..");
+
+    @ArchTest
+    static final ArchRule dlq_internal_must_not_be_used_by_other_modules =
+            noClasses()
+                    .that().resideOutsideOfPackage("..dlq..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..dlq.internal..");
+
+    @ArchTest
+    static final ArchRule operations_internal_must_not_be_used_by_other_modules =
+            noClasses()
+                    .that().resideOutsideOfPackage("..operations..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..operations.internal..");
+
+    @ArchTest
+    static final ArchRule audit_internal_must_not_be_used_by_other_modules =
+            noClasses()
+                    .that().resideOutsideOfPackage("..audit..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..audit.internal..");
+
+    @ArchTest
+    static final ArchRule query_internal_must_not_be_used_by_other_modules =
+            noClasses()
+                    .that().resideOutsideOfPackage("..query..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..query.internal..");
+
+    @ArchTest
+    static final ArchRule domain_must_not_depend_on_spring_web_or_persistence =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..domain..",
+                            "..internal.domain.."
+                    )
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.springframework.web..",
+                            "org.springframework.data..",
+                            "jakarta.persistence..",
+                            "org.hibernate.."
+                    )
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule application_core_must_not_depend_on_transport =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..application..",
+                            "..internal.application.."
+                    )
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.springframework.web..",
+                            "jakarta.servlet.."
+                    )
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule inbound_adapters_must_not_call_repositories_directly =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..adapter.in..",
+                            "..web.."
+                    )
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..repository..",
+                            "..persistence.."
+                    )
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule inbound_adapters_must_not_call_provider_clients_directly =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..adapter.in..",
+                            "..web.."
+                    )
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..adapter.out..",
+                            "..client.."
+                    )
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule workers_must_not_update_state_through_persistence_directly =
+            noClasses()
+                    .that().resideInAPackage("..worker..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..loanapplication.internal.persistence..",
+                            "..disbursement.internal.persistence..",
+                            "..idempotency.internal.persistence.."
+                    )
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule saga_must_not_use_webflux_or_workflow_engine =
+            noClasses()
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.springframework.web.reactive..",
+                            "org.springframework.statemachine..",
+                            "io.temporal..",
+                            "org.camunda.."
+                    );
+
+    @ArchTest
+    static final ArchRule saga_must_not_depend_on_other_service_source_code =
+            noClasses()
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "com.digitalbank.lending.bff..",
+                            "com.digitalbank.lending.simulator.."
+                    );
+
+    @ArchTest
+    static final ArchRule global_technical_packages_are_forbidden =
+            noClasses()
+                    .should().resideInAnyPackage(
+                            "com.digitalbank.lending.saga.controller..",
+                            "com.digitalbank.lending.saga.service..",
+                            "com.digitalbank.lending.saga.repository..",
+                            "com.digitalbank.lending.saga.client..",
+                            "com.digitalbank.lending.saga.common..",
+                            "com.digitalbank.lending.saga.util..",
+                            "com.digitalbank.lending.saga.helper.."
+                    );
+
+    @ArchTest
+    static final ArchRule god_saga_service_is_forbidden =
+            noClasses()
+                    .should().haveSimpleName("SagaService");
+}
