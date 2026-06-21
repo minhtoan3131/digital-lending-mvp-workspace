@@ -1,3 +1,93 @@
-name: digital-lending-mvp
+  name: digital-lending-mvp
 
-services: {}
+  services:
+    postgresql:
+      image: postgres:16-alpine
+      container_name: digital-lending-postgresql
+      environment:
+        POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
+        POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local_postgres_admin_password}
+        POSTGRES_DB: ${POSTGRES_DEFAULT_DB:-postgres}
+      ports:
+        - "127.0.0.1:5432:5432"
+      volumes:
+        - postgres_data:/var/lib/postgresql/data
+      networks:
+        - digital_lending_local
+      healthcheck:
+        test:
+          [
+            "CMD-SHELL",
+            "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"
+          ]
+        interval: 10s
+        timeout: 5s
+        retries: 10
+        start_period: 10s
+
+    redis:
+      image: redis:7-alpine
+      container_name: digital-lending-redis
+      command:
+        - redis-server
+        - --appendonly
+        - "yes"
+      ports:
+        - "127.0.0.1:6379:6379"
+      volumes:
+        - redis_data:/data
+      networks:
+        - digital_lending_local
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 10s
+        timeout: 5s
+        retries: 10
+        start_period: 5s
+
+    keycloak:
+      image: quay.io/keycloak/keycloak:26.6.3
+      container_name: digital-lending-keycloak
+      command:
+        - start-dev
+        - --http-port=8080
+        - --hostname-strict=false
+        - --health-enabled=true
+      environment:
+        KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+        KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local_keycloak_admin_password}
+      ports:
+        - "127.0.0.1:8446:8080"
+      volumes:
+        - keycloak_data:/opt/keycloak/data
+      networks:
+        digital_lending_local:
+          aliases:
+            - keycloak.local
+      healthcheck:
+        test:
+          [
+            "CMD-SHELL",
+            "bash -ec '</dev/tcp/127.0.0.1/8080'"
+          ]
+        interval: 10s
+        timeout: 5s
+        retries: 30
+        start_period: 30s
+
+  networks:
+    digital_lending_local:
+      name: digital-lending-local
+
+  volumes:
+    postgres_data:
+      name: digital_lending_postgres_data
+
+    redis_data:
+      name: digital_lending_redis_data
+
+    keycloak_data:
+      name: digital_lending_keycloak_data
+
+    dms_binary_volume:
+      name: digital_lending_dms_binary_volume
