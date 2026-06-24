@@ -1,0 +1,5 @@
+{
+  "issuer": "http://127.0.0.1:8446/realms/digital-lending-mvp",
+  "token_endpoint": "http://127.0.0.1:8446/realms/digital-lending-mvp/protocol/openid-connect/token",
+  "jwks_uri": "http://127.0.0.1:8446/realms/digital-lending-mvp/protocol/openid-connect/certs"
+}
