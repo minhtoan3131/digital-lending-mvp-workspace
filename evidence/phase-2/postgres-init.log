@@ -1,0 +1,95 @@
+digital-lending-postgresql  | The files belonging to this database system will be owned by user "postgres".
+digital-lending-postgresql  | This user must also own the server process.
+digital-lending-postgresql  | 
+digital-lending-postgresql  | The database cluster will be initialized with locale "en_US.utf8".
+digital-lending-postgresql  | The default database encoding has accordingly been set to "UTF8".
+digital-lending-postgresql  | The default text search configuration will be set to "english".
+digital-lending-postgresql  | 
+digital-lending-postgresql  | Data page checksums are disabled.
+digital-lending-postgresql  | 
+digital-lending-postgresql  | fixing permissions on existing directory /var/lib/postgresql/data ... ok
+digital-lending-postgresql  | creating subdirectories ... ok
+digital-lending-postgresql  | selecting dynamic shared memory implementation ... posix
+digital-lending-postgresql  | selecting default max_connections ... 100
+digital-lending-postgresql  | selecting default shared_buffers ... 128MB
+digital-lending-postgresql  | selecting default time zone ... UTC
+digital-lending-postgresql  | creating configuration files ... ok
+digital-lending-postgresql  | running bootstrap script ... ok
+digital-lending-postgresql  | sh: locale: not found
+digital-lending-postgresql  | 2026-06-24 01:26:33.164 UTC [35] WARNING:  no usable system locales were found
+digital-lending-postgresql  | performing post-bootstrap initialization ... ok
+digital-lending-postgresql  | syncing data to disk ... ok
+digital-lending-postgresql  | 
+digital-lending-postgresql  | 
+digital-lending-postgresql  | Success. You can now start the database server using:
+digital-lending-postgresql  | 
+digital-lending-postgresql  |     pg_ctl -D /var/lib/postgresql/data -l logfile start
+digital-lending-postgresql  | 
+digital-lending-postgresql  | initdb: warning: enabling "trust" authentication for local connections
+digital-lending-postgresql  | initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+digital-lending-postgresql  | waiting for server to start....2026-06-24 01:26:33.496 UTC [41] LOG:  starting PostgreSQL 16.14 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+digital-lending-postgresql  | 2026-06-24 01:26:33.497 UTC [41] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+digital-lending-postgresql  | 2026-06-24 01:26:33.499 UTC [44] LOG:  database system was shut down at 2026-06-24 01:26:33 UTC
+digital-lending-postgresql  | 2026-06-24 01:26:33.501 UTC [41] LOG:  database system is ready to accept connections
+digital-lending-postgresql  |  done
+digital-lending-postgresql  | server started
+digital-lending-postgresql  | 
+digital-lending-postgresql  | /usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/001-create-local-databases.sh
+digital-lending-postgresql  | Ensuring role exists: saga_user
+digital-lending-postgresql  | DO
+digital-lending-postgresql  | Ensuring database exists: saga_db owned by saga_user
+digital-lending-postgresql  | CREATE DATABASE
+digital-lending-postgresql  | REVOKE
+digital-lending-postgresql  | GRANT
+digital-lending-postgresql  | REVOKE
+digital-lending-postgresql  | GRANT
+digital-lending-postgresql  | ALTER DEFAULT PRIVILEGES
+digital-lending-postgresql  | ALTER DEFAULT PRIVILEGES
+digital-lending-postgresql  | Ensuring role exists: simulator_user
+digital-lending-postgresql  | DO
+digital-lending-postgresql  | Ensuring database exists: simulator_db owned by simulator_user
+digital-lending-postgresql  | CREATE DATABASE
+digital-lending-postgresql  | REVOKE
+digital-lending-postgresql  | GRANT
+digital-lending-postgresql  | REVOKE
+digital-lending-postgresql  | GRANT
+digital-lending-postgresql  | ALTER DEFAULT PRIVILEGES
+digital-lending-postgresql  | ALTER DEFAULT PRIVILEGES
+digital-lending-postgresql  | Ensuring role exists: keycloak_user
+digital-lending-postgresql  | DO
+digital-lending-postgresql  | Ensuring database exists: keycloak_db owned by keycloak_user
+digital-lending-postgresql  | CREATE DATABASE
+digital-lending-postgresql  | REVOKE
+digital-lending-postgresql  | GRANT
+digital-lending-postgresql  | REVOKE
+digital-lending-postgresql  | GRANT
+digital-lending-postgresql  | ALTER DEFAULT PRIVILEGES
+digital-lending-postgresql  | ALTER DEFAULT PRIVILEGES
+digital-lending-postgresql  | POSTGRES_LOCAL_DATABASES_READY
+digital-lending-postgresql  | 
+digital-lending-postgresql  | /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/README.md
+digital-lending-postgresql  | 
+digital-lending-postgresql  | waiting for server to shut down....2026-06-24 01:26:33.742 UTC [41] LOG:  received fast shutdown request
+digital-lending-postgresql  | 2026-06-24 01:26:33.743 UTC [41] LOG:  aborting any active transactions
+digital-lending-postgresql  | 2026-06-24 01:26:33.744 UTC [41] LOG:  background worker "logical replication launcher" (PID 47) exited with exit code 1
+digital-lending-postgresql  | 2026-06-24 01:26:33.744 UTC [42] LOG:  shutting down
+digital-lending-postgresql  | 2026-06-24 01:26:33.745 UTC [42] LOG:  checkpoint starting: shutdown immediate
+digital-lending-postgresql  | 2026-06-24 01:26:33.840 UTC [42] LOG:  checkpoint complete: wrote 2784 buffers (17.0%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.025 s, sync=0.066 s, total=0.096 s; sync files=900, longest=0.030 s, average=0.001 s; distance=12860 kB, estimate=12860 kB; lsn=0/21862F0, redo lsn=0/21862F0
+digital-lending-postgresql  | 2026-06-24 01:26:33.844 UTC [41] LOG:  database system is shut down
+digital-lending-postgresql  |  done
+digital-lending-postgresql  | server stopped
+digital-lending-postgresql  | 
+digital-lending-postgresql  | PostgreSQL init process complete; ready for start up.
+digital-lending-postgresql  | 
+digital-lending-postgresql  | 2026-06-24 01:26:33.967 UTC [1] LOG:  starting PostgreSQL 16.14 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+digital-lending-postgresql  | 2026-06-24 01:26:33.967 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+digital-lending-postgresql  | 2026-06-24 01:26:33.967 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+digital-lending-postgresql  | 2026-06-24 01:26:33.969 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+digital-lending-postgresql  | 2026-06-24 01:26:33.972 UTC [74] LOG:  database system was shut down at 2026-06-24 01:26:33 UTC
+digital-lending-postgresql  | 2026-06-24 01:26:33.975 UTC [1] LOG:  database system is ready to accept connections
+digital-lending-postgresql  | 2026-06-24 01:26:47.765 UTC [86] ERROR:  relation "migration_model" does not exist at character 25
+digital-lending-postgresql  | 2026-06-24 01:26:47.765 UTC [86] STATEMENT:  SELECT ID, VERSION FROM MIGRATION_MODEL ORDER BY UPDATE_TIME DESC
+digital-lending-postgresql  | 2026-06-24 01:26:48.284 UTC [95] ERROR:  relation "public.databasechangeloglock" does not exist at character 22
+digital-lending-postgresql  | 2026-06-24 01:26:48.284 UTC [95] STATEMENT:  SELECT COUNT(*) FROM public.databasechangeloglock
+digital-lending-postgresql  | 2026-06-24 01:31:34.012 UTC [72] LOG:  checkpoint starting: time
+digital-lending-postgresql  | 2026-06-24 01:32:39.835 UTC [72] LOG:  checkpoint complete: wrote 637 buffers (3.9%); 0 WAL file(s) added, 0 removed, 0 recycled; write=65.731 s, sync=0.083 s, total=65.823 s; sync files=628, longest=0.007 s, average=0.001 s; distance=4505 kB, estimate=4505 kB; lsn=0/25EF960, redo lsn=0/25EC838

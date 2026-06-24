@@ -1,0 +1,145 @@
+{
+  "realm": "digital-lending-mvp",
+  "enabled": true,
+  "displayName": "Digital Lending MVP",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": false,
+
+  "roles": {
+    "realm": [
+      {
+        "name": "LENDING_OPERATIONS",
+        "description": "Local MVP operations role"
+      }
+    ]
+  },
+
+  "clientScopes": [
+    {
+      "name": "lending.dashboard.read",
+      "protocol": "openid-connect",
+      "description": "Read dashboard in local MVP"
+    },
+    {
+      "name": "lending.manual.read",
+      "protocol": "openid-connect",
+      "description": "Read manual resolution queue in local MVP"
+    },
+    {
+      "name": "lending.manual.resolve",
+      "protocol": "openid-connect",
+      "description": "Resolve manual items in local MVP"
+    },
+    {
+      "name": "lending.saga.invoke",
+      "protocol": "openid-connect",
+      "description": "Invoke Saga internal API in local MVP"
+    }
+  ],
+
+  "clients": [
+    {
+      "clientId": "local-customer-cli",
+      "name": "Local Customer CLI",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "lending.dashboard.read"
+      ]
+    },
+    {
+      "clientId": "local-operations-cli",
+      "name": "Local Operations CLI",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "lending.manual.read",
+        "lending.manual.resolve"
+      ]
+    },
+    {
+      "clientId": "lending-bff-gateway",
+      "name": "Lending BFF Gateway",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "local_bff_service_client_secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "lending.saga.invoke"
+      ]
+    },
+    {
+      "clientId": "lending-saga-orchestrator",
+      "name": "Lending Saga Orchestrator",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "local_saga_service_client_secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect"
+    }
+  ],
+
+  "users": [
+    {
+      "username": "customer-user-001",
+      "enabled": true,
+      "email": "customer-user-001@local.test",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "Customer",
+      "requiredActions": [],
+      "attributes": {
+        "cifCode": [
+          "CIF000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local_customer_password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "operator-001",
+      "enabled": true,
+      "email": "operator-001@local.test",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "Operator",
+      "requiredActions": [],
+      "realmRoles": [
+        "LENDING_OPERATIONS"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local_operator_password",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

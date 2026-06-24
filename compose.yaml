@@ -8,10 +8,23 @@
         POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
         POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local_postgres_admin_password}
         POSTGRES_DB: ${POSTGRES_DEFAULT_DB:-postgres}
+
+        SAGA_DB_NAME: ${SAGA_DB_NAME:-saga_db}
+        SAGA_DB_USER: ${SAGA_DB_USER:-saga_user}
+        SAGA_DB_PASSWORD: ${SAGA_DB_PASSWORD:-local_saga_db_password}
+
+        SIMULATOR_DB_NAME: ${SIMULATOR_DB_NAME:-simulator_db}
+        SIMULATOR_DB_USER: ${SIMULATOR_DB_USER:-simulator_user}
+        SIMULATOR_DB_PASSWORD: ${SIMULATOR_DB_PASSWORD:-local_simulator_db_password}
+
+        KEYCLOAK_DB_NAME: ${KEYCLOAK_DB_NAME:-keycloak_db}
+        KEYCLOAK_DB_USER: ${KEYCLOAK_DB_USER:-keycloak_user}
+        KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-local_keycloak_db_password}
       ports:
-        - "127.0.0.1:5432:5432"
+        - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
       volumes:
         - postgres_data:/var/lib/postgresql/data
+        - ./infrastructure/postgres:/docker-entrypoint-initdb.d:ro
       networks:
         - digital_lending_local
       healthcheck:
@@ -33,13 +46,13 @@
         - --appendonly
         - "yes"
       ports:
-        - "127.0.0.1:6379:6379"
+        - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
       volumes:
         - redis_data:/data
       networks:
         - digital_lending_local
       healthcheck:
-        test: ["CMD", "redis-cli", "ping"]
+        test: [ "CMD", "redis-cli", "ping" ]
         interval: 10s
         timeout: 5s
         retries: 10
@@ -53,17 +66,27 @@
         - --http-port=8080
         - --hostname-strict=false
         - --health-enabled=true
+        - --import-realm
       environment:
         KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
         KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local_keycloak_admin_password}
+
+        KC_DB: postgres
+        KC_DB_URL: jdbc:postgresql://postgresql:5432/${KEYCLOAK_DB_NAME:-keycloak_db}
+        KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak_user}
+        KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-local_keycloak_db_password}
       ports:
         - "127.0.0.1:8446:8080"
       volumes:
         - keycloak_data:/opt/keycloak/data
+        - ./infrastructure/keycloak:/opt/keycloak/data/import:ro
       networks:
         digital_lending_local:
           aliases:
             - keycloak.local
+      depends_on:
+        postgresql:
+          condition: service_healthy
       healthcheck:
         test:
           [
