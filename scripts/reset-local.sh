@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+
+# Script reset sạch hạ tầng local MVP bằng cách xóa container và volume Docker Compose.
+# Đây là thao tác phá hủy dữ liệu local của PostgreSQL, Redis, Keycloak và DMS volume.
+# Bắt buộc truyền --force để tránh xóa nhầm dữ liệu khi thao tác.
+
 set -euo pipefail
 
 ENV_FILE=".env.local"

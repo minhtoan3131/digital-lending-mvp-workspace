@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+
+# Script sinh local CA và server certificate phục vụ TLS trong môi trường phát triển local.
+
 set -euo pipefail
 
 CERT_DIR="infrastructure/certs/generated"
@@ -16,7 +19,7 @@ if ! command -v openssl >/dev/null 2>&1; then
   exit 1
 fi
 
-cat > "${OPENSSL_CONFIG}" <<'CONFIG'
+cat >"${OPENSSL_CONFIG}" <<'CONFIG'
 [ req ]
 default_bits       = 2048
 prompt             = no

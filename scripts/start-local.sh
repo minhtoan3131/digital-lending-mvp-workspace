@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+
+# Script khởi động hạ tầng local tối thiểu cho MVP.
+# Kiểm tra .env.local, kiểm tra Docker, tạo DMS binary volume nếu chưa có và start PostgreSQL, Redis, Keycloak.
+# Sau khi chạy xong, dùng health-check.sh để xác nhận môi trường đã sẵn sàng.
+
 set -euo pipefail
 
 ENV_FILE=".env.local"

@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# Script build và verify độc lập ba deployable unit của MVP.
+# Mỗi application được build bằng Maven Wrapper riêng để bảo đảm không có build lifecycle dùng chung.
+
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

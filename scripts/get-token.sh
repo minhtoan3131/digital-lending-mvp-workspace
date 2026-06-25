@@ -1,11 +1,42 @@
 #!/usr/bin/env bash
+
+# Script lấy access token từ Keycloak cho môi trường local MVP.
+# Hỗ trợ token cho Customer, Operator, BFF service client và Saga service client.
+# Dùng để test nhanh authentication/security flow hoặc export token cho các lệnh curl.
+
 set -euo pipefail
 
 ENV_FILE=".env.local"
 
-if [[ $# -ne 1 ]]; then
-  echo "Usage: $0 customer|operator|service|saga-service" >&2
+usage() {
+  echo "Usage: $0 customer|operator|service|saga-service [--raw]" >&2
+  echo "" >&2
+  echo "Examples:" >&2
+  echo "  $0 customer" >&2
+  echo "  $0 customer --raw" >&2
+  echo "  $0 operator --raw" >&2
+  echo "  $0 service --raw" >&2
+  echo "  $0 saga-service --raw" >&2
+}
+
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+  usage
   exit 1
+fi
+
+TOKEN_KIND="$1"
+OUTPUT_RAW=false
+
+if [[ $# -eq 2 ]]; then
+  case "$2" in
+  --raw)
+    OUTPUT_RAW=true
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+  esac
 fi
 
 if [[ ! -f "${ENV_FILE}" ]]; then
@@ -19,9 +50,17 @@ source "${ENV_FILE}"
 set +a
 
 REALM="${KEYCLOAK_REALM:-digital-lending-mvp}"
-TOKEN_ENDPOINT="http://127.0.0.1:8446/realms/${REALM}/protocol/openid-connect/token"
+TOKEN_ENDPOINT="${KEYCLOAK_TOKEN_ENDPOINT:-http://127.0.0.1:8446/realms/${REALM}/protocol/openid-connect/token}"
 
-case "$1" in
+require_jq_for_raw_output() {
+  if [[ "${OUTPUT_RAW}" == "true" ]] && ! command -v jq >/dev/null 2>&1; then
+    echo "ERROR: jq is required when using --raw." >&2
+    exit 1
+  fi
+}
+
+request_token() {
+  case "${TOKEN_KIND}" in
   customer)
     curl -fsS -X POST "${TOKEN_ENDPOINT}" \
       -H 'Content-Type: application/x-www-form-urlencoded' \
@@ -57,7 +96,18 @@ case "$1" in
     ;;
 
   *)
-    echo "Usage: $0 customer|operator|service|saga-service" >&2
+    usage
     exit 1
     ;;
-esac
+  esac
+}
+
+require_jq_for_raw_output
+
+TOKEN_RESPONSE="$(request_token)"
+
+if [[ "${OUTPUT_RAW}" == "true" ]]; then
+  printf '%s' "${TOKEN_RESPONSE}" | jq -er '.access_token'
+else
+  printf '%s' "${TOKEN_RESPONSE}" | jq .
+fi

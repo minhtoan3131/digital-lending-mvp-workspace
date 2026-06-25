@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# Script kiểm tra readiness của hạ tầng local MVP.
+# Xác nhận Docker Compose hợp lệ, PostgreSQL/Redis/Keycloak hoạt động, token local cấp được và DMS volume đọc/ghi được.
+
 set -euo pipefail
 
 ENV_FILE=".env.local"
@@ -28,7 +32,7 @@ record() {
   echo "${content}"
 
   if [[ "${WRITE_EVIDENCE}" == "true" ]]; then
-    printf '%s\n' "${content}" > "${EVIDENCE_DIR}/${name}"
+    printf '%s\n' "${content}" >"${EVIDENCE_DIR}/${name}"
   fi
 }
 
@@ -39,7 +43,7 @@ record "compose-config.txt" "COMPOSE_CONFIG_OK"
 echo "Checking running containers..."
 docker compose --env-file "${ENV_FILE}" ps
 if [[ "${WRITE_EVIDENCE}" == "true" ]]; then
-  docker compose --env-file "${ENV_FILE}" ps > "${EVIDENCE_DIR}/compose-ps.txt"
+  docker compose --env-file "${ENV_FILE}" ps >"${EVIDENCE_DIR}/compose-ps.txt"
 fi
 
 echo "Checking PostgreSQL readiness..."
@@ -68,8 +72,8 @@ record "redis-health.txt" "REDIS_PING_OK"
 
 echo "Checking Keycloak realm..."
 REALM="${KEYCLOAK_REALM:-digital-lending-mvp}"
-curl -fsS "http://127.0.0.1:8446/realms/${REALM}/.well-known/openid-configuration" \
-  | jq '{issuer, token_endpoint, jwks_uri}' >/tmp/digital-lending-keycloak-health.json
+curl -fsS "http://127.0.0.1:8446/realms/${REALM}/.well-known/openid-configuration" |
+  jq '{issuer, token_endpoint, jwks_uri}' >/tmp/digital-lending-keycloak-health.json
 record "keycloak-health.txt" "KEYCLOAK_REALM_OK"
 
 if [[ "${WRITE_EVIDENCE}" == "true" ]]; then
