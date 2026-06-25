@@ -1,0 +1,32 @@
+server:
+  port: ${SAGA_SERVER_PORT:8081}
+
+spring:
+  application:
+    name: lending-saga-orchestrator
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+digital-lending:
+  saga:
+    keycloak:
+      issuer-uri: ${KEYCLOAK_ISSUER_URI}
+      token-endpoint: ${KEYCLOAK_TOKEN_ENDPOINT}
+      service-audience: ${SAGA_KEYCLOAK_SERVICE_AUDIENCE:lending-saga-orchestrator}
+      operator-audience: ${SAGA_KEYCLOAK_OPERATOR_AUDIENCE:lending-saga-orchestrator}
+
+    service-client:
+      client-id: ${SAGA_SERVICE_CLIENT_ID:lending-saga-orchestrator}
+      client-secret: ${SAGA_SERVICE_CLIENT_SECRET}
+
+    database:
+      url: ${SAGA_DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/saga_db}
+      username: ${SAGA_DATABASE_USERNAME:saga_user}
+      password: ${SAGA_DATABASE_PASSWORD}
+
+    downstream:
+      simulator-base-url: ${SAGA_TO_SIMULATOR_BASE_URL:http://127.0.0.1:8082}

@@ -1,0 +1,27 @@
+server:
+  port: ${BFF_SERVER_PORT:8080}
+
+spring:
+  application:
+    name: lending-bff-gateway
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+digital-lending:
+  bff:
+    keycloak:
+      issuer-uri: ${KEYCLOAK_ISSUER_URI}
+      audience: ${BFF_KEYCLOAK_AUDIENCE:lending-bff-gateway}
+      token-endpoint: ${KEYCLOAK_TOKEN_ENDPOINT}
+
+    service-client:
+      client-id: ${BFF_SERVICE_CLIENT_ID:lending-bff-gateway}
+      client-secret: ${BFF_SERVICE_CLIENT_SECRET}
+
+    downstream:
+      saga-base-url: ${BFF_TO_SAGA_BASE_URL:http://127.0.0.1:8081}
+      simulator-base-url: ${BFF_TO_SIMULATOR_BASE_URL:http://127.0.0.1:8082}
