@@ -5,6 +5,12 @@ spring:
   application:
     name: lending-bff-gateway
 
+  security:
+    oauth2:
+      resource server:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+
 management:
   endpoints:
     web:
