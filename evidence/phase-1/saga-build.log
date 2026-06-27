@@ -31,9 +31,9 @@
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-[INFO] Running com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
-10:31:44.535 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.saga.SagaOrchestratorApplicationTest]: SagaOrchestratorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-10:31:44.602 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.saga.SagaOrchestratorApplication for test class com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
+[INFO] Running com.digitalbank.lending.saga.SagaOrchestratorApplicationIT
+10:31:44.535 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.saga.SagaOrchestratorApplicationIT]: SagaOrchestratorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+10:31:44.602 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.saga.SagaOrchestratorApplication for test class com.digitalbank.lending.saga.SagaOrchestratorApplicationIT
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -54,7 +54,7 @@ WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicA
 WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
 OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.656 s -- in com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.656 s -- in com.digitalbank.lending.saga.SagaOrchestratorApplicationIT
 [INFO] Running com.digitalbank.lending.saga.HealthEndpointTest
 2026-06-21T10:31:46.146+07:00  INFO 65273 --- [lending-saga-orchestrator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.saga.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
 2026-06-21T10:31:46.148+07:00  INFO 65273 --- [lending-saga-orchestrator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.saga.SagaOrchestratorApplication for test class com.digitalbank.lending.saga.HealthEndpointTest

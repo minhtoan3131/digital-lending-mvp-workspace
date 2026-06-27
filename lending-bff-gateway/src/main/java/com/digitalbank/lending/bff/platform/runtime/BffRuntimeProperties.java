@@ -9,6 +9,11 @@ public record BffRuntimeProperties(
         Downstream downstream
 ) {
     public void validate() {
+
+        requireNonNull(keycloak, "digital-lending.bff.keycloak");
+        requireNonNull(serviceClient, "digital-lending.bff.service-client");
+        requireNonNull(downstream, "digital-lending.bff.downstream");
+
         requireNonBlank(keycloak.issuerUri(), "digital-lending.bff.keycloak.issuer-uri");
         requireNonBlank(keycloak.audience(), "digital-lending.bff.keycloak.audience");
         requireNonBlank(keycloak.tokenEndpoint(), "digital-lending.bff.keycloak.token-endpoint");
@@ -40,6 +45,12 @@ public record BffRuntimeProperties(
     private static void requireNonBlank(String value, String propertyName) {
         if (value == null || value.isBlank()) {
             throw new IllegalStateException("Missing required runtime property: " + propertyName);
+        }
+    }
+
+    private static void requireNonNull(Object value, String propertyName) {
+        if (value == null) {
+            throw new IllegalStateException("Missing required runtime property group: " + propertyName);
         }
     }
 }

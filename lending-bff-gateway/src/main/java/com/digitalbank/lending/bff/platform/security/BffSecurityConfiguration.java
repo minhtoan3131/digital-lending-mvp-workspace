@@ -1,5 +1,7 @@
 package com.digitalbank.lending.bff.platform.security;
 
+import com.digitalbank.lending.bff.platform.error.BffAccessDeniedHandler;
+import com.digitalbank.lending.bff.platform.error.BffAuthenticationEntryPoint;
 import com.digitalbank.lending.bff.platform.runtime.BffRuntimeProperties;
 import com.digitalbank.lending.bff.platform.security.jwt.BffAudienceJwtValidator;
 import com.digitalbank.lending.bff.platform.security.jwt.CustomerRequiredClaimsJwtValidator;
@@ -29,20 +31,41 @@ import org.springframework.security.web.SecurityFilterChain;
  * test endpoint needs the {@code lending.dashboard.read} scope.
  * All other endpoints are closed by default.
  *
+ * <p>This class also connects standard error handlers for {@code 401}
+ * and {@code 403}. Those handlers return the BFF error response format
+ * and include {@code X-Correlation-ID}.
+ *
  * <p>This class also creates the JWT decoder. The decoder checks the
  * issuer, audience, required customer claims, and the RS256 algorithm.
  */
-
 @Configuration
 @EnableMethodSecurity
 class BffSecurityConfiguration {
 
     private static final String CUSTOMER_CONTEXT_SCOPE = "SCOPE_lending.dashboard.read";
 
+    /**
+     * Creates the HTTP security rules for BFF.
+     *
+     * <p>The BFF does not use server session, form login, basic login,
+     * or logout. Each request must bring its own Bearer token.
+     *
+     * <p>The configured error handlers make security errors use the same
+     * response format as other BFF errors.
+     *
+     * @param http the Spring HTTP security builder
+     * @param customerJwtAuthenticationConverter converter for customer JWT scopes
+     * @param authenticationEntryPoint handler for authentication failures
+     * @param accessDeniedHandler handler for access denied errors
+     * @return the security filter chain for BFF
+     * @throws Exception if Spring Security cannot build the filter chain
+     */
     @Bean
     SecurityFilterChain bffSecurityFilterChain(
             HttpSecurity http,
-            CustomerJwtAuthenticationConverter customerJwtAuthenticationConverter
+            CustomerJwtAuthenticationConverter customerJwtAuthenticationConverter,
+            BffAuthenticationEntryPoint authenticationEntryPoint,
+            BffAccessDeniedHandler accessDeniedHandler
     ) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -51,6 +74,10 @@ class BffSecurityConfiguration {
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/api/v1/_security/customer-context").hasAuthority(CUSTOMER_CONTEXT_SCOPE)
                         .anyRequest().denyAll()
+                )
+                .exceptionHandling(exceptionHandling -> exceptionHandling
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(customerJwtAuthenticationConverter))
@@ -62,6 +89,16 @@ class BffSecurityConfiguration {
         return http.build();
     }
 
+    /**
+     * Creates the JWT decoder for Customer JWT tokens.
+     *
+     * <p>The decoder gets public keys from the configured issuer.
+     * It only accepts the RS256 algorithm. It also checks the issuer,
+     * BFF audience, and required customer claims.
+     *
+     * @param properties BFF runtime properties
+     * @return the JWT decoder used by Spring Security
+     */
     @Bean
     JwtDecoder jwtDecoder(BffRuntimeProperties properties) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder

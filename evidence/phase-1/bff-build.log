@@ -31,9 +31,9 @@
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-[INFO] Running com.digitalbank.lending.bff.BffGatewayApplicationTest
-07:58:03.890 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.bff.BffGatewayApplicationTest]: BffGatewayApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-07:58:03.950 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.BffGatewayApplicationTest
+[INFO] Running com.digitalbank.lending.bff.BffGatewayApplicationIT
+07:58:03.890 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.bff.BffGatewayApplicationIT]: BffGatewayApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+07:58:03.950 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.BffGatewayApplicationIT
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -54,10 +54,10 @@ WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repositor
 WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
 WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.550 s -- in com.digitalbank.lending.bff.BffGatewayApplicationTest
-[INFO] Running com.digitalbank.lending.bff.HealthEndpointTest
-2026-06-21T07:58:05.393+07:00  INFO 62741 --- [lending-bff-gateway] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.bff.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-2026-06-21T07:58:05.395+07:00  INFO 62741 --- [lending-bff-gateway] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.HealthEndpointTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.550 s -- in com.digitalbank.lending.bff.BffGatewayApplicationIT
+[INFO] Running com.digitalbank.lending.bff.HealthEndpointIT
+2026-06-21T07:58:05.393+07:00  INFO 62741 --- [lending-bff-gateway] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.bff.HealthEndpointIT]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-06-21T07:58:05.395+07:00  INFO 62741 --- [lending-bff-gateway] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.HealthEndpointIT
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -81,7 +81,7 @@ WARNING: Dynamic loading of agents will be disallowed by default in a future rel
 2026-06-21T07:58:05.882+07:00  INFO 62741 --- [lending-bff-gateway] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
 2026-06-21T07:58:05.882+07:00  INFO 62741 --- [lending-bff-gateway] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
 2026-06-21T07:58:05.883+07:00  INFO 62741 --- [lending-bff-gateway] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.580 s -- in com.digitalbank.lending.bff.HealthEndpointTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.580 s -- in com.digitalbank.lending.bff.HealthEndpointIT
 [INFO] Running com.digitalbank.lending.bff.architecture.BffArchitectureTest
 2026-06-21T07:58:05.979+07:00  INFO 62741 --- [lending-bff-gateway] [           main] com.tngtech.archunit.core.PluginLoader   : Detected Java version 21.0.6
 [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.442 s -- in com.digitalbank.lending.bff.architecture.BffArchitectureTest

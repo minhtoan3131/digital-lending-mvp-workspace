@@ -74,19 +74,33 @@
 
 	<build>
 
-		<!--
-          Tạo tên JAR ổn định để Dockerfile không phụ thuộc version snapshot.
-        -->
 		<finalName>${project.artifactId}</finalName>
 
 		<plugins>
-
-			<!--
-              Repackage thành executable Spring Boot JAR.
-            -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.1.2</version> <configuration>
+			</configuration>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<version>3.1.2</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 
 		</plugins>

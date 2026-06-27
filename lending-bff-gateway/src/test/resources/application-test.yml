@@ -1,0 +1,12 @@
+digital-lending:
+  bff:
+    keycloak:
+      issuer-uri: http://127.0.0.1:8446/realms/digital-lending-mvp
+      audience: lending-bff-gateway
+      token-endpoint: http://127.0.0.1:8446/realms/digital-lending-mvp/protocol/openid-connect/token
+    service-client:
+      client-id: lending-bff-gateway
+      client-secret: test-client-secret
+    downstream:
+      saga-base-url: http://127.0.0.1:8081
+      simulator-base-url: http://127.0.0.1:8082

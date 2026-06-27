@@ -1,0 +1,9 @@
+digital-lending:
+  simulator:
+    keycloak:
+      issuer-uri: "http://127.0.0.1:8446/realms/digital-lending-mvp"
+      audience: "external-systems-simulator"
+    database:
+      url: "jdbc:postgresql://127.0.0.1:5432/simulator_db"
+      username: "simulator_user"
+      password: "test-password"

@@ -34,9 +34,9 @@ Building lending-bff-gateway
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-[INFO] Running com.digitalbank.lending.bff.BffGatewayApplicationTest
-14:51:21.622 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.bff.BffGatewayApplicationTest]: BffGatewayApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-14:51:21.681 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.BffGatewayApplicationTest
+[INFO] Running com.digitalbank.lending.bff.BffGatewayApplicationIT
+14:51:21.622 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.bff.BffGatewayApplicationIT]: BffGatewayApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+14:51:21.681 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.BffGatewayApplicationIT
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -57,10 +57,10 @@ WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repositor
 WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
 WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.734 s -- in com.digitalbank.lending.bff.BffGatewayApplicationTest
-[INFO] Running com.digitalbank.lending.bff.HealthEndpointTest
-2026-06-21T14:51:23.313+07:00  INFO 69512 --- [lending-bff-gateway] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.bff.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-2026-06-21T14:51:23.315+07:00  INFO 69512 --- [lending-bff-gateway] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.HealthEndpointTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.734 s -- in com.digitalbank.lending.bff.BffGatewayApplicationIT
+[INFO] Running com.digitalbank.lending.bff.HealthEndpointIT
+2026-06-21T14:51:23.313+07:00  INFO 69512 --- [lending-bff-gateway] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.bff.HealthEndpointIT]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-06-21T14:51:23.315+07:00  INFO 69512 --- [lending-bff-gateway] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.bff.BffGatewayApplication for test class com.digitalbank.lending.bff.HealthEndpointIT
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -84,7 +84,7 @@ WARNING: Dynamic loading of agents will be disallowed by default in a future rel
 2026-06-21T14:51:23.828+07:00  INFO 69512 --- [lending-bff-gateway] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
 2026-06-21T14:51:23.829+07:00  INFO 69512 --- [lending-bff-gateway] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
 2026-06-21T14:51:23.829+07:00  INFO 69512 --- [lending-bff-gateway] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.608 s -- in com.digitalbank.lending.bff.HealthEndpointTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.608 s -- in com.digitalbank.lending.bff.HealthEndpointIT
 [INFO] Running com.digitalbank.lending.bff.architecture.BffArchitectureTest
 2026-06-21T14:51:23.928+07:00  INFO 69512 --- [lending-bff-gateway] [           main] com.tngtech.archunit.core.PluginLoader   : Detected Java version 21.0.6
 [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.458 s -- in com.digitalbank.lending.bff.architecture.BffArchitectureTest
@@ -141,9 +141,9 @@ Building lending-saga-orchestrator
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-[INFO] Running com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
-14:51:27.935 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.saga.SagaOrchestratorApplicationTest]: SagaOrchestratorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-14:51:27.988 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.saga.SagaOrchestratorApplication for test class com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
+[INFO] Running com.digitalbank.lending.saga.SagaOrchestratorApplicationIT
+14:51:27.935 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.saga.SagaOrchestratorApplicationIT]: SagaOrchestratorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+14:51:27.988 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.saga.SagaOrchestratorApplication for test class com.digitalbank.lending.saga.SagaOrchestratorApplicationIT
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -164,7 +164,7 @@ WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repositor
 WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
 WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.429 s -- in com.digitalbank.lending.saga.SagaOrchestratorApplicationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.429 s -- in com.digitalbank.lending.saga.SagaOrchestratorApplicationIT
 [INFO] Running com.digitalbank.lending.saga.HealthEndpointTest
 2026-06-21T14:51:29.324+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.saga.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
 2026-06-21T14:51:29.326+07:00  INFO 69653 --- [lending-saga-orchestrator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.saga.SagaOrchestratorApplication for test class com.digitalbank.lending.saga.HealthEndpointTest
@@ -248,9 +248,9 @@ Building external-systems-simulator
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-[INFO] Running com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
-14:51:33.892 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest]: ExternalSystemsSimulatorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-14:51:33.946 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
+[INFO] Running com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
+14:51:33.892 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT]: ExternalSystemsSimulatorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+14:51:33.946 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -271,7 +271,7 @@ WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repositor
 WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
 WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.421 s -- in com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.421 s -- in com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
 [INFO] Running com.digitalbank.lending.simulator.HealthEndpointTest
 2026-06-21T14:51:35.280+07:00  INFO 69791 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
 2026-06-21T14:51:35.281+07:00  INFO 69791 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.HealthEndpointTest

@@ -31,9 +31,9 @@
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-[INFO] Running com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
-14:35:44.058 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest]: ExternalSystemsSimulatorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-14:35:44.114 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
+[INFO] Running com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
+14:35:44.058 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT]: ExternalSystemsSimulatorApplicationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+14:35:44.114 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -54,7 +54,7 @@ WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicA
 WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
 OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.522 s -- in com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.522 s -- in com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
 [INFO] Running com.digitalbank.lending.simulator.HealthEndpointTest
 2026-06-21T14:35:45.534+07:00  INFO 68361 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
 2026-06-21T14:35:45.535+07:00  INFO 68361 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.HealthEndpointTest

@@ -3,8 +3,6 @@ package com.digitalbank.lending.bff.platform.security.diagnostic;
 import com.digitalbank.lending.bff.foundation.context.RequestContext;
 import com.digitalbank.lending.bff.platform.security.CustomerRequestContextFactory;
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.Instant;
-import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -57,14 +55,5 @@ final class CustomerSecurityDiagnosticController {
         String prefix = cifCode.substring(0, Math.min(3, cifCode.length()));
         String suffix = cifCode.substring(cifCode.length() - 2);
         return prefix + "****" + suffix;
-    }
-
-    record CustomerContextResponse(
-            String subject,
-            String cifCodeMasked,
-            List<String> scopes,
-            String correlationId,
-            Instant requestTime
-    ) {
     }
 }

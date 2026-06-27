@@ -31,3 +31,7 @@ digital-lending:
     downstream:
       saga-base-url: ${BFF_TO_SAGA_BASE_URL:http://127.0.0.1:8081}
       simulator-base-url: ${BFF_TO_SIMULATOR_BASE_URL:http://127.0.0.1:8082}
+
+logging:
+  pattern:
+    level: "%5p [correlationId:%X{correlationId:-}]"
