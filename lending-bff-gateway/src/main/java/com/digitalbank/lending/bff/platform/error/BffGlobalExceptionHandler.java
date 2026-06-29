@@ -1,6 +1,7 @@
 package com.digitalbank.lending.bff.platform.error;
 
 import com.digitalbank.lending.bff.platform.correlation.CorrelationIdResolver;
+import com.digitalbank.lending.bff.platform.security.m2m.ServiceTokenUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,6 +44,27 @@ final class BffGlobalExceptionHandler {
                         BffErrorCode.INVALID_REQUEST.name(),
                         "Invalid request",
                         false,
+                        List.of(),
+                        correlationId,
+                        Instant.now(clock)
+                ));
+    }
+
+    @ExceptionHandler(ServiceTokenUnavailableException.class)
+    ResponseEntity<ApiErrorResponse> handleServiceTokenUnavailable(
+            ServiceTokenUnavailableException exception,
+            HttpServletRequest request
+    ) {
+        String correlationId = CorrelationIdResolver.from(request);
+
+        log.warn("BFF service token is unavailable. target={}", exception.target());
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiErrorResponse.of(
+                        BffErrorCode.DOWNSTREAM_UNAVAILABLE.name(),
+                        "The system cannot connect to the server right now",
+                        true,
                         List.of(),
                         correlationId,
                         Instant.now(clock)

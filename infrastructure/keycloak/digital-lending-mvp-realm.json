@@ -128,6 +128,19 @@
       "protocol": "openid-connect",
       "defaultClientScopes": [
         "lending.saga.invoke"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience lending-saga-orchestrator",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "lending-saga-orchestrator",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
       ]
     },
     {

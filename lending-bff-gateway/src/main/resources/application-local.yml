@@ -32,6 +32,14 @@ digital-lending:
       saga-base-url: ${BFF_TO_SAGA_BASE_URL:http://127.0.0.1:8081}
       simulator-base-url: ${BFF_TO_SIMULATOR_BASE_URL:http://127.0.0.1:8082}
 
+    m2m-token:
+      refresh-skew-seconds: ${BFF_M2M_TOKEN_REFRESH_SKEW_SECONDS:30}
+      targets:
+        saga:
+          scopes: ${BFF_TO_SAGA_TOKEN_SCOPES:lending.saga.invoke}
+        simulator:
+          scopes: ${BFF_TO_SIMULATOR_TOKEN_SCOPES:simulator.crm.read simulator.core.balance.read simulator.dms.write}
+
 logging:
   pattern:
     level: "%5p [correlationId:%X{correlationId:-}]"

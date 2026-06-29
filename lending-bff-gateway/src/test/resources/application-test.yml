@@ -7,6 +7,13 @@ digital-lending:
     service-client:
       client-id: lending-bff-gateway
       client-secret: test-client-secret
+    m2m-token:
+      refresh-skew-seconds: 30
+      targets:
+        saga:
+          scopes: lending.saga.invoke
+        simulator:
+          scopes: simulator.crm.read simulator.core.balance.read simulator.dms.write
     downstream:
       saga-base-url: http://127.0.0.1:8081
       simulator-base-url: http://127.0.0.1:8082
