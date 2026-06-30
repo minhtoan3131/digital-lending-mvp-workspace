@@ -5,6 +5,7 @@ digital-lending:
       token-endpoint: "http://127.0.0.1:8446/realms/digital-lending-mvp/protocol/openid-connect/token"
       service-audience: "lending-saga-orchestrator"
       operator-audience: "lending-saga-orchestrator"
+      trusted-bff-client-id: "lending-bff-gateway"
     service-client:
       client-id: "lending-saga-orchestrator"
       client-secret: "test-secret"
