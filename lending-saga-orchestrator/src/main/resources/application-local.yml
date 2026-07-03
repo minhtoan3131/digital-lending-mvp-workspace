@@ -11,6 +11,26 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI}
 
+  datasource:
+    url: ${SAGA_DATABASE_URL}
+    username: ${SAGA_DATABASE_USERNAME}
+    password: ${SAGA_DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        JDBC:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+
 management:
   endpoints:
     web:

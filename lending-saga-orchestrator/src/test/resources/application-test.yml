@@ -1,3 +1,32 @@
+spring:
+  application:
+    name: lending-saga-orchestrator
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        JDBC:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  security:
+    oauth2:
+      resource server:
+        jwt:
+          issuer-uri: http://127.0.0.1:8446/realms/digital-lending-mvp
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
 digital-lending:
   saga:
     keycloak:
@@ -6,12 +35,15 @@ digital-lending:
       service-audience: "lending-saga-orchestrator"
       operator-audience: "lending-saga-orchestrator"
       trusted-bff-client-id: "lending-bff-gateway"
+
     service-client:
       client-id: "lending-saga-orchestrator"
       client-secret: "test-secret"
+
     database:
-      url: "jdbc:postgresql://127.0.0.1:5432/saga_db"
+      url: "jdbc:tc:postgresql:16-alpine:///saga_test"
       username: "saga_user"
       password: "test-password"
+
     downstream:
       simulator-base-url: "http://127.0.0.1:8082"

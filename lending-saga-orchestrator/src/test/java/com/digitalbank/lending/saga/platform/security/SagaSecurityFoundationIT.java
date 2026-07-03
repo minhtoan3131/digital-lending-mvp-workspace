@@ -1,33 +1,43 @@
 package com.digitalbank.lending.saga.platform.security;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-
-import com.digitalbank.lending.saga.AbstractSagaIntegrationTest;
+import com.digitalbank.lending.saga.AbstractSagaWebIT;
 import com.digitalbank.lending.saga.platform.security.diagnostict.OperatorContextResponse;
 import com.digitalbank.lending.saga.platform.security.diagnostict.ServiceContextResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * Tests the Saga security foundation.
+ * Tests the Saga security foundation in the web layer.
  *
- * <p>These tests call protected Saga technical endpoints through MockMvc.
- * They check which token type can access each endpoint.
+ * <p>These tests call protected Saga technical endpoints through
+ * {@link MockMvc}. They prove that Saga separates service access from
+ * operator access.
  *
- * <p>The tests use mock JWT values. They do not call real Keycloak.
+ * <p>The internal service context endpoint must accept only a trusted BFF
+ * service token with the Saga invoke scope.
  *
- * <p>The tests also check that diagnostic responses do not expose raw
- * token data.
+ * <p>The operations context endpoint must accept only an operator token with
+ * the operations role and the required manual read scope.
+ *
+ * <p>The tests use mock JWT values and a test JWT decoder configuration.
+ * They do not call real Keycloak.
+ *
+ * <p>The tests also check that diagnostic responses do not expose raw token
+ * data.
  */
 @Import(TestJwtDecoderConfiguration.class)
-class SagaSecurityFoundationIT extends AbstractSagaIntegrationTest {
+class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Autowired
     private ObjectMapper objectMapper;

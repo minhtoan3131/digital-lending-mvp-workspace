@@ -1,10 +1,9 @@
 package com.digitalbank.lending.saga.platform.runtime;
 
-import com.digitalbank.lending.saga.AbstractSagaIntegrationTest;
+import com.digitalbank.lending.saga.AbstractSagaSpringBootIT;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-class SagaRuntimeConfigurationIT extends AbstractSagaIntegrationTest {
+class SagaRuntimeConfigurationIT extends AbstractSagaSpringBootIT {
 
     @Test
     void contextLoadsWithRuntimeConfiguration() {

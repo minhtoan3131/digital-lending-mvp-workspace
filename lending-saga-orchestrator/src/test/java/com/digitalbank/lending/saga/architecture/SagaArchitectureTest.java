@@ -176,4 +176,30 @@ class SagaArchitectureTest {
     static final ArchRule god_saga_service_is_forbidden =
             noClasses()
                     .should().haveSimpleName("SagaService");
+
+    @ArchTest
+    static final ArchRule persistence_framework_must_stay_inside_persistence_boundary =
+            noClasses()
+                    .that().resideOutsideOfPackage("..platform.persistence..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "jakarta.persistence..",
+                            "org.hibernate..",
+                            "org.springframework.data.jpa.."
+                    )
+                    .allowEmptyShould(true);
+
+
+    @ArchTest
+    static final ArchRule foundation_must_not_depend_on_persistence_framework =
+            noClasses()
+                    .that().resideInAPackage("..foundation..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "jakarta.persistence..",
+                            "org.hibernate..",
+                            "org.springframework.data..",
+                            "org.springframework.transaction.."
+                    )
+                    .allowEmptyShould(true);
 }
