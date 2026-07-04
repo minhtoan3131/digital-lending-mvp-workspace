@@ -37,6 +37,10 @@ management:
       exposure:
         include: health,info
 
+logging:
+  pattern:
+    level: "%5p [correlationId:%X{correlationId:-}]"
+
 digital-lending:
   saga:
     keycloak:

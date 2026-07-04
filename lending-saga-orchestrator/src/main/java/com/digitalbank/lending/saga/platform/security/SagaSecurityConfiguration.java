@@ -1,5 +1,7 @@
 package com.digitalbank.lending.saga.platform.security;
 
+import com.digitalbank.lending.saga.platform.error.SagaAccessDeniedHandler;
+import com.digitalbank.lending.saga.platform.error.SagaAuthenticationEntryPoint;
 import com.digitalbank.lending.saga.platform.runtime.SagaRuntimeProperties;
 import com.digitalbank.lending.saga.platform.security.jwt.SagaAudienceJwtValidator;
 import java.util.Set;
@@ -28,11 +30,16 @@ import org.springframework.security.web.SecurityFilterChain;
  * <p>Internal endpoints must use a trusted BFF service token.
  * Operations endpoints must use an operator token.
  *
+ * <p>Authentication and authorization failures are returned with the
+ * standard Saga error response body. The response also contains the
+ * {@code X-Correlation-ID} header.
+ *
  * <p>Health endpoints are public. All other endpoints are denied by default
  * in this phase.
  *
  * <p>This class does not accept Customer tokens for Saga APIs.
  */
+
 @Configuration
 class SagaSecurityConfiguration {
 
@@ -40,12 +47,18 @@ class SagaSecurityConfiguration {
     @Bean
     SecurityFilterChain sagaSecurityFilterChain(
             HttpSecurity http,
-            SagaRuntimeProperties properties
+            SagaRuntimeProperties properties,
+            SagaAuthenticationEntryPoint authenticationEntryPoint,
+            SagaAccessDeniedHandler accessDeniedHandler
     ) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                )
+                .exceptionHandling(exceptionHandling -> exceptionHandling
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
                 )
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
@@ -56,6 +69,8 @@ class SagaSecurityConfiguration {
                         .anyRequest().denyAll()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(new SagaJwtAuthenticationConverter()))
                 )
                 .httpBasic(AbstractHttpConfigurer::disable)
