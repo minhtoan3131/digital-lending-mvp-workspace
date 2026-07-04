@@ -195,8 +195,9 @@ class SimulatorArchitectureTest {
                     );
 
     @ArchTest
-    static final ArchRule simulator_must_not_use_persistence_in_stage_one =
+    static final ArchRule persistence_framework_must_stay_inside_platform_persistence =
             noClasses()
+                    .that().resideOutsideOfPackage("..platform.persistence..")
                     .should().dependOnClassesThat()
                     .resideInAnyPackage(
                             "org.springframework.data.jpa..",
@@ -204,7 +205,31 @@ class SimulatorArchitectureTest {
                             "org.hibernate..",
                             "org.flywaydb..",
                             "org.postgresql.."
-                    );
+                    )
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule provider_modules_must_not_depend_on_persistence_framework =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..crm..",
+                            "..dms..",
+                            "..aml..",
+                            "..cic..",
+                            "..ekyc..",
+                            "..rule..",
+                            "..fee..",
+                            "..core.."
+                    )
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.springframework.data.jpa..",
+                            "jakarta.persistence..",
+                            "org.hibernate..",
+                            "org.flywaydb..",
+                            "org.postgresql.."
+                    )
+                    .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule global_technical_packages_are_forbidden =

@@ -1,9 +1,9 @@
 package com.digitalbank.lending.simulator.platform.runtime;
 
-import com.digitalbank.lending.simulator.AbstractSimulatorIntegrationTest;
+import com.digitalbank.lending.simulator.AbstractSimulatorSpringBootIT;
 import org.junit.jupiter.api.Test;
 
-class SimulatorRuntimeConfigurationIT extends AbstractSimulatorIntegrationTest {
+class SimulatorRuntimeConfigurationIT extends AbstractSimulatorSpringBootIT {
 
     @Test
     void contextLoadsWithRuntimeConfiguration() {

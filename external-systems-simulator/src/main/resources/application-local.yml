@@ -5,6 +5,25 @@ spring:
   application:
     name: external-systems-simulator
 
+  datasource:
+    url: ${SIMULATOR_DATABASE_URL}
+    username: ${SIMULATOR_DATABASE_USERNAME}
+    password: ${SIMULATOR_DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        JDBC:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
 management:
   endpoints:
     web:
