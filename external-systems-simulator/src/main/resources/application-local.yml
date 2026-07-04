@@ -7,8 +7,8 @@ spring:
 
   datasource:
     url: ${SIMULATOR_DATABASE_URL}
-    username: ${SIMULATOR_DATABASE_USERNAME}
-    password: ${SIMULATOR_DATABASE_PASSWORD}
+    username: ${SIMULATOR_DB_USER}
+    password: ${SIMULATOR_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -37,6 +37,6 @@ digital-lending:
       audience: ${SIMULATOR_KEYCLOAK_AUDIENCE:external-systems-simulator}
 
     database:
-      url: ${SIMULATOR_DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/simulator_db}
-      username: ${SIMULATOR_DATABASE_USERNAME:simulator_user}
-      password: ${SIMULATOR_DATABASE_PASSWORD}
+      url: ${SIMULATOR_DATABASE_URL}
+      username: ${SIMULATOR_DB_USER}
+      password: ${SIMULATOR_DB_PASSWORD}

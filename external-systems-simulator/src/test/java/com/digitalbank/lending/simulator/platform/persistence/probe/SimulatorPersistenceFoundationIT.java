@@ -1,17 +1,15 @@
 package com.digitalbank.lending.simulator.platform.persistence.probe;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import com.digitalbank.lending.simulator.AbstractSimulatorSpringBootIT;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import com.digitalbank.lending.simulator.testsupport.SimulatorFixedClockTestConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Import;
+
+import java.time.Clock;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests the Simulator persistence foundation.
@@ -25,9 +23,8 @@ import org.springframework.context.annotation.Primary;
  * fault profile, call journal, DMS metadata, Fee transaction, Core
  * transaction, or Saga business state.
  */
-class SimulatorPersistenceFoundationTest extends AbstractSimulatorSpringBootIT {
-
-    private static final Instant FIXED_NOW = Instant.parse("2026-07-01T00:00:00Z");
+@Import(SimulatorFixedClockTestConfiguration.class)
+class SimulatorPersistenceFoundationIT extends AbstractSimulatorSpringBootIT {
 
     @Autowired
     private SimulatorPersistenceProbeService service;
@@ -44,7 +41,7 @@ class SimulatorPersistenceFoundationTest extends AbstractSimulatorSpringBootIT {
 
         assertThat(probe.id()).isNotNull();
         assertThat(probe.name()).isEqualTo("create-probe");
-        assertThat(probe.createdAt()).isEqualTo(FIXED_NOW);
+        assertThat(probe.createdAt()).isEqualTo(SimulatorFixedClockTestConfiguration.FIXED_NOW);
     }
 
     /**
@@ -60,26 +57,5 @@ class SimulatorPersistenceFoundationTest extends AbstractSimulatorSpringBootIT {
                 .hasMessage("Rollback probe failure");
 
         assertThat(service.countByName("rollback-probe")).isZero();
-    }
-
-    /**
-     * Test bean overrides used by this integration test.
-     *
-     * <p>The fixed clock makes persistence timestamps stable and easy to
-     * assert.
-     */
-    @TestConfiguration
-    static class TestBeans {
-
-        /**
-         * Provides a fixed clock for persistence foundation tests.
-         *
-         * @return the fixed test clock
-         */
-        @Bean
-        @Primary
-        Clock fixedClock() {
-            return Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
-        }
     }
 }

@@ -13,8 +13,8 @@ spring:
 
   datasource:
     url: ${SAGA_DATABASE_URL}
-    username: ${SAGA_DATABASE_USERNAME}
-    password: ${SAGA_DATABASE_PASSWORD}
+    username: ${SAGA_DB_USER}
+    password: ${SAGA_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -56,8 +56,8 @@ digital-lending:
 
     database:
       url: ${SAGA_DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/saga_db}
-      username: ${SAGA_DATABASE_USERNAME:saga_user}
-      password: ${SAGA_DATABASE_PASSWORD}
+      username: ${SAGA_DB_USER}
+      password: ${SAGA_DB_PASSWORD}
 
     downstream:
       simulator-base-url: ${SAGA_TO_SIMULATOR_BASE_URL:http://127.0.0.1:8082}
