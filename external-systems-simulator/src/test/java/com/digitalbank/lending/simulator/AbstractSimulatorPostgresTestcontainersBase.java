@@ -49,12 +49,20 @@ public abstract class AbstractSimulatorPostgresTestcontainersBase {
 
     @BeforeEach
     protected void cleanDatabase() {
-        if (TABLES_TO_CLEAN.isEmpty()) {
-            return;
+        if (!TABLES_TO_CLEAN.isEmpty()) {
+            String joinedTables = String.join(", ", TABLES_TO_CLEAN);
+            String truncateSql = "TRUNCATE TABLE " + joinedTables + " RESTART IDENTITY CASCADE";
+            jdbcTemplate.execute(truncateSql);
         }
 
-        String joinedTables = String.join(", ", TABLES_TO_CLEAN);
-        String truncateSql = "TRUNCATE TABLE " + joinedTables + " RESTART IDENTITY CASCADE";
-        jdbcTemplate.execute(truncateSql);
+        jdbcTemplate.update(
+                """
+                UPDATE simulator_fault_profile
+                SET active_profile = 'NONE',
+                    description = 'No simulator fault profile is active.',
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE profile_key = 'ACTIVE'
+                """
+        );
     }
 }
