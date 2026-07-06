@@ -4,15 +4,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.digitalbank.lending.simulator.fault.SimulatorFaultProfile;
 import com.digitalbank.lending.simulator.fault.SimulatorFaultProfileService;
 import com.digitalbank.lending.simulator.fault.SimulatorFaultProfileState;
 import com.digitalbank.lending.simulator.fault.SimulatorFaultProfileUpdateResult;
+import com.digitalbank.lending.simulator.journal.SimulatorCallJournalResetResult;
+import com.digitalbank.lending.simulator.journal.SimulatorCallJournalService;
 import com.digitalbank.lending.simulator.seed.SimulatorSeedResult;
 import com.digitalbank.lending.simulator.seed.SimulatorSeedService;
 import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.DefaultApplicationArguments;
 
@@ -23,8 +26,9 @@ import org.springframework.boot.DefaultApplicationArguments;
  * the application starts.
  *
  * <p>The runner must do nothing when the configured command is blank, run the
- * seed service for the {@code seed} command, and route profile commands to
- * show, set, or reset the active fault profile.
+ * seed service for the {@code seed} command, route profile commands to show,
+ * set, or reset the active fault profile, and route journal commands to list
+ * or reset the call journal.
  *
  * <p>These tests do not start the Spring context and do not touch the
  * database. They only verify command routing and validation behavior.
@@ -38,15 +42,19 @@ class SimulatorAdminCommandRunnerTest {
     void adminCommandRunner_ShouldDoNothing_WhenCommandIsBlank() {
         SimulatorSeedService seedService = mock(SimulatorSeedService.class);
         SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
         SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
                 seedService,
                 faultProfileService,
+                callJournalService,
                 ""
         );
 
         runner.run(new DefaultApplicationArguments());
 
-        verifyNoInteractions(seedService, faultProfileService);
+        then(seedService).shouldHaveNoInteractions();
+        then(faultProfileService).shouldHaveNoInteractions();
+        then(callJournalService).shouldHaveNoInteractions();
     }
 
     /**
@@ -56,18 +64,21 @@ class SimulatorAdminCommandRunnerTest {
     void adminCommandRunner_ShouldRunSeedCommand_WhenCommandIsSeed() {
         SimulatorSeedService seedService = mock(SimulatorSeedService.class);
         SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
         given(seedService.seed()).willReturn(new SimulatorSeedResult(1, 0));
 
         SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
                 seedService,
                 faultProfileService,
+                callJournalService,
                 "seed"
         );
 
         runner.run(new DefaultApplicationArguments());
 
         then(seedService).should().seed();
-        verifyNoInteractions(faultProfileService);
+        then(faultProfileService).shouldHaveNoInteractions();
+        then(callJournalService).shouldHaveNoInteractions();
     }
 
     /**
@@ -77,6 +88,7 @@ class SimulatorAdminCommandRunnerTest {
     void adminCommandRunner_ShouldRunProfileShowCommand_WhenProfileCommandIsShow() {
         SimulatorSeedService seedService = mock(SimulatorSeedService.class);
         SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
         given(faultProfileService.show()).willReturn(new SimulatorFaultProfileState(
                 SimulatorFaultProfile.NONE,
                 "No simulator fault profile is active.",
@@ -86,13 +98,15 @@ class SimulatorAdminCommandRunnerTest {
         SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
                 seedService,
                 faultProfileService,
+                callJournalService,
                 "profile"
         );
 
         runner.run(new DefaultApplicationArguments("--profile-command=show"));
 
         then(faultProfileService).should().show();
-        verifyNoInteractions(seedService);
+        then(seedService).shouldHaveNoInteractions();
+        then(callJournalService).shouldHaveNoInteractions();
     }
 
     /**
@@ -102,6 +116,7 @@ class SimulatorAdminCommandRunnerTest {
     void adminCommandRunner_ShouldRunProfileSetCommand_WhenProfileCommandIsSet() {
         SimulatorSeedService seedService = mock(SimulatorSeedService.class);
         SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
         given(faultProfileService.set("CRM_UNAVAILABLE")).willReturn(
                 new SimulatorFaultProfileUpdateResult(SimulatorFaultProfile.CRM_UNAVAILABLE, true)
         );
@@ -109,6 +124,7 @@ class SimulatorAdminCommandRunnerTest {
         SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
                 seedService,
                 faultProfileService,
+                callJournalService,
                 "profile"
         );
 
@@ -118,7 +134,8 @@ class SimulatorAdminCommandRunnerTest {
         ));
 
         then(faultProfileService).should().set("CRM_UNAVAILABLE");
-        verifyNoInteractions(seedService);
+        then(seedService).shouldHaveNoInteractions();
+        then(callJournalService).shouldHaveNoInteractions();
     }
 
     /**
@@ -128,6 +145,7 @@ class SimulatorAdminCommandRunnerTest {
     void adminCommandRunner_ShouldRunProfileResetCommand_WhenProfileCommandIsReset() {
         SimulatorSeedService seedService = mock(SimulatorSeedService.class);
         SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
         given(faultProfileService.reset()).willReturn(
                 new SimulatorFaultProfileUpdateResult(SimulatorFaultProfile.NONE, true)
         );
@@ -135,13 +153,15 @@ class SimulatorAdminCommandRunnerTest {
         SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
                 seedService,
                 faultProfileService,
+                callJournalService,
                 "profile"
         );
 
         runner.run(new DefaultApplicationArguments("--profile-command=reset"));
 
         then(faultProfileService).should().reset();
-        verifyNoInteractions(seedService);
+        then(seedService).shouldHaveNoInteractions();
+        then(callJournalService).shouldHaveNoInteractions();
     }
 
     /**
@@ -151,9 +171,11 @@ class SimulatorAdminCommandRunnerTest {
     void adminCommandRunner_ShouldRejectCommand_WhenCommandIsUnsupported() {
         SimulatorSeedService seedService = mock(SimulatorSeedService.class);
         SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
         SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
                 seedService,
                 faultProfileService,
+                callJournalService,
                 "unknown"
         );
 
@@ -161,7 +183,9 @@ class SimulatorAdminCommandRunnerTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Unsupported simulator admin command");
 
-        verifyNoInteractions(seedService, faultProfileService);
+        then(seedService).shouldHaveNoInteractions();
+        then(faultProfileService).shouldHaveNoInteractions();
+        then(callJournalService).shouldHaveNoInteractions();
     }
 
     /**
@@ -171,9 +195,11 @@ class SimulatorAdminCommandRunnerTest {
     void adminCommandRunner_ShouldRejectProfileCommand_WhenProfileCommandIsUnsupported() {
         SimulatorSeedService seedService = mock(SimulatorSeedService.class);
         SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
         SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
                 seedService,
                 faultProfileService,
+                callJournalService,
                 "profile"
         );
 
@@ -181,6 +207,84 @@ class SimulatorAdminCommandRunnerTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Unsupported profile command");
 
-        verifyNoInteractions(seedService, faultProfileService);
+        then(seedService).shouldHaveNoInteractions();
+        then(faultProfileService).shouldHaveNoInteractions();
+        then(callJournalService).shouldHaveNoInteractions();
+    }
+
+    /**
+     * Verifies that journal list without filters lists all journal entries.
+     */
+    @Test
+    void adminCommandRunner_ShouldRunJournalListCommand_WhenJournalCommandIsList() {
+        SimulatorSeedService seedService = mock(SimulatorSeedService.class);
+        SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
+        given(callJournalService.listAll()).willReturn(List.of());
+
+        SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
+                seedService,
+                faultProfileService,
+                callJournalService,
+                "journal"
+        );
+
+        runner.run(new DefaultApplicationArguments("--journal-command=list"));
+
+        then(callJournalService).should().listAll();
+        then(seedService).shouldHaveNoInteractions();
+        then(faultProfileService).shouldHaveNoInteractions();
+    }
+
+    /**
+     * Verifies that journal reset calls the call journal service.
+     */
+    @Test
+    void adminCommandRunner_ShouldRunJournalResetCommand_WhenJournalCommandIsReset() {
+        SimulatorSeedService seedService = mock(SimulatorSeedService.class);
+        SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
+        given(callJournalService.reset()).willReturn(new SimulatorCallJournalResetResult(1));
+
+        SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
+                seedService,
+                faultProfileService,
+                callJournalService,
+                "journal"
+        );
+
+        runner.run(new DefaultApplicationArguments("--journal-command=reset"));
+
+        then(callJournalService).should().reset();
+        then(seedService).shouldHaveNoInteractions();
+        then(faultProfileService).shouldHaveNoInteractions();
+    }
+
+    /**
+     * Verifies that journal list can filter by correlation ID.
+     */
+    @Test
+    void adminCommandRunner_ShouldRunJournalListByCorrelationIdCommand_WhenCorrelationIdFilterIsProvided() {
+        SimulatorSeedService seedService = mock(SimulatorSeedService.class);
+        SimulatorFaultProfileService faultProfileService = mock(SimulatorFaultProfileService.class);
+        SimulatorCallJournalService callJournalService = mock(SimulatorCallJournalService.class);
+        UUID correlationId = UUID.fromString("11111111-1111-4111-8111-111111111111");
+        given(callJournalService.listByCorrelationId(correlationId)).willReturn(List.of());
+
+        SimulatorAdminCommandRunner runner = new SimulatorAdminCommandRunner(
+                seedService,
+                faultProfileService,
+                callJournalService,
+                "journal"
+        );
+
+        runner.run(new DefaultApplicationArguments(
+                "--journal-command=list",
+                "--correlation-id=11111111-1111-4111-8111-111111111111"
+        ));
+
+        then(callJournalService).should().listByCorrelationId(correlationId);
+        then(seedService).shouldHaveNoInteractions();
+        then(faultProfileService).shouldHaveNoInteractions();
     }
 }
