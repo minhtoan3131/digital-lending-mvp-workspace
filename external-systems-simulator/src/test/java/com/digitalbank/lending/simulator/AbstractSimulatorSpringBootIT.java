@@ -1,6 +1,8 @@
 package com.digitalbank.lending.simulator;
 
+import com.digitalbank.lending.simulator.platform.security.TestSimulatorJwtDecoderConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -20,6 +22,7 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@Import(TestSimulatorJwtDecoderConfiguration.class)
 public abstract class AbstractSimulatorSpringBootIT extends AbstractSimulatorPostgresTestcontainersBase{
 
 }

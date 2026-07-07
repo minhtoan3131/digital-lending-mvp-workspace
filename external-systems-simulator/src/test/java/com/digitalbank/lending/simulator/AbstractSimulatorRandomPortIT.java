@@ -2,7 +2,9 @@ package com.digitalbank.lending.simulator;
 
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
+import com.digitalbank.lending.simulator.platform.security.TestSimulatorJwtDecoderConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -26,6 +28,7 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @ActiveProfiles("test")
+@Import(TestSimulatorJwtDecoderConfiguration.class)
 public abstract class AbstractSimulatorRandomPortIT
         extends AbstractSimulatorPostgresTestcontainersBase {
 }

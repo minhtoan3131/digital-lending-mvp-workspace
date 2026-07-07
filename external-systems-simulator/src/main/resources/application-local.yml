@@ -34,9 +34,15 @@ digital-lending:
   simulator:
     keycloak:
       issuer-uri: ${KEYCLOAK_ISSUER_URI}
-      audience: ${SIMULATOR_KEYCLOAK_AUDIENCE:external-systems-simulator}
+      audience: ${SIMULATOR_KEYCLOAK_AUDIENCE}
 
     database:
       url: ${SIMULATOR_DATABASE_URL}
       username: ${SIMULATOR_DB_USER}
       password: ${SIMULATOR_DB_PASSWORD}
+
+    security:
+      issuer-uri: ${KEYCLOAK_ISSUER_URI}
+      audience: ${SIMULATOR_KEYCLOAK_AUDIENCE}
+      trusted-bff-client-id: ${BFF_SERVICE_CLIENT_ID}
+      trusted-saga-client-id: ${SAGA_SERVICE_CLIENT_ID}

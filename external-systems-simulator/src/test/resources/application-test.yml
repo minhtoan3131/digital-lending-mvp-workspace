@@ -23,6 +23,11 @@ management:
 
 digital-lending:
   simulator:
+    security:
+      issuer-uri: "http://localhost/realms/digital-lending-mvp"
+      audience: "external-systems-simulator"
+      trusted-bff-client-id: "lending-bff-gateway"
+      trusted-saga-client-id: "lending-saga-orchestrator"
     keycloak:
       issuer-uri: "http://127.0.0.1:8446/realms/digital-lending-mvp"
       audience: "external-systems-simulator"
