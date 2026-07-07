@@ -1,0 +1,6 @@
+journalCommand=reset
+deletedRecords=0
+SIMULATOR_JOURNAL_RESET_OK
+journalCommand=list
+recordCount=0
+SIMULATOR_JOURNAL_LIST_OK

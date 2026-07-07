@@ -1,0 +1,411 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------< com.digitalbank.lending:external-systems-simulator >---------
+[INFO] Building external-systems-simulator 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.4.1:clean (default-clean) @ external-systems-simulator ---
+[INFO] Deleting /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/target
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ external-systems-simulator ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 4 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ external-systems-simulator ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 58 source files with javac [debug parameters release 21] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ external-systems-simulator ---
+[INFO] Copying 1 resource from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ external-systems-simulator ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 21 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/src/test/java/com/digitalbank/lending/simulator/HealthEndpointTest.java: /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/src/test/java/com/digitalbank/lending/simulator/HealthEndpointTest.java uses unchecked or unsafe operations.
+[INFO] /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/src/test/java/com/digitalbank/lending/simulator/HealthEndpointTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- surefire:3.1.2:test (default-test) @ external-systems-simulator ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.digitalbank.lending.simulator.platform.security.jwt.SimulatorJwtAudienceValidatorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.054 s -- in com.digitalbank.lending.simulator.platform.security.jwt.SimulatorJwtAudienceValidatorTest
+[INFO] Running com.digitalbank.lending.simulator.platform.security.grpc.SimulatorGrpcServiceTokenVerifierTest
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.590 s -- in com.digitalbank.lending.simulator.platform.security.grpc.SimulatorGrpcServiceTokenVerifierTest
+[INFO] Running com.digitalbank.lending.simulator.platform.persistence.SimulatorFlywayMigrationTest
+16:41:42.333 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.platform.persistence.SimulatorFlywayMigrationTest]: SimulatorFlywayMigrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+16:41:42.364 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+16:41:42.366 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+16:41:42.370 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 1.21.4
+16:41:42.500 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+16:41:42.664 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Unix socket (unix:///var/run/docker.sock)
+16:41:42.665 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+16:41:42.680 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 28.1.1
+  API Version: 1.49
+  Operating System: Docker Desktop
+  Total Memory: 7837 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/minhtoan/Library/Containers/com.docker.docker/Data/docker-cli.sock
+16:41:42.779 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Creating container for image: testcontainers/ryuk:0.12.0
+16:41:42.901 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+16:41:42.978 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Container testcontainers/ryuk:0.12.0 is starting: 6a0e242e4b3f987d429572cb38d7a699ee281159a947799341f16fd97c49ec31
+16:41:43.212 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Container testcontainers/ryuk:0.12.0 started in PT0.432728S
+16:41:43.218 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+16:41:43.218 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+16:41:43.219 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+16:41:43.219 [main] INFO tc.postgres:16-alpine -- Creating container for image: postgres:16-alpine
+16:41:43.258 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine is starting: 55ce2b322cae804a2c5adc556e8cbc360869b4afc3e6e7abccc02b460cd30d57
+16:41:44.165 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine started in PT0.94582S
+16:41:44.168 [main] INFO tc.postgres:16-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:58210/test?loggerLevel=OFF)
+16:41:44.262 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.platform.persistence.SimulatorFlywayMigrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-07-07T16:41:44.496+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.p.p.SimulatorFlywayMigrationTest : Starting SimulatorFlywayMigrationTest using Java 21.0.6 with PID 34346 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator)
+2026-07-07T16:41:44.496+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.p.p.SimulatorFlywayMigrationTest : The following 1 profile is active: "test"
+2026-07-07T16:41:44.984+07:00  INFO 34346 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-07-07T16:41:45.027+07:00  INFO 34346 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 35 ms. Found 4 JPA repository interfaces.
+2026-07-07T16:41:45.464+07:00  INFO 34346 --- [external-systems-simulator] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:58210/test?loggerLevel=OFF (PostgreSQL 16.14)
+2026-07-07T16:41:45.493+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-07-07T16:41:45.495+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 4 migrations (execution time 00:00.012s)
+2026-07-07T16:41:45.508+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-07-07T16:41:45.593+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-07-07T16:41:45.599+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create simulator persistence probe"
+2026-07-07T16:41:45.618+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - create simulator seed record"
+2026-07-07T16:41:45.631+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - create simulator fault profile"
+2026-07-07T16:41:45.645+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - create simulator call journal"
+2026-07-07T16:41:45.657+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 4 migrations to schema "public", now at version v4 (execution time 00:00.018s)
+2026-07-07T16:41:45.713+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-07-07T16:41:45.749+07:00  INFO 34346 --- [external-systems-simulator] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.53.Final
+2026-07-07T16:41:45.768+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-07-07T16:41:45.840+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-07-07T16:41:45.856+07:00  INFO 34346 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-07-07T16:41:45.877+07:00  INFO 34346 --- [external-systems-simulator] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@178f5b5b
+2026-07-07T16:41:45.877+07:00  INFO 34346 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-07-07T16:41:45.920+07:00  INFO 34346 --- [external-systems-simulator] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 16.14
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-07-07T16:41:46.298+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-07-07T16:41:46.323+07:00  INFO 34346 --- [external-systems-simulator] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-07-07T16:41:46.726+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-07-07T16:41:46.975+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.p.p.SimulatorFlywayMigrationTest : Started SimulatorFlywayMigrationTest in 2.647 seconds (process running for 5.741)
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.772 s -- in com.digitalbank.lending.simulator.platform.persistence.SimulatorFlywayMigrationTest
+[INFO] Running com.digitalbank.lending.simulator.admin.SimulatorAdminCommandRunnerTest
+journalCommand=list
+recordCount=0
+2026-07-07T16:41:47.125+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.a.SimulatorAdminCommandRunner    : Simulator call journal listed. recordCount=0
+profileCommand=reset
+activeProfile=NONE
+changed=true
+2026-07-07T16:41:47.127+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.a.SimulatorAdminCommandRunner    : Simulator fault profile reset. activeProfile=NONE changed=true
+2026-07-07T16:41:47.128+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.a.SimulatorAdminCommandRunner    : Simulator seed completed. insertedRecords=1 skippedRecords=0
+profileCommand=show
+activeProfile=NONE
+description=No simulator fault profile is active.
+updatedAt=2026-07-04T00:00:00Z
+2026-07-07T16:41:47.131+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.a.SimulatorAdminCommandRunner    : Simulator fault profile. activeProfile=NONE description=No simulator fault profile is active. updatedAt=2026-07-04T00:00:00Z
+journalCommand=list
+recordCount=0
+2026-07-07T16:41:47.133+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.a.SimulatorAdminCommandRunner    : Simulator call journal listed. recordCount=0
+profileCommand=set
+activeProfile=CRM_UNAVAILABLE
+changed=true
+2026-07-07T16:41:47.134+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.a.SimulatorAdminCommandRunner    : Simulator fault profile set. activeProfile=CRM_UNAVAILABLE changed=true
+journalCommand=reset
+deletedRecords=1
+2026-07-07T16:41:47.135+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.s.a.SimulatorAdminCommandRunner    : Simulator call journal reset. deletedRecords=1
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.081 s -- in com.digitalbank.lending.simulator.admin.SimulatorAdminCommandRunnerTest
+[INFO] Running com.digitalbank.lending.simulator.HealthEndpointTest
+2026-07-07T16:41:47.138+07:00  INFO 34346 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.HealthEndpointTest]: HealthEndpointTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:47.145+07:00  INFO 34346 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.HealthEndpointTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-07-07T16:41:47.162+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.simulator.HealthEndpointTest       : Starting HealthEndpointTest using Java 21.0.6 with PID 34346 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator)
+2026-07-07T16:41:47.162+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.simulator.HealthEndpointTest       : The following 1 profile is active: "test"
+2026-07-07T16:41:47.295+07:00  INFO 34346 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-07-07T16:41:47.305+07:00  INFO 34346 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 8 ms. Found 4 JPA repository interfaces.
+2026-07-07T16:41:47.404+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-07-07T16:41:47.415+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-07-07T16:41:47.415+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-07-07T16:41:47.438+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-07-07T16:41:47.438+07:00  INFO 34346 --- [external-systems-simulator] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 275 ms
+2026-07-07T16:41:47.539+07:00  INFO 34346 --- [external-systems-simulator] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:58210/test?loggerLevel=OFF (PostgreSQL 16.14)
+2026-07-07T16:41:47.553+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 4 migrations (execution time 00:00.005s)
+2026-07-07T16:41:47.568+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 4
+2026-07-07T16:41:47.568+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-07-07T16:41:47.581+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-07-07T16:41:47.582+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-07-07T16:41:47.587+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-07-07T16:41:47.588+07:00  INFO 34346 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Starting...
+2026-07-07T16:41:47.596+07:00  INFO 34346 --- [external-systems-simulator] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-2 - Added connection org.postgresql.jdbc.PgConnection@10c0d39d
+2026-07-07T16:41:47.596+07:00  INFO 34346 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Start completed.
+2026-07-07T16:41:47.601+07:00  INFO 34346 --- [external-systems-simulator] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-2)']
+	Database driver: undefined/unknown
+	Database version: 16.14
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-07-07T16:41:47.618+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-07-07T16:41:47.629+07:00  INFO 34346 --- [external-systems-simulator] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-07-07T16:41:47.699+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-07-07T16:41:47.829+07:00  INFO 34346 --- [external-systems-simulator] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 58229 (http) with context path '/'
+2026-07-07T16:41:47.833+07:00  INFO 34346 --- [external-systems-simulator] [           main] c.d.l.simulator.HealthEndpointTest       : Started HealthEndpointTest in 0.686 seconds (process running for 6.598)
+2026-07-07T16:41:47.924+07:00  INFO 34346 --- [external-systems-simulator] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-07-07T16:41:47.924+07:00  INFO 34346 --- [external-systems-simulator] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-07-07T16:41:47.925+07:00  INFO 34346 --- [external-systems-simulator] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.854 s -- in com.digitalbank.lending.simulator.HealthEndpointTest
+[INFO] Running com.digitalbank.lending.simulator.architecture.SimulatorArchitectureTest
+2026-07-07T16:41:48.000+07:00  INFO 34346 --- [external-systems-simulator] [           main] com.tngtech.archunit.core.PluginLoader   : Detected Java version 21.0.6
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.739 s -- in com.digitalbank.lending.simulator.architecture.SimulatorArchitectureTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ external-systems-simulator ---
+[INFO] Building jar: /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/target/external-systems-simulator.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.15:repackage (repackage) @ external-systems-simulator ---
+[INFO] Replacing main artifact /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/target/external-systems-simulator.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator/target/external-systems-simulator.jar.original
+[INFO] 
+[INFO] --- failsafe:3.1.2:integration-test (default) @ external-systems-simulator ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.digitalbank.lending.simulator.journal.SimulatorCallJournalMigrationIT
+16:41:50.193 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.journal.SimulatorCallJournalMigrationIT]: SimulatorCallJournalMigrationIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+16:41:50.216 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+16:41:50.217 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+16:41:50.239 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 1.21.4
+16:41:50.357 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+16:41:50.493 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Unix socket (unix:///var/run/docker.sock)
+16:41:50.494 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+16:41:50.509 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 28.1.1
+  API Version: 1.49
+  Operating System: Docker Desktop
+  Total Memory: 7837 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/minhtoan/Library/Containers/com.docker.docker/Data/docker-cli.sock
+16:41:50.594 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Creating container for image: testcontainers/ryuk:0.12.0
+16:41:50.675 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+16:41:50.766 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Container testcontainers/ryuk:0.12.0 is starting: 6997023155a06e6b2ce3637a46db65bcf45ca5c3ab604e56ad2ed4842ee3c2cc
+16:41:50.967 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Container testcontainers/ryuk:0.12.0 started in PT0.372331S
+16:41:50.971 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+16:41:50.971 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+16:41:50.972 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+16:41:50.972 [main] INFO tc.postgres:16-alpine -- Creating container for image: postgres:16-alpine
+16:41:51.014 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine is starting: 99e7540cc176f9fb0b0d16ea66b340a766fb38f250bb628f58226cd68379367d
+16:41:51.894 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine started in PT0.921712S
+16:41:51.895 [main] INFO tc.postgres:16-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:58240/test?loggerLevel=OFF)
+16:41:51.992 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.journal.SimulatorCallJournalMigrationIT
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-07-07T16:41:52.212+07:00  INFO 34359 --- [external-systems-simulator] [           main] .d.l.s.j.SimulatorCallJournalMigrationIT : Starting SimulatorCallJournalMigrationIT using Java 21.0.6 with PID 34359 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator)
+2026-07-07T16:41:52.213+07:00  INFO 34359 --- [external-systems-simulator] [           main] .d.l.s.j.SimulatorCallJournalMigrationIT : The following 1 profile is active: "test"
+2026-07-07T16:41:52.667+07:00  INFO 34359 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-07-07T16:41:52.701+07:00  INFO 34359 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 28 ms. Found 4 JPA repository interfaces.
+2026-07-07T16:41:53.117+07:00  INFO 34359 --- [external-systems-simulator] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:58240/test?loggerLevel=OFF (PostgreSQL 16.14)
+2026-07-07T16:41:53.148+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-07-07T16:41:53.150+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 4 migrations (execution time 00:00.010s)
+2026-07-07T16:41:53.160+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-07-07T16:41:53.229+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-07-07T16:41:53.234+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create simulator persistence probe"
+2026-07-07T16:41:53.253+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - create simulator seed record"
+2026-07-07T16:41:53.267+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - create simulator fault profile"
+2026-07-07T16:41:53.282+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - create simulator call journal"
+2026-07-07T16:41:53.294+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 4 migrations to schema "public", now at version v4 (execution time 00:00.018s)
+2026-07-07T16:41:53.344+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-07-07T16:41:53.369+07:00  INFO 34359 --- [external-systems-simulator] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.53.Final
+2026-07-07T16:41:53.385+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-07-07T16:41:53.515+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-07-07T16:41:53.529+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-07-07T16:41:53.551+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@68838767
+2026-07-07T16:41:53.551+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-07-07T16:41:53.588+07:00  INFO 34359 --- [external-systems-simulator] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 16.14
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-07-07T16:41:53.982+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-07-07T16:41:54.004+07:00  INFO 34359 --- [external-systems-simulator] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-07-07T16:41:54.387+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-07-07T16:41:54.623+07:00  INFO 34359 --- [external-systems-simulator] [           main] .d.l.s.j.SimulatorCallJournalMigrationIT : Started SimulatorCallJournalMigrationIT in 2.567 seconds (process running for 4.827)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/Users/minhtoan/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.865 s -- in com.digitalbank.lending.simulator.journal.SimulatorCallJournalMigrationIT
+[INFO] Running com.digitalbank.lending.simulator.journal.SimulatorCallJournalServiceIT
+2026-07-07T16:41:55.017+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.journal.SimulatorCallJournalServiceIT]: SimulatorCallJournalServiceIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:55.020+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.journal.SimulatorCallJournalServiceIT
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-07-07T16:41:55.037+07:00  INFO 34359 --- [external-systems-simulator] [           main] c.d.l.s.j.SimulatorCallJournalServiceIT  : Starting SimulatorCallJournalServiceIT using Java 21.0.6 with PID 34359 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator)
+2026-07-07T16:41:55.037+07:00  INFO 34359 --- [external-systems-simulator] [           main] c.d.l.s.j.SimulatorCallJournalServiceIT  : The following 1 profile is active: "test"
+2026-07-07T16:41:55.178+07:00  INFO 34359 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-07-07T16:41:55.188+07:00  INFO 34359 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 8 ms. Found 4 JPA repository interfaces.
+2026-07-07T16:41:55.278+07:00  INFO 34359 --- [external-systems-simulator] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:58240/test?loggerLevel=OFF (PostgreSQL 16.14)
+2026-07-07T16:41:55.291+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 4 migrations (execution time 00:00.005s)
+2026-07-07T16:41:55.306+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 4
+2026-07-07T16:41:55.307+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-07-07T16:41:55.320+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-07-07T16:41:55.321+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-07-07T16:41:55.325+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-07-07T16:41:55.325+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Starting...
+2026-07-07T16:41:55.333+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-2 - Added connection org.postgresql.jdbc.PgConnection@61e4cf9b
+2026-07-07T16:41:55.334+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Start completed.
+2026-07-07T16:41:55.339+07:00  INFO 34359 --- [external-systems-simulator] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-2)']
+	Database driver: undefined/unknown
+	Database version: 16.14
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-07-07T16:41:55.357+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-07-07T16:41:55.366+07:00  INFO 34359 --- [external-systems-simulator] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-07-07T16:41:55.444+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-07-07T16:41:55.503+07:00  INFO 34359 --- [external-systems-simulator] [           main] c.d.l.s.j.SimulatorCallJournalServiceIT  : Started SimulatorCallJournalServiceIT in 0.481 seconds (process running for 5.708)
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.829 s -- in com.digitalbank.lending.simulator.journal.SimulatorCallJournalServiceIT
+[INFO] Running com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
+2026-07-07T16:41:55.847+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT]: ExternalSystemsSimulatorApplicationIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:55.853+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplicationIT
+[INFO] Running com.digitalbank.lending.simulator.seed.SimulatorSeedServiceIT
+2026-07-07T16:41:55.867+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.seed.SimulatorSeedServiceIT]: SimulatorSeedServiceIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:55.874+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.seed.SimulatorSeedServiceIT
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.072 s -- in com.digitalbank.lending.simulator.seed.SimulatorSeedServiceIT
+[INFO] Running com.digitalbank.lending.simulator.seed.SimulatorSeedMigrationIT
+2026-07-07T16:41:55.940+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.seed.SimulatorSeedMigrationIT]: SimulatorSeedMigrationIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:55.943+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.seed.SimulatorSeedMigrationIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.digitalbank.lending.simulator.seed.SimulatorSeedMigrationIT
+[INFO] Running com.digitalbank.lending.simulator.platform.security.SimulatorSecurityFoundationIT
+2026-07-07T16:41:55.966+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.platform.security.SimulatorSecurityFoundationIT]: SimulatorSecurityFoundationIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:55.977+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.platform.security.SimulatorSecurityFoundationIT
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-07-07T16:41:55.990+07:00  INFO 34359 --- [external-systems-simulator] [           main] .d.l.s.p.s.SimulatorSecurityFoundationIT : Starting SimulatorSecurityFoundationIT using Java 21.0.6 with PID 34359 (started by minhtoan in /Users/minhtoan/SE/PROJECT/Digital Lending API Gateway & Omnichannel BFF/digital-lending-mvp-workspace/external-systems-simulator)
+2026-07-07T16:41:55.990+07:00  INFO 34359 --- [external-systems-simulator] [           main] .d.l.s.p.s.SimulatorSecurityFoundationIT : The following 1 profile is active: "test"
+2026-07-07T16:41:56.102+07:00  INFO 34359 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-07-07T16:41:56.110+07:00  INFO 34359 --- [external-systems-simulator] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 8 ms. Found 4 JPA repository interfaces.
+2026-07-07T16:41:56.194+07:00  INFO 34359 --- [external-systems-simulator] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:58240/test?loggerLevel=OFF (PostgreSQL 16.14)
+2026-07-07T16:41:56.206+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 4 migrations (execution time 00:00.004s)
+2026-07-07T16:41:56.220+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 4
+2026-07-07T16:41:56.220+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-07-07T16:41:56.234+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-07-07T16:41:56.235+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-07-07T16:41:56.240+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-07-07T16:41:56.240+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-3 - Starting...
+2026-07-07T16:41:56.247+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-3 - Added connection org.postgresql.jdbc.PgConnection@660c6091
+2026-07-07T16:41:56.247+07:00  INFO 34359 --- [external-systems-simulator] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-3 - Start completed.
+2026-07-07T16:41:56.251+07:00  INFO 34359 --- [external-systems-simulator] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-3)']
+	Database driver: undefined/unknown
+	Database version: 16.14
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-07-07T16:41:56.267+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-07-07T16:41:56.276+07:00  INFO 34359 --- [external-systems-simulator] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-07-07T16:41:56.346+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-07-07T16:41:56.405+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-07-07T16:41:56.405+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-07-07T16:41:56.406+07:00  INFO 34359 --- [external-systems-simulator] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-07-07T16:41:56.416+07:00  INFO 34359 --- [external-systems-simulator] [           main] .d.l.s.p.s.SimulatorSecurityFoundationIT : Started SimulatorSecurityFoundationIT in 0.437 seconds (process running for 6.621)
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.578 s -- in com.digitalbank.lending.simulator.platform.security.SimulatorSecurityFoundationIT
+[INFO] Running com.digitalbank.lending.simulator.platform.runtime.SimulatorRuntimeConfigurationIT
+2026-07-07T16:41:56.546+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.platform.runtime.SimulatorRuntimeConfigurationIT]: SimulatorRuntimeConfigurationIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:56.555+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.platform.runtime.SimulatorRuntimeConfigurationIT
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in com.digitalbank.lending.simulator.platform.runtime.SimulatorRuntimeConfigurationIT
+[INFO] Running com.digitalbank.lending.simulator.platform.persistence.probe.SimulatorPersistenceFoundationIT
+2026-07-07T16:41:56.565+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.platform.persistence.probe.SimulatorPersistenceFoundationIT]: SimulatorPersistenceFoundationIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:56.573+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.platform.persistence.probe.SimulatorPersistenceFoundationIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.digitalbank.lending.simulator.platform.persistence.probe.SimulatorPersistenceFoundationIT
+[INFO] Running com.digitalbank.lending.simulator.fault.SimulatorFaultProfileServiceIT
+2026-07-07T16:41:56.622+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.fault.SimulatorFaultProfileServiceIT]: SimulatorFaultProfileServiceIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:56.629+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.fault.SimulatorFaultProfileServiceIT
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.073 s -- in com.digitalbank.lending.simulator.fault.SimulatorFaultProfileServiceIT
+[INFO] Running com.digitalbank.lending.simulator.fault.SimulatorFaultProfileMigrationIT
+2026-07-07T16:41:56.696+07:00  INFO 34359 --- [external-systems-simulator] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.digitalbank.lending.simulator.fault.SimulatorFaultProfileMigrationIT]: SimulatorFaultProfileMigrationIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-07-07T16:41:56.698+07:00  INFO 34359 --- [external-systems-simulator] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.digitalbank.lending.simulator.ExternalSystemsSimulatorApplication for test class com.digitalbank.lending.simulator.fault.SimulatorFaultProfileMigrationIT
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.digitalbank.lending.simulator.fault.SimulatorFaultProfileMigrationIT
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- failsafe:3.1.2:verify (default) @ external-systems-simulator ---
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  17.739 s
+[INFO] Finished at: 2026-07-07T16:41:56+07:00
+[INFO] ------------------------------------------------------------------------
