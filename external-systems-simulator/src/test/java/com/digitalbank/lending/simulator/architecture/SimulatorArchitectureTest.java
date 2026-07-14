@@ -14,33 +14,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 class SimulatorArchitectureTest {
 
     @ArchTest
-    static final ArchRule provider_modules_must_not_depend_on_each_other =
-            noClasses()
-                    .that().resideInAnyPackage(
-                            "..crm..",
-                            "..dms..",
-                            "..aml..",
-                            "..cic..",
-                            "..ekyc..",
-                            "..rule..",
-                            "..fee..",
-                            "..core.."
-                    )
-                    .should().dependOnClassesThat()
-                    .resideInAnyPackage(
-                            "..crm..",
-                            "..dms..",
-                            "..aml..",
-                            "..cic..",
-                            "..ekyc..",
-                            "..rule..",
-                            "..fee..",
-                            "..core.."
-                    )
-                    .because("provider modules must not call each other directly")
-                    .allowEmptyShould(true);
-
-    @ArchTest
     static final ArchRule crm_must_not_depend_on_other_provider_modules =
             noClasses()
                     .that().resideInAPackage("..crm..")

@@ -17,3 +17,6 @@ digital-lending:
     downstream:
       saga-base-url: http://127.0.0.1:8081
       simulator-base-url: http://127.0.0.1:8082
+    dashboard-provider:
+      connect-timeout: 2s
+      read-timeout: 2s

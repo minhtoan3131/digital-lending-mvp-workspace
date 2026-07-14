@@ -38,6 +38,21 @@
       "name": "lending.saga.invoke",
       "protocol": "openid-connect",
       "description": "Invoke Saga internal API in local MVP"
+    },
+    {
+      "name": "simulator.crm.read",
+      "protocol": "openid-connect",
+      "description": "Read CRM records from the Simulator"
+    },
+    {
+      "name": "simulator.core.balance.read",
+      "protocol": "openid-connect",
+      "description": "Read Core balances from the Simulator"
+    },
+    {
+      "name": "simulator.dms.write",
+      "protocol": "openid-connect",
+      "description": "Write DMS objects to the Simulator"
     }
   ],
 
@@ -65,6 +80,22 @@
           "config": {
             "user.attribute": "cifCode",
             "claim.name": "cifCode",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false",
+            "multivalued": "false",
+            "aggregate.attrs": "false"
+          }
+        },
+        {
+          "name": "customer primary account reference",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "primaryAccountRef",
+            "claim.name": "primaryAccountRef",
             "jsonType.label": "String",
             "id.token.claim": "false",
             "access.token.claim": "true",
@@ -171,6 +202,11 @@
       "defaultClientScopes": [
         "lending.saga.invoke"
       ],
+      "optionalClientScopes": [
+        "simulator.crm.read",
+        "simulator.core.balance.read",
+        "simulator.dms.write"
+      ],
       "protocolMappers": [
         {
           "name": "audience lending-saga-orchestrator",
@@ -179,6 +215,17 @@
           "consentRequired": false,
           "config": {
             "included.client.audience": "lending-saga-orchestrator",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience external-systems-simulator",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "external-systems-simulator",
             "id.token.claim": "false",
             "access.token.claim": "true"
           }
@@ -210,6 +257,9 @@
       "attributes": {
         "cifCode": [
           "CIF000001"
+        ],
+        "primaryAccountRef": [
+          "ACC-000001"
         ]
       },
       "credentials": [

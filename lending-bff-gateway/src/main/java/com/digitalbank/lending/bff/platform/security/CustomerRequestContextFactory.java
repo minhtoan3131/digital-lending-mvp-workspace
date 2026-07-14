@@ -52,6 +52,7 @@ public final class CustomerRequestContextFactory {
         CustomerIdentity customerIdentity = new CustomerIdentity(
                 jwt.getSubject(),
                 jwt.getClaimAsString("cifCode"),
+                jwt.getClaimAsString("primaryAccountRef"),
                 extractScopes(jwt)
         );
 

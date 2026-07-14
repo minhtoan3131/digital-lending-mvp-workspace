@@ -38,10 +38,11 @@ class BffJwtValidatorTest {
     }
 
     @Test
-    void requiredClaimsValidator_ShouldAcceptToken_WhenSubjectAndCifCodeAreValid() {
+    void requiredClaimsValidator_ShouldAcceptToken_WhenCustomerClaimsAreValid() {
         Jwt jwt = baseJwt()
                 .subject("customer-user-001")
                 .claim("cifCode", "CIF000001")
+                .claim("primaryAccountRef", "ACC-000001")
                 .build();
 
         assertThat(new CustomerRequiredClaimsJwtValidator().validate(jwt).hasErrors())
@@ -52,6 +53,7 @@ class BffJwtValidatorTest {
     void requiredClaimsValidator_ShouldRejectToken_WhenCifCodeIsMissing() {
         Jwt jwt = baseJwt()
                 .subject("customer-user-001")
+                .claim("primaryAccountRef", "ACC-000001")
                 .build();
 
         assertThat(new CustomerRequiredClaimsJwtValidator().validate(jwt).hasErrors())
@@ -63,6 +65,30 @@ class BffJwtValidatorTest {
         Jwt jwt = baseJwt()
                 .subject("customer-user-001")
                 .claim("cifCode", "cif-000001")
+                .claim("primaryAccountRef", "ACC-000001")
+                .build();
+
+        assertThat(new CustomerRequiredClaimsJwtValidator().validate(jwt).hasErrors())
+                .isTrue();
+    }
+
+    @Test
+    void requiredClaimsValidator_ShouldRejectToken_WhenPrimaryAccountRefIsMissing() {
+        Jwt jwt = baseJwt()
+                .subject("customer-user-001")
+                .claim("cifCode", "CIF000001")
+                .build();
+
+        assertThat(new CustomerRequiredClaimsJwtValidator().validate(jwt).hasErrors())
+                .isTrue();
+    }
+
+    @Test
+    void requiredClaimsValidator_ShouldRejectToken_WhenPrimaryAccountRefFormatIsInvalid() {
+        Jwt jwt = baseJwt()
+                .subject("customer-user-001")
+                .claim("cifCode", "CIF000001")
+                .claim("primaryAccountRef", "account 1")
                 .build();
 
         assertThat(new CustomerRequiredClaimsJwtValidator().validate(jwt).hasErrors())

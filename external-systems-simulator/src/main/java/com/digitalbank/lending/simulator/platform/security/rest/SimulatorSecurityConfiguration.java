@@ -73,6 +73,10 @@ class SimulatorSecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/simulator/v1/crm/customer-records/**")
+                        .hasAuthority("SCOPE_simulator.crm.read")
+                        .requestMatchers(HttpMethod.GET, "/simulator/v1/core/accounts/*/balances")
+                        .hasAuthority("SCOPE_simulator.core.balance.read")
                         .requestMatchers(HttpMethod.GET, "/simulator/v1/_security/service-context")
                         .hasAnyAuthority(supportedScopeAuthorities)
                         .anyRequest().denyAll()

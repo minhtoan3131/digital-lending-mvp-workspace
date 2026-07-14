@@ -22,6 +22,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 public final class CustomerRequiredClaimsJwtValidator implements OAuth2TokenValidator<Jwt> {
 
     private static final Pattern CIF_CODE_PATTERN = Pattern.compile("^[A-Z0-9]{6,32}$");
+    private static final Pattern ACCOUNT_REF_PATTERN = Pattern.compile("^[A-Z0-9-]{6,64}$");
 
     @Override
     public OAuth2TokenValidatorResult validate(Jwt jwt) {
@@ -37,6 +38,15 @@ public final class CustomerRequiredClaimsJwtValidator implements OAuth2TokenVali
 
         if (!CIF_CODE_PATTERN.matcher(cifCode).matches()) {
             return failure("JWT cifCode claim has invalid format");
+        }
+
+        String primaryAccountRef = jwt.getClaimAsString("primaryAccountRef");
+        if (primaryAccountRef == null || primaryAccountRef.isBlank()) {
+            return failure("JWT primaryAccountRef claim is required");
+        }
+
+        if (!ACCOUNT_REF_PATTERN.matcher(primaryAccountRef).matches()) {
+            return failure("JWT primaryAccountRef claim has invalid format");
         }
 
         return OAuth2TokenValidatorResult.success();

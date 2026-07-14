@@ -12,7 +12,7 @@
 *.iml
 *.ipr
 *.iws
-out/
+/out/
 
 # ============================================================
 # Java / Maven generated output

@@ -5,6 +5,7 @@ import com.digitalbank.lending.bff.platform.error.BffAuthenticationEntryPoint;
 import com.digitalbank.lending.bff.platform.runtime.BffRuntimeProperties;
 import com.digitalbank.lending.bff.platform.security.jwt.BffAudienceJwtValidator;
 import com.digitalbank.lending.bff.platform.security.jwt.CustomerRequiredClaimsJwtValidator;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -72,6 +73,7 @@ class BffSecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/api/v1/dashboard").hasAuthority(CUSTOMER_CONTEXT_SCOPE)
                         .requestMatchers("/api/v1/_security/customer-context").hasAuthority(CUSTOMER_CONTEXT_SCOPE)
                         .anyRequest().denyAll()
                 )
@@ -100,6 +102,7 @@ class BffSecurityConfiguration {
      * @return the JWT decoder used by Spring Security
      */
     @Bean
+    @ConditionalOnMissingBean(JwtDecoder.class)
     JwtDecoder jwtDecoder(BffRuntimeProperties properties) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder
                 .withIssuerLocation(properties.keycloak().issuerUri())

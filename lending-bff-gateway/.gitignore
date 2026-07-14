@@ -9,7 +9,7 @@ target/
 *.iws
 *.iml
 *.ipr
-out/
+/out/
 
 # Eclipse / Spring Tool Suite
 .apt_generated/

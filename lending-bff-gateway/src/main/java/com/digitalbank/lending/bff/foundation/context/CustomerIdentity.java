@@ -10,6 +10,8 @@ import java.util.Set;
  *
  * <p>The {@code subject} comes from the JWT {@code sub} claim.
  * The {@code cifCode} comes from the JWT {@code cifCode} claim.
+ * The {@code primaryAccountRef} comes from the checked JWT and identifies
+ * the account used by the Dashboard balance lookup.
  * The {@code scopes} show what the customer can do.
  *
  * <p>The subject and CIF code must not be blank. The scope set is always
@@ -19,6 +21,7 @@ import java.util.Set;
 public record CustomerIdentity(
         String subject,
         String cifCode,
+        String primaryAccountRef,
         Set<String> scopes
 ) {
     public CustomerIdentity {
@@ -27,6 +30,9 @@ public record CustomerIdentity(
         }
         if (cifCode == null || cifCode.isBlank()) {
             throw new IllegalArgumentException("cifCode must not be blank");
+        }
+        if (primaryAccountRef == null || primaryAccountRef.isBlank()) {
+            throw new IllegalArgumentException("primaryAccountRef must not be blank");
         }
         scopes = scopes == null ? Set.of() : Set.copyOf(scopes);
     }

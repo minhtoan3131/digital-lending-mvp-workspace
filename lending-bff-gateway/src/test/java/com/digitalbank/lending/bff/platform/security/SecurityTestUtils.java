@@ -30,6 +30,7 @@ public final class SecurityTestUtils {
                         .audience(List.of("lending-bff-gateway"))
                         .subject("customer-user-001")
                         .claim("cifCode", "CIF000001")
+                        .claim("primaryAccountRef", "ACC-000001")
                         .claim("scope", scope)
                         .issuedAt(Instant.now())
                         .expiresAt(Instant.now().plusSeconds(300))
