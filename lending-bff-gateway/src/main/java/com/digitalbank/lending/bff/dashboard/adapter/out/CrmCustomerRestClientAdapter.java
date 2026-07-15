@@ -16,7 +16,21 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
-/** REST and Soft ACL adapter for the CRM provider. */
+/**
+ * Reads CRM customer records through the Simulator REST API.
+ *
+ * <p>The adapter is a Soft ACL between the CRM wire contract and the
+ * Dashboard application model. It accepts only a matching active record with
+ * a non-blank legal name.
+ *
+ * <p>The adapter obtains a Service Token for Simulator calls. It does not
+ * receive or forward the Customer Token. It also sends the request correlation
+ * ID to the provider.
+ *
+ * <p>Expected CRM failures are converted to the safe
+ * {@link CustomerProfileUnavailableException}. Service Token failures are not
+ * converted to a greeting fallback.
+ */
 @Component
 public final class CrmCustomerRestClientAdapter implements CustomerProfileReader {
 
@@ -26,6 +40,12 @@ public final class CrmCustomerRestClientAdapter implements CustomerProfileReader
     private final RestClient restClient;
     private final ServiceTokenProvider tokenProvider;
 
+    /**
+     * Creates the CRM adapter.
+     *
+     * @param restClient the REST client configured for Simulator
+     * @param tokenProvider the provider of BFF Service Tokens
+     */
     public CrmCustomerRestClientAdapter(
             @Qualifier("dashboardSimulatorRestClient") RestClient restClient,
             ServiceTokenProvider tokenProvider
@@ -34,6 +54,14 @@ public final class CrmCustomerRestClientAdapter implements CustomerProfileReader
         this.tokenProvider = tokenProvider;
     }
 
+    /**
+     * Reads and validates one CRM customer record.
+     *
+     * @param customerNo the customer number sent to CRM
+     * @param correlationId the correlation ID sent with the provider request
+     * @return the customer profile accepted by the Dashboard application
+     * @throws CustomerProfileUnavailableException if CRM data cannot be used
+     */
     @Override
     public CustomerProfile read(String customerNo, String correlationId) {
         try {
@@ -61,6 +89,15 @@ public final class CrmCustomerRestClientAdapter implements CustomerProfileReader
         // the appropriate service-unavailable response.
     }
 
+    /**
+     * Maps a valid active CRM response to the application model.
+     *
+     * @param response the CRM wire response
+     * @param expectedCustomerNo the customer number requested by the BFF
+     * @param correlationId the request correlation ID used for safe logging
+     * @return the accepted customer profile
+     * @throws CustomerProfileUnavailableException if the response is unusable
+     */
     private static CustomerProfile mapUsableProfile(
             CrmCustomerWireResponse response,
             String expectedCustomerNo,
@@ -80,6 +117,12 @@ public final class CrmCustomerRestClientAdapter implements CustomerProfileReader
         return new CustomerProfile(response.legalName());
     }
 
+    /**
+     * Converts an HTTP response error to a safe failure category.
+     *
+     * @param exception the CRM HTTP response exception
+     * @return the safe category used for logging
+     */
     private static FailureCategory httpFailureCategory(
             RestClientResponseException exception
     ) {
@@ -89,6 +132,13 @@ public final class CrmCustomerRestClientAdapter implements CustomerProfileReader
         return FailureCategory.PROVIDER_HTTP_ERROR;
     }
 
+    /**
+     * Logs a safe CRM failure category and creates the application signal.
+     *
+     * @param category the safe failure category
+     * @param correlationId the request correlation ID
+     * @return the safe CRM-unavailable exception
+     */
     private static CustomerProfileUnavailableException unavailable(
             FailureCategory category,
             String correlationId

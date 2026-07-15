@@ -1,0 +1,19 @@
+VS_01_CRM_FALLBACK_OK correlationId=b6a81482-63de-44a7-ae21-172d113c2c7f CRM_GET=1 CORE_BALANCE_GET=1
+{
+  "data": {
+    "greeting": {
+      "text": "Chào Quý khách",
+      "sourceStatus": "FALLBACK"
+    },
+    "account": {
+      "accountId": "ACC-000001",
+      "balanceStatus": "AVAILABLE",
+      "availableBalance": 25000000,
+      "currency": "VND"
+    }
+  },
+  "meta": {
+    "correlationId": "b6a81482-63de-44a7-ae21-172d113c2c7f",
+    "timestamp": "2026-07-15T17:32:42.014124Z"
+  }
+}

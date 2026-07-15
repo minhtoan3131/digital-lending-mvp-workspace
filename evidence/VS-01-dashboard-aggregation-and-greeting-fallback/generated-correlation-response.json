@@ -1,0 +1,18 @@
+{
+  "data": {
+    "greeting": {
+      "text": "Chào Nguyễn Văn A",
+      "sourceStatus": "AVAILABLE"
+    },
+    "account": {
+      "accountId": "ACC-000001",
+      "balanceStatus": "AVAILABLE",
+      "availableBalance": 25000000,
+      "currency": "VND"
+    }
+  },
+  "meta": {
+    "correlationId": "1e42c205-10f8-42d8-be1c-5796f4a68ad5",
+    "timestamp": "2026-07-15T17:34:53.613854Z"
+  }
+}

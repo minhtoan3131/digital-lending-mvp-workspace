@@ -13,13 +13,29 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/** REST and Soft ACL adapter for the Core Balance provider. */
+/**
+ * Reads account balances through the Simulator REST API.
+ *
+ * <p>The adapter is a Soft ACL between the Core Balance wire contract and the
+ * Dashboard application model. It accepts only the requested active account,
+ * VND currency code {@code 704}, and a non-negative available balance.
+ *
+ * <p>The adapter obtains a Service Token for Simulator calls. It does not
+ * receive or forward the Customer Token. It also sends the request correlation
+ * ID to the provider.
+ */
 @Component
 public final class CoreBalanceRestClientAdapter implements AccountBalanceReader {
 
     private final RestClient restClient;
     private final ServiceTokenProvider tokenProvider;
 
+    /**
+     * Creates the Core Balance adapter.
+     *
+     * @param restClient the REST client configured for Simulator
+     * @param tokenProvider the provider of BFF Service Tokens
+     */
     public CoreBalanceRestClientAdapter(
             @Qualifier("dashboardSimulatorRestClient") RestClient restClient,
             ServiceTokenProvider tokenProvider
@@ -28,6 +44,14 @@ public final class CoreBalanceRestClientAdapter implements AccountBalanceReader 
         this.tokenProvider = tokenProvider;
     }
 
+    /**
+     * Reads and validates one Core Balance response.
+     *
+     * @param accountRef the account reference sent to Core Balance
+     * @param correlationId the correlation ID sent with the provider request
+     * @return the balance accepted by the Dashboard application
+     * @throws AccountBalanceUnavailableException if the response cannot be used
+     */
     @Override
     public AvailableBalance read(String accountRef, String correlationId) {
         try {
