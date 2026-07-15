@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 @Service
 public final class DashboardService {
 
+    private static final String FALLBACK_GREETING = "Chào Quý khách";
+
     private final CustomerProfileReader customerProfileReader;
     private final AccountBalanceReader accountBalanceReader;
 
@@ -22,20 +24,18 @@ public final class DashboardService {
     public DashboardResult load(RequestContext context) {
         CustomerIdentity customer = context.customerIdentity();
 
-        CustomerProfile profile = customerProfileReader.read(
+        DashboardResult.Greeting greeting = loadGreeting(
                 customer.cifCode(),
                 context.correlationId()
         );
+
         AvailableBalance balance = accountBalanceReader.read(
                 customer.primaryAccountRef(),
                 context.correlationId()
         );
 
         return new DashboardResult(
-                new DashboardResult.Greeting(
-                        "Chào " + profile.legalName(),
-                        DashboardResult.SourceStatus.AVAILABLE
-                ),
+                greeting,
                 new DashboardResult.Account(
                         balance.accountRef(),
                         DashboardResult.BalanceStatus.AVAILABLE,
@@ -45,5 +45,25 @@ public final class DashboardService {
                 context.correlationId(),
                 context.requestTime()
         );
+    }
+
+    private DashboardResult.Greeting loadGreeting(
+            String customerNo,
+            String correlationId
+    ) {
+        try {
+            CustomerProfile profile =
+                    customerProfileReader.read(customerNo, correlationId);
+
+            return new DashboardResult.Greeting(
+                    "Chào " + profile.legalName(),
+                    DashboardResult.SourceStatus.AVAILABLE
+            );
+        } catch (CustomerProfileUnavailableException exception) {
+            return new DashboardResult.Greeting(
+                    FALLBACK_GREETING,
+                    DashboardResult.SourceStatus.FALLBACK
+            );
+        }
     }
 }
