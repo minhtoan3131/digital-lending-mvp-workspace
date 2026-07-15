@@ -5,6 +5,7 @@ import com.digitalbank.lending.bff.AbstractBffWebIntegrationTest;
 import com.digitalbank.lending.bff.platform.security.SecurityTestUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +46,8 @@ class BffSecurityErrorResponseIT extends AbstractBffWebIntegrationTest {
 
         assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         assertThat(response.getHeader("X-Correlation-ID")).isEqualTo(correlationId);
+        assertThat(response.getHeader(HttpHeaders.WWW_AUTHENTICATE))
+                .isEqualTo("Bearer");
 
         assertThat(errorResponse.error()).isNotNull();
         assertThat(errorResponse.error().code()).isEqualTo("UNAUTHORIZED");

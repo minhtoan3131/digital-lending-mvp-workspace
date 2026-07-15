@@ -21,21 +21,30 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @Import(DashboardWebIT.FakeProviderConfiguration.class)
 class DashboardWebIT extends AbstractBffWebIntegrationTest {
 
+    private static final String CORRELATION_ID_HEADER = "X-Correlation-ID";
+    private static final String UUID_REGEX =
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
     @Autowired
     private ObjectMapper objectMapper;
 
     @Test
-    void getDashboard_whenTokenAndProvidersAreValid_shouldReturnDashboardContract() throws Exception {
+    void getDashboard_whenTokenAndProvidersAreValid_shouldReturnDashboardContract()
+            throws Exception {
         String correlationId = "b329a632-c0b6-45ff-9cf8-73c1215d926e";
 
         var response = mockMvc.perform(get("/api/v1/dashboard")
-                        .header("X-Correlation-ID", correlationId)
+                        .header(CORRELATION_ID_HEADER, correlationId)
                         .with(SecurityTestUtils.validCustomerJwt()))
                 .andReturn()
                 .getResponse();
-        DashboardResponse body = objectMapper.readValue(response.getContentAsString(), DashboardResponse.class);
+        DashboardResponse body = objectMapper.readValue(
+                response.getContentAsString(),
+                DashboardResponse.class
+        );
 
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
+        assertThat(response.getHeader(CORRELATION_ID_HEADER)).isEqualTo(correlationId);
         assertThat(body.data().greeting().text()).isEqualTo("Chào Nguyễn Văn A");
         assertThat(body.data().greeting().sourceStatus()).isEqualTo("AVAILABLE");
         assertThat(body.data().account().accountId()).isEqualTo("ACC-000001");
@@ -46,22 +55,24 @@ class DashboardWebIT extends AbstractBffWebIntegrationTest {
     }
 
     @Test
-    void getDashboard_whenTokenIsMissing_shouldReturnUnauthorized() throws Exception {
-        var response = mockMvc.perform(get("/api/v1/dashboard"))
-                .andReturn()
-                .getResponse();
-
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
-    }
-
-    @Test
-    void getDashboard_whenScopeIsMissing_shouldReturnForbidden() throws Exception {
+    void getDashboard_whenCorrelationIdIsMissing_shouldGenerateAndReuseCorrelationId()
+            throws Exception {
         var response = mockMvc.perform(get("/api/v1/dashboard")
-                        .with(SecurityTestUtils.validCustomerJwt("lending.application.submit")))
+                        .with(SecurityTestUtils.validCustomerJwt()))
                 .andReturn()
                 .getResponse();
+        DashboardResponse body = objectMapper.readValue(
+                response.getContentAsString(),
+                DashboardResponse.class
+        );
 
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN.value());
+        String generatedCorrelationId = response.getHeader(CORRELATION_ID_HEADER);
+
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
+        assertThat(generatedCorrelationId)
+                .isNotBlank()
+                .matches(UUID_REGEX);
+        assertThat(body.meta().correlationId()).isEqualTo(generatedCorrelationId);
     }
 
     @TestConfiguration
@@ -70,7 +81,8 @@ class DashboardWebIT extends AbstractBffWebIntegrationTest {
         @Bean
         @Primary
         CustomerProfileReader fakeCustomerProfileReader() {
-            return (customerNo, correlationId) -> new CustomerProfile("Nguyễn Văn A");
+            return (customerNo, correlationId) ->
+                    new CustomerProfile("Nguyễn Văn A");
         }
 
         @Bean

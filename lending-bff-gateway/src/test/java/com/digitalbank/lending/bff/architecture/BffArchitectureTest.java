@@ -5,6 +5,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 @AnalyzeClasses(
@@ -106,4 +107,12 @@ class BffArchitectureTest {
                             "com.digitalbank.lending.bff.util..",
                             "com.digitalbank.lending.bff.helper.."
                     );
+
+    @ArchTest
+    static final ArchRule provider_wire_models_must_not_be_public =
+            classes()
+                    .that().resideInAPackage("..adapter.out..")
+                    .and().haveSimpleNameEndingWith("WireResponse")
+                    .should().notBePublic()
+                    .allowEmptyShould(true);
 }
