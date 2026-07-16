@@ -1,0 +1,19 @@
+VS_02_BALANCE_UNAVAILABLE_OK correlationId=ae80b37b-7e3b-4102-9cef-bb30935db73d CRM_GET=1 CORE_BALANCE_GET=1
+{
+  "data": {
+    "greeting": {
+      "text": "Chào Nguyễn Văn A",
+      "sourceStatus": "AVAILABLE"
+    },
+    "account": {
+      "accountId": "ACC-000001",
+      "balanceStatus": "UNAVAILABLE",
+      "availableBalance": null,
+      "currency": "VND"
+    }
+  },
+  "meta": {
+    "correlationId": "ae80b37b-7e3b-4102-9cef-bb30935db73d",
+    "timestamp": "2026-07-16T16:25:42.501286Z"
+  }
+}
