@@ -7,9 +7,9 @@ import org.springframework.stereotype.Service;
 /**
  * Coordinates the provider reads needed to build the Dashboard.
  *
- * <p>The service reads the customer profile for the greeting and the account
- * balance for the account summary. If CRM data is unavailable, it uses the
- * safe greeting {@code Chào Quý khách} and still reads Core Balance.
+ * <p>If CRM data is unavailable, the service uses a safe greeting fallback.
+ * If Core Balance data is unavailable, it returns an unavailable account
+ * summary without inventing a zero balance.
  *
  * <p>The service depends only on application ports. It does not use provider
  * HTTP clients or provider wire models.
@@ -18,16 +18,11 @@ import org.springframework.stereotype.Service;
 public final class DashboardService {
 
     private static final String FALLBACK_GREETING = "Chào Quý khách";
+    private static final String DASHBOARD_CURRENCY = "VND";
 
     private final CustomerProfileReader customerProfileReader;
     private final AccountBalanceReader accountBalanceReader;
 
-    /**
-     * Creates the Dashboard service.
-     *
-     * @param customerProfileReader the port used to read CRM profile data
-     * @param accountBalanceReader the port used to read Core Balance data
-     */
     public DashboardService(
             CustomerProfileReader customerProfileReader,
             AccountBalanceReader accountBalanceReader
@@ -36,13 +31,6 @@ public final class DashboardService {
         this.accountBalanceReader = accountBalanceReader;
     }
 
-    /**
-     * Loads the Dashboard for one verified customer request.
-     *
-     * @param context the verified customer identity and request metadata
-     * @return the composed Dashboard result
-     * @throws AccountBalanceUnavailableException if Core Balance data cannot be used
-     */
     public DashboardResult load(RequestContext context) {
         CustomerIdentity customer = context.customerIdentity();
 
@@ -50,35 +38,19 @@ public final class DashboardService {
                 customer.cifCode(),
                 context.correlationId()
         );
-
-        AvailableBalance balance = accountBalanceReader.read(
+        DashboardResult.Account account = loadAccount(
                 customer.primaryAccountRef(),
                 context.correlationId()
         );
 
         return new DashboardResult(
                 greeting,
-                new DashboardResult.Account(
-                        balance.accountRef(),
-                        DashboardResult.BalanceStatus.AVAILABLE,
-                        balance.amount(),
-                        balance.currency()
-                ),
+                account,
                 context.correlationId(),
                 context.requestTime()
         );
     }
 
-    /**
-     * Builds a greeting from CRM or returns the safe fallback greeting.
-     *
-     * <p>Only {@link CustomerProfileUnavailableException} activates the
-     * fallback. Other failures are not hidden by this method.
-     *
-     * @param customerNo the verified customer number
-     * @param correlationId the request correlation ID
-     * @return an available or fallback greeting
-     */
     private DashboardResult.Greeting loadGreeting(
             String customerNo,
             String correlationId
@@ -95,6 +67,30 @@ public final class DashboardService {
             return new DashboardResult.Greeting(
                     FALLBACK_GREETING,
                     DashboardResult.SourceStatus.FALLBACK
+            );
+        }
+    }
+
+    private DashboardResult.Account loadAccount(
+            String accountRef,
+            String correlationId
+    ) {
+        try {
+            AvailableBalance balance =
+                    accountBalanceReader.read(accountRef, correlationId);
+
+            return new DashboardResult.Account(
+                    balance.accountRef(),
+                    DashboardResult.BalanceStatus.AVAILABLE,
+                    balance.amount(),
+                    balance.currency()
+            );
+        } catch (AccountBalanceUnavailableException exception) {
+            return new DashboardResult.Account(
+                    accountRef,
+                    DashboardResult.BalanceStatus.UNAVAILABLE,
+                    null,
+                    DASHBOARD_CURRENCY
             );
         }
     }

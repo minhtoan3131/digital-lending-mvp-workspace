@@ -62,7 +62,7 @@ public record DashboardResponse(Data data, Meta meta) {
      * @param accountId the customer account reference
      * @param balanceStatus the balance availability status
      * @param availableBalance the available balance, or {@code null} when unavailable
-     * @param currency the alphabetic currency code, or {@code null} when unavailable
+     * @param currency the alphabetic currency code, always {@code VND}
      */
     public record Account(
             String accountId,

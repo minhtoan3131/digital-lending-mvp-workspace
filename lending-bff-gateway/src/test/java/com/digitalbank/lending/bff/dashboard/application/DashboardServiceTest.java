@@ -7,6 +7,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DashboardServiceTest {
 
@@ -17,47 +18,102 @@ class DashboardServiceTest {
 
     @Test
     void load_whenCrmAndCoreBalanceAreAvailable_shouldComposeDashboard() {
-        CustomerProfileReader profileReader = (customerNo, correlationId) -> {
-            assertThat(customerNo).isEqualTo("CIF000001");
-            assertThat(correlationId).isEqualTo(CORRELATION_ID);
-            return new CustomerProfile("Nguyễn Văn A");
-        };
-        AccountBalanceReader balanceReader = availableBalanceReader();
-        DashboardService service = new DashboardService(profileReader, balanceReader);
+        DashboardService service = new DashboardService(
+                availableProfileReader(),
+                availableBalanceReader(25_000_000L)
+        );
 
         DashboardResult result = service.load(requestContext());
 
-        assertThat(result.greeting().text()).isEqualTo("Chào Nguyễn Văn A");
-        assertThat(result.greeting().sourceStatus())
-                .isEqualTo(DashboardResult.SourceStatus.AVAILABLE);
-        assertAvailableBalance(result);
+        assertAvailableGreeting(result);
+        assertAvailableBalance(result, 25_000_000L);
         assertRequestMetadata(result);
     }
 
     @Test
     void load_whenCrmIsUnavailableAndCoreBalanceIsAvailable_shouldUseFallbackGreeting() {
         CustomerProfileReader profileReader = (customerNo, correlationId) -> {
-            assertThat(customerNo).isEqualTo("CIF000001");
-            assertThat(correlationId).isEqualTo(CORRELATION_ID);
             throw new CustomerProfileUnavailableException();
         };
-        AccountBalanceReader balanceReader = availableBalanceReader();
-        DashboardService service = new DashboardService(profileReader, balanceReader);
+        DashboardService service = new DashboardService(
+                profileReader,
+                availableBalanceReader(25_000_000L)
+        );
 
         DashboardResult result = service.load(requestContext());
 
         assertThat(result.greeting().text()).isEqualTo("Chào Quý khách");
         assertThat(result.greeting().sourceStatus())
                 .isEqualTo(DashboardResult.SourceStatus.FALLBACK);
-        assertAvailableBalance(result);
+        assertAvailableBalance(result, 25_000_000L);
         assertRequestMetadata(result);
     }
 
-    private static AccountBalanceReader availableBalanceReader() {
+    @Test
+    void load_whenCoreBalanceIsUnavailable_shouldKeepGreetingAndReturnUnavailableAccount() {
+        AccountBalanceReader balanceReader = (accountRef, correlationId) -> {
+            assertThat(accountRef).isEqualTo("ACC-000001");
+            assertThat(correlationId).isEqualTo(CORRELATION_ID);
+            throw new AccountBalanceUnavailableException();
+        };
+        DashboardService service = new DashboardService(
+                availableProfileReader(),
+                balanceReader
+        );
+
+        DashboardResult result = service.load(requestContext());
+
+        assertAvailableGreeting(result);
+        assertThat(result.account().accountId()).isEqualTo("ACC-000001");
+        assertThat(result.account().balanceStatus())
+                .isEqualTo(DashboardResult.BalanceStatus.UNAVAILABLE);
+        assertThat(result.account().availableBalance()).isNull();
+        assertThat(result.account().currency()).isEqualTo("VND");
+        assertRequestMetadata(result);
+    }
+
+    @Test
+    void load_whenCoreConfirmsZeroBalance_shouldKeepBalanceAvailable() {
+        DashboardService service = new DashboardService(
+                availableProfileReader(),
+                availableBalanceReader(0L)
+        );
+
+        DashboardResult result = service.load(requestContext());
+
+        assertAvailableGreeting(result);
+        assertAvailableBalance(result, 0L);
+    }
+
+    @Test
+    void load_whenBalanceReaderFailsUnexpectedly_shouldNotHideFailure() {
+        IllegalStateException unexpectedFailure =
+                new IllegalStateException("Unexpected balance failure");
+        AccountBalanceReader balanceReader = (accountRef, correlationId) -> {
+            throw unexpectedFailure;
+        };
+        DashboardService service = new DashboardService(
+                availableProfileReader(),
+                balanceReader
+        );
+
+        assertThatThrownBy(() -> service.load(requestContext()))
+                .isSameAs(unexpectedFailure);
+    }
+
+    private static CustomerProfileReader availableProfileReader() {
+        return (customerNo, correlationId) -> {
+            assertThat(customerNo).isEqualTo("CIF000001");
+            assertThat(correlationId).isEqualTo(CORRELATION_ID);
+            return new CustomerProfile("Nguyễn Văn A");
+        };
+    }
+
+    private static AccountBalanceReader availableBalanceReader(long amount) {
         return (accountRef, correlationId) -> {
             assertThat(accountRef).isEqualTo("ACC-000001");
             assertThat(correlationId).isEqualTo(CORRELATION_ID);
-            return new AvailableBalance("ACC-000001", 25_000_000L, "VND");
+            return new AvailableBalance("ACC-000001", amount, "VND");
         };
     }
 
@@ -74,11 +130,17 @@ class DashboardServiceTest {
         );
     }
 
-    private static void assertAvailableBalance(DashboardResult result) {
+    private static void assertAvailableGreeting(DashboardResult result) {
+        assertThat(result.greeting().text()).isEqualTo("Chào Nguyễn Văn A");
+        assertThat(result.greeting().sourceStatus())
+                .isEqualTo(DashboardResult.SourceStatus.AVAILABLE);
+    }
+
+    private static void assertAvailableBalance(DashboardResult result, long amount) {
         assertThat(result.account().accountId()).isEqualTo("ACC-000001");
         assertThat(result.account().balanceStatus())
                 .isEqualTo(DashboardResult.BalanceStatus.AVAILABLE);
-        assertThat(result.account().availableBalance()).isEqualTo(25_000_000L);
+        assertThat(result.account().availableBalance()).isEqualTo(amount);
         assertThat(result.account().currency()).isEqualTo("VND");
     }
 

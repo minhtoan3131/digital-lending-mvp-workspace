@@ -16,6 +16,9 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.util.Arrays;
+import java.util.Optional;
+
 /**
  * Reads CRM customer records through the Simulator REST API.
  *
@@ -110,8 +113,20 @@ public final class CrmCustomerRestClientAdapter implements CustomerProfileReader
             throw unavailable(FailureCategory.INVALID_RESPONSE, correlationId);
         }
 
-        if (!"A".equals(response.recordStatus())) {
-            throw unavailable(FailureCategory.UNUSABLE_RECORD, correlationId);
+        CrmRecordStatus recordStatus = CrmRecordStatus
+                .fromWireCode(response.recordStatus())
+                .orElseThrow(() ->
+                        unavailable(
+                                FailureCategory.INVALID_RESPONSE,
+                                correlationId
+                        )
+                );
+
+        if (recordStatus != CrmRecordStatus.ACTIVE) {
+            throw unavailable(
+                    FailureCategory.UNUSABLE_RECORD,
+                    correlationId
+            );
         }
 
         return new CustomerProfile(response.legalName());
@@ -166,5 +181,24 @@ public final class CrmCustomerRestClientAdapter implements CustomerProfileReader
         PROVIDER_HTTP_ERROR,
         INVALID_RESPONSE,
         UNUSABLE_RECORD
+    }
+
+    private enum CrmRecordStatus {
+
+        ACTIVE("A"),
+        INACTIVE("I"),
+        CLOSED("C");
+
+        private final String wireCode;
+
+        CrmRecordStatus(String wireCode) {
+            this.wireCode = wireCode;
+        }
+
+        static Optional<CrmRecordStatus> fromWireCode(String wireCode) {
+            return Arrays.stream(values())
+                    .filter(status -> status.wireCode.equals(wireCode))
+                    .findFirst();
+        }
     }
 }

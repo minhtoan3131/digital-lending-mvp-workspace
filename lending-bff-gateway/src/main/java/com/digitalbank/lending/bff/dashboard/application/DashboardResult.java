@@ -32,10 +32,10 @@ public record DashboardResult(
     /**
      * Account summary selected from Core Balance data.
      *
-     * @param accountId the account reference
+     * @param accountId the verified customer account reference
      * @param balanceStatus the availability status
-     * @param availableBalance the available balance, or {@code null} when unavailable
-     * @param currency the alphabetic currency code, or {@code null} when unavailable
+     * @param availableBalance the confirmed balance, or {@code null} when unavailable
+     * @param currency the alphabetic currency code, always {@code VND}
      */
     public record Account(
             String accountId,
@@ -43,7 +43,31 @@ public record DashboardResult(
             Long availableBalance,
             String currency
     ) {
+        public Account {
+            if (accountId == null || accountId.isBlank()) {
+                throw new IllegalArgumentException("accountId must not be blank");
+            }
+            if (balanceStatus == null) {
+                throw new IllegalArgumentException("balanceStatus must not be null");
+            }
+            if (!"VND".equals(currency)) {
+                throw new IllegalArgumentException("currency must be VND");
+            }
+            if (balanceStatus == BalanceStatus.AVAILABLE
+                    && (availableBalance == null || availableBalance < 0)) {
+                throw new IllegalArgumentException(
+                        "available balance must be non-negative when available"
+                );
+            }
+            if (balanceStatus == BalanceStatus.UNAVAILABLE
+                    && availableBalance != null) {
+                throw new IllegalArgumentException(
+                        "available balance must be null when unavailable"
+                );
+            }
+        }
     }
+
 
     /**
      * Shows whether the greeting came from CRM or the fallback policy.
