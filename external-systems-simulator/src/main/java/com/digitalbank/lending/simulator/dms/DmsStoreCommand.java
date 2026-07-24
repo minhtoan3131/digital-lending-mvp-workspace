@@ -1,0 +1,43 @@
+package com.digitalbank.lending.simulator.dms;
+
+public record DmsStoreCommand(
+        String ownerCustomerNo,
+        DmsDocumentType documentType,
+        String originalFileName,
+        String contentType,
+        long declaredSizeBytes,
+        DmsContentSource contentSource
+) {
+    public DmsStoreCommand {
+        if (ownerCustomerNo == null || ownerCustomerNo.isBlank()) {
+            throw new IllegalArgumentException("ownerCustomerNo must not be blank");
+        }
+        if (ownerCustomerNo.length() > 64) {
+            throw new IllegalArgumentException("ownerCustomerNo must not be longer than 64 characters");
+        }
+        if (documentType == null) {
+            throw new IllegalArgumentException("documentType must not be null");
+        }
+        if (originalFileName == null || originalFileName.isBlank()) {
+            throw new IllegalArgumentException("originalFileName must not be blank");
+        }
+        if (originalFileName.length() > 255) {
+            throw new IllegalArgumentException("originalFileName must not be longer than 255 characters");
+        }
+        if (originalFileName.chars().anyMatch(character -> character < 32)) {
+            throw new IllegalArgumentException("originalFileName must not contain control characters");
+        }
+        if (!DmsUploadConstraints.isAllowedContentType(contentType)) {
+            throw new IllegalArgumentException("contentType is not supported");
+        }
+        if (declaredSizeBytes <= 0) {
+            throw new IllegalArgumentException("declaredSizeBytes must be positive");
+        }
+        if (declaredSizeBytes > DmsUploadConstraints.MAX_FILE_SIZE_BYTES) {
+            throw new IllegalArgumentException("declaredSizeBytes exceeds the allowed limit");
+        }
+        if (contentSource == null) {
+            throw new IllegalArgumentException("contentSource must not be null");
+        }
+    }
+}

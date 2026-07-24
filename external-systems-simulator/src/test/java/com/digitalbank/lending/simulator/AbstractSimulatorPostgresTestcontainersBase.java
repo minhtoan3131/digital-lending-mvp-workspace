@@ -12,6 +12,7 @@ import org.testcontainers.utility.DockerImageName;
 public abstract class AbstractSimulatorPostgresTestcontainersBase {
 
     private static final List<String> TABLES_TO_CLEAN = List.of(
+            "simulator_dms_object",
             "simulator_call_journal",
             "simulator_seed_record",
             "simulator_persistence_probe"

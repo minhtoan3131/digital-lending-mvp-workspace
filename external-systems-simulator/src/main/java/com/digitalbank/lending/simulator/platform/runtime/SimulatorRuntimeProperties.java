@@ -1,19 +1,27 @@
 package com.digitalbank.lending.simulator.platform.runtime;
 
+import java.nio.file.Path;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "digital-lending.simulator")
 public record SimulatorRuntimeProperties(
         Keycloak keycloak,
-        Database database
+        Database database,
+        Dms dms
 ) {
     public void validate() {
+        requireNonNull(keycloak, "digital-lending.simulator.keycloak");
+        requireNonNull(database, "digital-lending.simulator.database");
+        requireNonNull(dms, "digital-lending.simulator.dms");
+
         requireNonBlank(keycloak.issuerUri(), "digital-lending.simulator.keycloak.issuer-uri");
         requireNonBlank(keycloak.audience(), "digital-lending.simulator.keycloak.audience");
 
         requireNonBlank(database.url(), "digital-lending.simulator.database.url");
         requireNonBlank(database.username(), "digital-lending.simulator.database.username");
         requireNonBlank(database.password(), "digital-lending.simulator.database.password");
+
+        requireNonNull(dms.storageRoot(), "digital-lending.simulator.dms.storage-root");
     }
 
     public record Keycloak(
@@ -29,8 +37,17 @@ public record SimulatorRuntimeProperties(
     ) {
     }
 
+    public record Dms(Path storageRoot) {
+    }
+
     private static void requireNonBlank(String value, String propertyName) {
         if (value == null || value.isBlank()) {
+            throw new IllegalStateException("Missing required runtime property: " + propertyName);
+        }
+    }
+
+    private static void requireNonNull(Object value, String propertyName) {
+        if (value == null) {
             throw new IllegalStateException("Missing required runtime property: " + propertyName);
         }
     }

@@ -35,3 +35,5 @@ digital-lending:
       url: "jdbc:postgresql://127.0.0.1:5432/simulator_db"
       username: "simulator_user"
       password: "test-password"
+    dms:
+      storage-root: "${java.io.tmpdir}/digital-lending-simulator-test-dms"

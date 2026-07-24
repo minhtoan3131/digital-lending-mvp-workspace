@@ -185,14 +185,14 @@ class SimulatorArchitectureTest {
     static final ArchRule provider_modules_must_not_depend_on_persistence_framework =
             noClasses()
                     .that().resideInAnyPackage(
-                            "..crm..",
-                            "..dms..",
-                            "..aml..",
-                            "..cic..",
-                            "..ekyc..",
-                            "..rule..",
-                            "..fee..",
-                            "..core.."
+                            "com.digitalbank.lending.simulator.crm..",
+                            "com.digitalbank.lending.simulator.dms..",
+                            "com.digitalbank.lending.simulator.aml..",
+                            "com.digitalbank.lending.simulator.cic..",
+                            "com.digitalbank.lending.simulator.ekyc..",
+                            "com.digitalbank.lending.simulator.rule..",
+                            "com.digitalbank.lending.simulator.fee..",
+                            "com.digitalbank.lending.simulator.core.."
                     )
                     .should().dependOnClassesThat()
                     .resideInAnyPackage(

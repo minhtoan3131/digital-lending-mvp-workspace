@@ -41,6 +41,9 @@ digital-lending:
       username: ${SIMULATOR_DB_USER}
       password: ${SIMULATOR_DB_PASSWORD}
 
+    dms:
+      storage-root: ${SIMULATOR_DMS_STORAGE_ROOT}
+
     security:
       issuer-uri: ${KEYCLOAK_ISSUER_URI}
       audience: ${SIMULATOR_KEYCLOAK_AUDIENCE}
