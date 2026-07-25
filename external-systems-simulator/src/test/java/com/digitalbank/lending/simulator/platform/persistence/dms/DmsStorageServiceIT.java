@@ -1,4 +1,4 @@
-package com.digitalbank.lending.simulator.platform.storage.dms;
+package com.digitalbank.lending.simulator.platform.persistence.dms;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,8 +12,6 @@ import com.digitalbank.lending.simulator.dms.DmsStorageService;
 import com.digitalbank.lending.simulator.dms.DmsStoreCommand;
 import com.digitalbank.lending.simulator.dms.DmsStoredObject;
 import com.digitalbank.lending.simulator.journal.SimulatorCallJournalService;
-import com.digitalbank.lending.simulator.platform.persistence.dms.DmsObjectMetadataStore;
-import com.digitalbank.lending.simulator.platform.persistence.dms.DmsObjectMetadataWriter;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -28,7 +26,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.digitalbank.lending.simulator.platform.persistence.dms.DmsStoredOutcomeWriter;
+import com.digitalbank.lending.simulator.platform.storage.dms.FileSystemDmsBinaryStorage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
