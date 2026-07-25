@@ -1,0 +1,46 @@
+package com.digitalbank.lending.bff.platform.error;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.digitalbank.lending.bff.platform.correlation.CorrelationContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+class DocumentUploadErrorHandlerTest {
+
+    private static final Instant NOW =
+            Instant.parse("2026-07-25T00:00:00Z");
+
+    @Test
+    void maxUploadSizeExceeded_shouldMapToPublicPayloadTooLarge() {
+        BffGlobalExceptionHandler handler =
+                new BffGlobalExceptionHandler(
+                        Clock.fixed(NOW, ZoneOffset.UTC)
+                );
+        MockHttpServletRequest request =
+                new MockHttpServletRequest();
+        request.setAttribute(
+                CorrelationContext.REQUEST_ATTRIBUTE,
+                "11111111-1111-4111-8111-111111111111"
+        );
+
+        var response = handler.handleMaxUploadSizeExceeded(
+                new MaxUploadSizeExceededException(10_485_760L),
+                request
+        );
+
+        assertThat(response.getStatusCode())
+                .isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().error().code())
+                .isEqualTo("DOCUMENT_TOO_LARGE");
+        assertThat(response.getBody().error().retryable()).isFalse();
+        assertThat(response.getBody().meta().timestamp())
+                .isEqualTo(NOW);
+    }
+}

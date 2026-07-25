@@ -25,5 +25,30 @@ public enum BffErrorCode {
     /**
      * A downstream service is not available.
      */
-    DOWNSTREAM_UNAVAILABLE
+    DOWNSTREAM_UNAVAILABLE,
+
+    /**
+     * The public request failed structural or field validation.
+     */
+    REQUEST_VALIDATION_FAILED,
+
+    /**
+     * The public request contains a field that is not supported.
+     */
+    REQUEST_UNKNOWN_FIELD,
+
+    /**
+     * The uploaded document is larger than the allowed limit.
+     */
+    DOCUMENT_TOO_LARGE,
+
+    /**
+     * The declared document content type is not supported.
+     */
+    DOCUMENT_TYPE_NOT_SUPPORTED,
+
+    /**
+     * A required service is temporarily unavailable.
+     */
+    SERVICE_TEMPORARILY_UNAVAILABLE
 }

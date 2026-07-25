@@ -1,5 +1,7 @@
 package com.digitalbank.lending.bff.platform.error;
 
+import com.digitalbank.lending.bff.document.adapter.in.web.DocumentUploadRequestException;
+import com.digitalbank.lending.bff.document.application.DocumentStorageUnavailableException;
 import com.digitalbank.lending.bff.platform.correlation.CorrelationIdResolver;
 import com.digitalbank.lending.bff.platform.security.m2m.ServiceTokenUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +17,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+
+import static com.digitalbank.lending.bff.document.adapter.in.web.DocumentUploadRequestException.Reason.UNKNOWN_FIELD;
+import static com.digitalbank.lending.bff.document.adapter.in.web.DocumentUploadRequestException.Reason.UNSUPPORTED_CONTENT_TYPE;
+import static com.digitalbank.lending.bff.platform.error.BffErrorCode.DOCUMENT_TOO_LARGE;
 
 @RestControllerAdvice
 final class BffGlobalExceptionHandler {
@@ -70,6 +78,112 @@ final class BffGlobalExceptionHandler {
                         Instant.now(clock)
                 ));
     }
+
+    @ExceptionHandler(DocumentUploadRequestException.class)
+    ResponseEntity<ApiErrorResponse> handleDocumentUploadRequest(
+            DocumentUploadRequestException exception,
+            HttpServletRequest request
+    ) {
+        return switch (exception.reason()) {
+            case INVALID_REQUEST -> documentError(
+                    HttpStatus.BAD_REQUEST,
+                    BffErrorCode.REQUEST_VALIDATION_FAILED,
+                    "The request is invalid",
+                    request
+            );
+            case UNKNOWN_FIELD -> documentError(
+                    HttpStatus.BAD_REQUEST,
+                    BffErrorCode.REQUEST_UNKNOWN_FIELD,
+                    "The request contains an unsupported field",
+                    request
+            );
+            case DOCUMENT_TOO_LARGE -> documentError(
+                    HttpStatus.PAYLOAD_TOO_LARGE,
+                    DOCUMENT_TOO_LARGE,
+                    "The document exceeds the allowed size",
+                    request
+            );
+            case UNSUPPORTED_CONTENT_TYPE -> documentError(
+                    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    BffErrorCode.DOCUMENT_TYPE_NOT_SUPPORTED,
+                    "The document content type is not supported",
+                    request
+            );
+        };
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    ResponseEntity<ApiErrorResponse> handleMissingMultipartPart(
+            MissingServletRequestPartException exception,
+            HttpServletRequest request
+    ) {
+        log.warn(
+                "Required BFF multipart part is missing. part={}",
+                exception.getRequestPartName()
+        );
+
+        return documentError(
+                HttpStatus.BAD_REQUEST,
+                BffErrorCode.REQUEST_VALIDATION_FAILED,
+                "The request is invalid",
+                request
+        );
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiErrorResponse> handleMaxUploadSizeExceeded(
+            MaxUploadSizeExceededException exception,
+            HttpServletRequest request
+    ) {
+        log.warn("BFF document upload exceeded the multipart limit");
+
+        return documentError(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                DOCUMENT_TOO_LARGE,
+                "The document exceeds the allowed size",
+                request
+        );
+    }
+
+    @ExceptionHandler(DocumentStorageUnavailableException.class)
+    ResponseEntity<ApiErrorResponse> handleDocumentStorageUnavailable(
+            DocumentStorageUnavailableException exception,
+            HttpServletRequest request
+    ) {
+        log.warn("BFF document storage is unavailable");
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiErrorResponse.of(
+                        BffErrorCode
+                                .SERVICE_TEMPORARILY_UNAVAILABLE
+                                .name(),
+                        "The service is temporarily unavailable",
+                        true,
+                        List.of(),
+                        CorrelationIdResolver.from(request),
+                        Instant.now(clock)
+                ));
+    }
+
+    private ResponseEntity<ApiErrorResponse> documentError(
+            HttpStatus status,
+            BffErrorCode code,
+            String message,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity
+                .status(status)
+                .body(ApiErrorResponse.of(
+                        code.name(),
+                        message,
+                        false,
+                        List.of(),
+                        CorrelationIdResolver.from(request),
+                        Instant.now(clock)
+                ));
+    }
+
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {

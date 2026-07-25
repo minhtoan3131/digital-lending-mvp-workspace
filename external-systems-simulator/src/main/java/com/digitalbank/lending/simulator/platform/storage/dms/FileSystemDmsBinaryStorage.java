@@ -48,7 +48,7 @@ public class FileSystemDmsBinaryStorage {
         this(properties.dms().storageRoot(), Files::newOutputStream);
     }
 
-    FileSystemDmsBinaryStorage(Path configuredRoot) {
+    public FileSystemDmsBinaryStorage(Path configuredRoot) {
         this(configuredRoot, Files::newOutputStream);
     }
 

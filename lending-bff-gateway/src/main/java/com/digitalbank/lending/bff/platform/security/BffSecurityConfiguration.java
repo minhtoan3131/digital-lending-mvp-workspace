@@ -8,6 +8,7 @@ import com.digitalbank.lending.bff.platform.security.jwt.CustomerRequiredClaimsJ
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -45,6 +46,9 @@ class BffSecurityConfiguration {
 
     private static final String CUSTOMER_CONTEXT_SCOPE = "SCOPE_lending.dashboard.read";
 
+    private static final String DOCUMENT_UPLOAD_SCOPE = "SCOPE_lending.document.upload";
+
+
     /**
      * Creates the HTTP security rules for BFF.
      *
@@ -54,10 +58,10 @@ class BffSecurityConfiguration {
      * <p>The configured error handlers make security errors use the same
      * response format as other BFF errors.
      *
-     * @param http the Spring HTTP security builder
+     * @param http                               the Spring HTTP security builder
      * @param customerJwtAuthenticationConverter converter for customer JWT scopes
-     * @param authenticationEntryPoint handler for authentication failures
-     * @param accessDeniedHandler handler for access denied errors
+     * @param authenticationEntryPoint           handler for authentication failures
+     * @param accessDeniedHandler                handler for access denied errors
      * @return the security filter chain for BFF
      * @throws Exception if Spring Security cannot build the filter chain
      */
@@ -75,6 +79,7 @@ class BffSecurityConfiguration {
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/api/v1/dashboard").hasAuthority(CUSTOMER_CONTEXT_SCOPE)
                         .requestMatchers("/api/v1/_security/customer-context").hasAuthority(CUSTOMER_CONTEXT_SCOPE)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/documents").hasAuthority(DOCUMENT_UPLOAD_SCOPE)
                         .anyRequest().denyAll()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
