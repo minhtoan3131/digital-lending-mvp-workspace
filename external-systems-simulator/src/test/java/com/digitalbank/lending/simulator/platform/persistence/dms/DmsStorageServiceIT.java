@@ -11,6 +11,7 @@ import com.digitalbank.lending.simulator.dms.DmsStorageException;
 import com.digitalbank.lending.simulator.dms.DmsStorageService;
 import com.digitalbank.lending.simulator.dms.DmsStoreCommand;
 import com.digitalbank.lending.simulator.dms.DmsStoredObject;
+import com.digitalbank.lending.simulator.journal.SimulatorCallJournalService;
 import com.digitalbank.lending.simulator.platform.persistence.dms.DmsObjectMetadataStore;
 import com.digitalbank.lending.simulator.platform.persistence.dms.DmsObjectMetadataWriter;
 import java.io.ByteArrayInputStream;
@@ -20,11 +21,14 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import com.digitalbank.lending.simulator.platform.persistence.dms.DmsStoredOutcomeWriter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +46,13 @@ class DmsStorageServiceIT extends AbstractSimulatorSpringBootIT {
     Path storageRoot;
 
     @Autowired
-    private DmsObjectMetadataWriter metadataWriter;
+    private DmsStoredOutcomeWriter outcomeWriter;
+
+    @Autowired
+    private SimulatorCallJournalService journalService;
+
+    private static final UUID CORRELATION_ID =
+            UUID.fromString("11111111-1111-4111-8111-111111111111");
 
     @Autowired
     private DmsObjectMetadataStore metadataStore;
@@ -67,16 +77,26 @@ class DmsStorageServiceIT extends AbstractSimulatorSpringBootIT {
         assertThat(metadata.checksumSha256()).isEqualTo(result.checksumSha256());
         assertThat(metadata.storageKey()).isEqualTo("objects/" + REFERENCE + ".bin");
         assertThat(storageRoot.resolve("tmp")).isEmptyDirectory();
+        assertThat(journalService.listAll())
+                .singleElement()
+                .satisfies(entry -> {
+                    assertThat(entry.callName()).isEqualTo("DMS_UPLOAD");
+                    assertThat(entry.correlationId()).isEqualTo(CORRELATION_ID);
+                    assertThat(entry.operationId()).isEqualTo(REFERENCE);
+                    assertThat(entry.resultStatus()).isEqualTo("SUCCESS");
+                    assertThat(entry.detail()).isNull();
+                });
+
     }
 
     @Test
     void store_ShouldDeletePromotedBinary_WhenDatabaseConstraintFails() {
-        metadataWriter.write(existingMetadataWithConflictingStorageKey());
+        metadataStore.saveAndFlush(existingMetadataWithConflictingStorageKey());
         DmsStorageService service = service(() -> REFERENCE);
 
         assertThatThrownBy(() -> service.store(validCommand()))
                 .isInstanceOf(DmsStorageException.class)
-                .hasMessage("Could not store document metadata");
+                .hasMessage("Could not complete document storage");
 
         assertThat(storageRoot.resolve("objects/" + REFERENCE + ".bin"))
                 .doesNotExist();
@@ -85,6 +105,8 @@ class DmsStorageServiceIT extends AbstractSimulatorSpringBootIT {
         assertThat(metadataStore.findByReference(REFERENCE)).isEmpty();
         assertThat(metadataStore.findByReference(EXISTING_REFERENCE))
                 .contains(existingMetadataWithConflictingStorageKey());
+        assertThat(journalService.listAll()).isEmpty();
+
     }
 
     @Test
@@ -117,6 +139,13 @@ class DmsStorageServiceIT extends AbstractSimulatorSpringBootIT {
                     "objects/" + secondResult.documentReference() + ".bin"
             )).exists();
             assertThat(storageRoot.resolve("tmp")).isEmptyDirectory();
+            assertThat(journalService.listAll())
+                    .hasSize(2)
+                    .allSatisfy(entry -> {
+                        assertThat(entry.callName()).isEqualTo("DMS_UPLOAD");
+                        assertThat(entry.resultStatus()).isEqualTo("SUCCESS");
+                    });
+
         } finally {
             executor.shutdownNow();
         }
@@ -127,7 +156,7 @@ class DmsStorageServiceIT extends AbstractSimulatorSpringBootIT {
     ) {
         return new DmsStorageService(
                 new FileSystemDmsBinaryStorage(storageRoot),
-                metadataWriter,
+                outcomeWriter,
                 referenceGenerator,
                 Clock.fixed(STORED_AT, ZoneOffset.UTC)
         );
@@ -136,6 +165,7 @@ class DmsStorageServiceIT extends AbstractSimulatorSpringBootIT {
     private static DmsStoreCommand validCommand() {
         byte[] content = "hello".getBytes(StandardCharsets.UTF_8);
         return new DmsStoreCommand(
+                CORRELATION_ID,
                 "CIF000001",
                 DmsDocumentType.INCOME_PROOF,
                 "income.pdf",

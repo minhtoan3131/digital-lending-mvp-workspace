@@ -3,6 +3,7 @@ package com.digitalbank.lending.simulator.platform.storage.dms;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,7 +16,7 @@ import com.digitalbank.lending.simulator.dms.DmsStorageException;
 import com.digitalbank.lending.simulator.dms.DmsStorageService;
 import com.digitalbank.lending.simulator.dms.DmsStoreCommand;
 import com.digitalbank.lending.simulator.dms.DmsStoredObject;
-import com.digitalbank.lending.simulator.platform.persistence.dms.DmsObjectMetadataWriter;
+import com.digitalbank.lending.simulator.platform.persistence.dms.DmsStoredOutcomeWriter;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,6 +24,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,13 +38,16 @@ import org.springframework.dao.DataIntegrityViolationException;
 class DmsStorageServiceTest {
 
     private static final String REFERENCE = "DMS-OBJ-fixed";
-    private static final Instant STORED_AT = Instant.parse("2026-07-17T00:00:00Z");
+    private static final UUID CORRELATION_ID =
+            UUID.fromString("11111111-1111-4111-8111-111111111111");
+    private static final Instant STORED_AT =
+            Instant.parse("2026-07-17T00:00:00Z");
 
     @TempDir
     Path storageRoot;
 
     @Mock
-    DmsObjectMetadataWriter metadataWriter;
+    DmsStoredOutcomeWriter outcomeWriter;
 
     @Mock
     DmsDocumentReferenceGenerator referenceGenerator;
@@ -55,19 +60,23 @@ class DmsStorageServiceTest {
 
         service = new DmsStorageService(
                 new FileSystemDmsBinaryStorage(storageRoot),
-                metadataWriter,
+                outcomeWriter,
                 referenceGenerator,
                 Clock.fixed(STORED_AT, ZoneOffset.UTC)
         );
     }
 
     @Test
-    void store_ShouldCreateFinalBinaryAndMetadata_WhenInputIsValid() throws Exception {
+    void store_ShouldCreateFinalBinaryAndOutcome_WhenInputIsValid()
+            throws Exception {
         DmsStoredObject result = service.store(validCommand(5));
 
         ArgumentCaptor<DmsObjectMetadata> metadataCaptor =
                 ArgumentCaptor.forClass(DmsObjectMetadata.class);
-        verify(metadataWriter).write(metadataCaptor.capture());
+        verify(outcomeWriter).write(
+                metadataCaptor.capture(),
+                eq(CORRELATION_ID)
+        );
 
         DmsObjectMetadata metadata = metadataCaptor.getValue();
         Path finalPath = storageRoot.resolve(metadata.storageKey());
@@ -76,20 +85,21 @@ class DmsStorageServiceTest {
         assertThat(result.sizeBytes()).isEqualTo(5);
         assertThat(result.storedAt()).isEqualTo(STORED_AT);
         assertThat(metadata.ownerCustomerNo()).isEqualTo("CIF000001");
-        assertThat(metadata.documentType()).isEqualTo(DmsDocumentType.INCOME_PROOF);
+        assertThat(metadata.documentType())
+                .isEqualTo(DmsDocumentType.INCOME_PROOF);
         assertThat(Files.readString(finalPath)).isEqualTo("hello");
         assertThat(storageRoot.resolve("tmp")).isEmptyDirectory();
     }
 
     @Test
-    void store_ShouldDeleteFinalBinary_WhenMetadataWriteFails() {
-        doThrow(new DataIntegrityViolationException("duplicate reference"))
-                .when(metadataWriter)
-                .write(any(DmsObjectMetadata.class));
+    void store_ShouldDeleteFinalBinary_WhenOutcomeWriteFails() {
+        doThrow(new DataIntegrityViolationException("forced outcome failure"))
+                .when(outcomeWriter)
+                .write(any(DmsObjectMetadata.class), eq(CORRELATION_ID));
 
         assertThatThrownBy(() -> service.store(validCommand(5)))
                 .isInstanceOf(DmsStorageException.class)
-                .hasMessage("Could not store document metadata");
+                .hasMessage("Could not complete document storage");
 
         assertThat(storageRoot.resolve("tmp")).isEmptyDirectory();
         assertThat(storageRoot.resolve("objects")).isEmptyDirectory();
@@ -99,36 +109,45 @@ class DmsStorageServiceTest {
     void store_ShouldDiscardTemporaryBinary_WhenDeclaredSizeDoesNotMatch() {
         assertThatThrownBy(() -> service.store(validCommand(6)))
                 .isInstanceOf(DmsStorageException.class)
-                .hasMessage("Declared document size does not match actual content");
+                .hasMessage(
+                        "Declared document size does not match actual content"
+                );
 
-        verify(metadataWriter, never()).write(any());
+        verify(outcomeWriter, never()).write(any(), any());
         assertThat(storageRoot.resolve("tmp")).isEmptyDirectory();
         assertThat(storageRoot.resolve("objects")).isEmptyDirectory();
     }
 
     @Test
-    void store_ShouldKeepExistingFinalFileAndDiscardTemporaryFile_WhenPromoteFails()
+    void store_ShouldKeepExistingFinalFile_WhenPromoteFails()
             throws Exception {
-        Path existingFinal = storageRoot.resolve("objects/" + REFERENCE + ".bin");
+        Path existingFinal = storageRoot.resolve(
+                "objects/" + REFERENCE + ".bin"
+        );
         Files.writeString(existingFinal, "existing");
 
         assertThatThrownBy(() -> service.store(validCommand(5)))
                 .isInstanceOf(DmsStorageException.class)
                 .hasMessage("Document storage target already exists");
 
-        verify(metadataWriter, never()).write(any());
+        verify(outcomeWriter, never()).write(any(), any());
         assertThat(Files.readString(existingFinal)).isEqualTo("existing");
         assertThat(storageRoot.resolve("tmp")).isEmptyDirectory();
     }
 
     @Test
-    void store_ShouldUseGeneratedReferenceForPath_WhenFilenameContainsPathFragments()
+    void store_ShouldUseGeneratedReference_WhenFilenameHasPathFragments()
             throws Exception {
-        DmsStoredObject result = service.store(validCommand(5, "../../income.pdf"));
+        DmsStoredObject result = service.store(
+                validCommand(5, "../../income.pdf")
+        );
 
         ArgumentCaptor<DmsObjectMetadata> metadataCaptor =
                 ArgumentCaptor.forClass(DmsObjectMetadata.class);
-        verify(metadataWriter).write(metadataCaptor.capture());
+        verify(outcomeWriter).write(
+                metadataCaptor.capture(),
+                eq(CORRELATION_ID)
+        );
 
         DmsObjectMetadata metadata = metadataCaptor.getValue();
         Path expectedFinalPath = storageRoot.resolve(
@@ -140,7 +159,8 @@ class DmsStorageServiceTest {
         assertThat(metadata.storageKey())
                 .isEqualTo("objects/" + REFERENCE + ".bin");
         assertThat(storageRoot.resolve("income.pdf")).doesNotExist();
-        assertThat(storageRoot.getParent().resolve("income.pdf")).doesNotExist();
+        assertThat(storageRoot.getParent().resolve("income.pdf"))
+                .doesNotExist();
     }
 
     private static DmsStoreCommand validCommand(long declaredSizeBytes) {
@@ -153,6 +173,7 @@ class DmsStorageServiceTest {
     ) {
         byte[] content = "hello".getBytes(StandardCharsets.UTF_8);
         return new DmsStoreCommand(
+                CORRELATION_ID,
                 "CIF000001",
                 DmsDocumentType.INCOME_PROOF,
                 originalFileName,

@@ -8,6 +8,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -77,6 +79,16 @@ class SimulatorSecurityConfiguration {
                         .hasAuthority("SCOPE_simulator.crm.read")
                         .requestMatchers(HttpMethod.GET, "/simulator/v1/core/accounts/*/balances")
                         .hasAuthority("SCOPE_simulator.core.balance.read")
+                        .requestMatchers(HttpMethod.POST, "/simulator/v1/dms/objects")
+                        .access(AuthorizationManagers.allOf(
+                                AuthorityAuthorizationManager.hasAuthority(
+                                        "SCOPE_simulator.dms.write"
+                                ),
+                                AuthorityAuthorizationManager.hasAuthority(
+                                        "CLIENT_" + properties.trustedBffClientId()
+                                )
+                        ))
+
                         .requestMatchers(HttpMethod.GET, "/simulator/v1/_security/service-context")
                         .hasAnyAuthority(supportedScopeAuthorities)
                         .anyRequest().denyAll()

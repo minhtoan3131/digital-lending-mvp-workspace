@@ -12,9 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 class DmsObjectMetadataPersistenceIT extends AbstractSimulatorSpringBootIT {
 
     @Autowired
-    private DmsObjectMetadataWriter writer;
-
-    @Autowired
     private DmsObjectMetadataStore store;
 
     @Test
@@ -33,7 +30,7 @@ class DmsObjectMetadataPersistenceIT extends AbstractSimulatorSpringBootIT {
     }
 
     @Test
-    void writer_ShouldPersistAndReadMetadata() {
+    void store_ShouldPersistAndReadMetadata() {
         DmsObjectMetadata expected = new DmsObjectMetadata(
                 "DMS-OBJ-persistence-test",
                 "CIF000001",
@@ -47,7 +44,7 @@ class DmsObjectMetadataPersistenceIT extends AbstractSimulatorSpringBootIT {
                 Instant.parse("2026-07-17T00:00:00Z")
         );
 
-        writer.write(expected);
+        store.saveAndFlush(expected);
 
         assertThat(store.findByReference(expected.documentReference()))
                 .contains(expected);

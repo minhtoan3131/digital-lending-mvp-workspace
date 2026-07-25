@@ -1,8 +1,8 @@
 package com.digitalbank.lending.simulator.dms;
 
-import com.digitalbank.lending.simulator.platform.persistence.dms.DmsObjectMetadataWriter;
-import com.digitalbank.lending.simulator.platform.storage.dms.FileSystemDmsBinaryStorage;
+import com.digitalbank.lending.simulator.platform.persistence.dms.DmsStoredOutcomeWriter;
 import com.digitalbank.lending.simulator.platform.storage.dms.DmsStagedBinary;
+import com.digitalbank.lending.simulator.platform.storage.dms.FileSystemDmsBinaryStorage;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
@@ -11,18 +11,18 @@ import org.springframework.stereotype.Service;
 public class DmsStorageService {
 
     private final FileSystemDmsBinaryStorage binaryStorage;
-    private final DmsObjectMetadataWriter metadataWriter;
+    private final DmsStoredOutcomeWriter outcomeWriter;
     private final DmsDocumentReferenceGenerator referenceGenerator;
     private final Clock clock;
 
     public DmsStorageService(
             FileSystemDmsBinaryStorage binaryStorage,
-            DmsObjectMetadataWriter metadataWriter,
+            DmsStoredOutcomeWriter outcomeWriter,
             DmsDocumentReferenceGenerator referenceGenerator,
             Clock clock
     ) {
         this.binaryStorage = binaryStorage;
-        this.metadataWriter = metadataWriter;
+        this.outcomeWriter = outcomeWriter;
         this.referenceGenerator = referenceGenerator;
         this.clock = clock;
     }
@@ -36,7 +36,10 @@ public class DmsStorageService {
 
         boolean promoted = false;
         try {
-            validateActualSize(command.declaredSizeBytes(), stagedBinary.sizeBytes());
+            validateActualSize(
+                    command.declaredSizeBytes(),
+                    stagedBinary.sizeBytes()
+            );
 
             binaryStorage.promoteToFinal(stagedBinary);
             promoted = true;
@@ -54,7 +57,7 @@ public class DmsStorageService {
                     storedAt
             );
 
-            metadataWriter.write(metadata);
+            outcomeWriter.write(metadata, command.correlationId());
 
             return new DmsStoredObject(
                     documentReference,
@@ -73,13 +76,21 @@ public class DmsStorageService {
                 throw storageException;
             }
 
-            throw new DmsStorageException("Could not store document metadata", exception);
+            throw new DmsStorageException(
+                    "Could not complete document storage",
+                    exception
+            );
         }
     }
 
-    private static void validateActualSize(long declaredSizeBytes, long actualSizeBytes) {
+    private static void validateActualSize(
+            long declaredSizeBytes,
+            long actualSizeBytes
+    ) {
         if (declaredSizeBytes != actualSizeBytes) {
-            throw new DmsStorageException("Declared document size does not match actual content");
+            throw new DmsStorageException(
+                    "Declared document size does not match actual content"
+            );
         }
     }
 }
