@@ -2,6 +2,16 @@ package com.digitalbank.lending.simulator.dms;
 
 import java.util.UUID;
 
+/**
+ * Carries validated provider upload data into the DMS storage workflow.
+ *
+ * <p>The declared size comes from multipart metadata and is checked again
+ * against the number of bytes actually read. The content source keeps the
+ * storage workflow independent from Spring's {@code MultipartFile} type.</p>
+ *
+ * <p>The owner customer number is supplied by the trusted BFF provider request,
+ * not by the public customer upload contract.</p>
+ */
 public record DmsStoreCommand(
         UUID correlationId,
         String ownerCustomerNo,

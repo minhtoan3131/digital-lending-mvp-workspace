@@ -25,20 +25,15 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * REST security configuration for the Simulator.
+ * Configures stateless JWT security for Simulator REST provider endpoints.
  *
- * <p>This configuration makes the Simulator act as a JWT Resource Server for
- * REST requests.
+ * <p>Health endpoints remain public for local readiness checks. CRM and Core
+ * provider endpoints require their exact service scopes. DMS upload requires
+ * both {@code simulator.dms.write} and the trusted BFF client authority, which
+ * prevents another service client such as Saga from uploading documents.</p>
  *
- * <p>The main purpose is to protect Simulator provider boundaries before real
- * provider endpoints are added. Only Service Tokens with the correct audience
- * and supported simulator scopes can access protected Simulator endpoints.
- *
- * <p>Health endpoints stay public so local readiness checks can still work
- * without a token.
- *
- * <p>This configuration does not create provider behavior. It also does not
- * expose seed, fault profile, or journal administration through HTTP.
+ * <p>All unmatched requests are denied. Administrative seed, fault, and
+ * journal operations are not exposed through this security boundary.</p>
  */
 @Configuration
 @EnableWebSecurity

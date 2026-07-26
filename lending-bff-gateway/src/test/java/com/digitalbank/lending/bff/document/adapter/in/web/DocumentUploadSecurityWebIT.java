@@ -21,6 +21,15 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+
+/**
+ * Protects the exact security boundary of the document upload endpoint.
+ *
+ * <p>Only an authenticated Customer Token with
+ * {@code lending.document.upload} may call the exact POST path. Missing scope,
+ * other methods, and child paths must be denied before the storage port is
+ * invoked.</p>
+ */
 class DocumentUploadSecurityWebIT
         extends AbstractBffWebIntegrationTest {
 

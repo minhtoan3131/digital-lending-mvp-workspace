@@ -87,6 +87,10 @@ class DmsStorageServiceIT extends AbstractSimulatorSpringBootIT {
 
     }
 
+    /**
+     * Protects the filesystem compensation rule when the database transaction
+     * fails after the binary has already been promoted.
+     */
     @Test
     void store_ShouldDeletePromotedBinary_WhenDatabaseConstraintFails() {
         metadataStore.saveAndFlush(existingMetadataWithConflictingStorageKey());

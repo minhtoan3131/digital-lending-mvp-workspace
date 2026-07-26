@@ -12,6 +12,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+/**
+ * Protects public error mappings that cannot be exercised only through normal
+ * controller validation.
+ *
+ * <p>The tests cover multipart parser size failures and DMS timeout mapping,
+ * including status, retryability, correlation ID, and timestamp.</p>
+ */
 class DocumentUploadErrorHandlerTest {
 
     private static final Instant NOW =

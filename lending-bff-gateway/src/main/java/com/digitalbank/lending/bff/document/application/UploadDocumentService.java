@@ -5,7 +5,9 @@ import org.springframework.stereotype.Service;
 /**
  * Coordinates one document upload through the configured storage port.
  *
- * <p>The service does not know about multipart requests or DMS wire models.</p>
+ * <p>The service contains no Spring MVC or DMS wire types. It combines
+ * authoritative storage data with the accepted request data without
+ * persisting a separate BFF document record.</p>
  */
 @Service
 public final class UploadDocumentService {
@@ -16,6 +18,15 @@ public final class UploadDocumentService {
         this.storagePort = storagePort;
     }
 
+    /**
+     * Stores the document and composes the application result.
+     *
+     * @param command validated upload data
+     * @return request data combined with authoritative storage data
+     * @throws DocumentStorageTimeoutException when storage does not respond in time
+     * @throws DocumentStorageUnavailableException when storage cannot safely
+     *         confirm the upload
+     */
     public DocumentUploadResult upload(UploadDocumentCommand command) {
         StoredDocument storedDocument = storagePort.store(command);
 

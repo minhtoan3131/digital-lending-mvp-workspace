@@ -25,20 +25,19 @@ import org.springframework.security.web.SecurityFilterChain;
 /**
  * Configures security for the BFF service.
  *
- * <p>This class tells Spring Security how to protect HTTP APIs.
- * The BFF works as an OAuth2 Resource Server. It reads and checks
- * Customer JWT tokens from the {@code Authorization} header.
+ * <p>The BFF works as an OAuth2 Resource Server and validates Customer JWT
+ * tokens received through the {@code Authorization} header.</p>
  *
- * <p>The health and info endpoints are public. The customer context
- * test endpoint needs the {@code lending.dashboard.read} scope.
- * All other endpoints are closed by default.
+ * <p>Health and info endpoints are public. Dashboard endpoints require
+ * {@code lending.dashboard.read}. Only {@code POST /api/v1/documents} requires
+ * {@code lending.document.upload}. Other methods, child paths, and unmatched
+ * endpoints remain denied by default.</p>
  *
- * <p>This class also connects standard error handlers for {@code 401}
- * and {@code 403}. Those handlers return the BFF error response format
- * and include {@code X-Correlation-ID}.
+ * <p>The configured authentication and access-denied handlers return the BFF
+ * error contract and preserve {@code X-Correlation-ID}.</p>
  *
- * <p>This class also creates the JWT decoder. The decoder checks the
- * issuer, audience, required customer claims, and the RS256 algorithm.
+ * <p>The JWT decoder validates the issuer, BFF audience, required customer
+ * claims, and the RS256 algorithm.</p>
  */
 @Configuration
 @EnableMethodSecurity

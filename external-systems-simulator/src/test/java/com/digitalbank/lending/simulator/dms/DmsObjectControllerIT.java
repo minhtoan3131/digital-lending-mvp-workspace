@@ -357,6 +357,10 @@ class DmsObjectControllerIT extends AbstractSimulatorSpringBootIT {
         assertNoSuccessSideEffect();
     }
 
+    /**
+     * Protects the DMS Soft ACL rule that the upload scope alone is insufficient;
+     * the caller must also be the trusted BFF client.
+     */
     @Test
     void upload_ShouldReturnForbiddenWithoutSideEffect_WhenCallerIsSaga()
             throws Exception {

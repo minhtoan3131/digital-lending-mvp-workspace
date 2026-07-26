@@ -4,6 +4,20 @@ import java.time.Instant;
 
 /**
  * Carries one validated document upload into the application use case.
+ *
+ * <p>The owner number comes from the verified Customer JWT, not from a public
+ * multipart field. The original file name is metadata only and must never be
+ * used as a storage path. Content is supplied lazily to avoid creating a
+ * second in-memory copy of the whole file.</p>
+ *
+ * @param ownerCustomerNo verified customer number that owns the document
+ * @param documentType canonical document type accepted by the BFF
+ * @param originalFileName sanitized base file name used only as metadata
+ * @param contentType normalized declared media type
+ * @param sizeBytes multipart content size used for limits and provider validation
+ * @param contentSource lazy source of the document content
+ * @param correlationId correlation ID propagated through the upload flow
+ * @param requestTime time captured when the BFF accepted the request
  */
 public record UploadDocumentCommand(
         String ownerCustomerNo,

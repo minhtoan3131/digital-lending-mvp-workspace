@@ -11,6 +11,17 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * Exposes the provider-facing DMS document upload endpoint.
+ *
+ * <p>The controller validates and normalizes multipart data at the HTTP
+ * boundary, then converts it into a framework-independent storage command.
+ * The file content is passed as a stream and is not loaded into a complete
+ * byte array.</p>
+ *
+ * <p>Authentication and the {@code simulator.dms.write} scope are enforced by
+ * the Simulator security filter chain before this controller is called.</p>
+ */
 @RestController
 public final class DmsObjectController {
 
@@ -22,6 +33,22 @@ public final class DmsObjectController {
         this.storageService = storageService;
     }
 
+    /**
+     * Stores one document received through the provider multipart contract.
+     *
+     * <p>The method accepts only supported document types and declared content
+     * types. It removes path fragments from the original filename before creating
+     * the storage command. The correlation ID is preserved for the success
+     * journal entry.</p>
+     *
+     * @param file document content and multipart file metadata
+     * @param documentType provider document type
+     * @param ownerCustomerNo verified customer number supplied by the BFF
+     * @param correlationId correlation ID propagated from the BFF
+     * @return {@code 201 Created} with the provider storage result
+     * @throws DmsProviderRequestException when multipart data violates the provider contract
+     * @throws DmsStorageException when the document cannot be stored completely
+     */
     @PostMapping(
             path = "/simulator/v1/dms/objects",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,

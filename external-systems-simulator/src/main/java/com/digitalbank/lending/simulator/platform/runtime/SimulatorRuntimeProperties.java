@@ -3,6 +3,13 @@ package com.digitalbank.lending.simulator.platform.runtime;
 import java.nio.file.Path;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+/**
+ * Binds and validates runtime configuration required by the Simulator.
+ *
+ * <p>The DMS storage root is bound as text and converted explicitly to a
+ * {@link Path}. This avoids implicit Spring {@code PathEditor} resource
+ * resolution and allows a normal filesystem-relative path to be used.</p>
+ */
 @ConfigurationProperties(prefix = "digital-lending.simulator")
 public record SimulatorRuntimeProperties(
         Keycloak keycloak,
@@ -67,6 +74,16 @@ public record SimulatorRuntimeProperties(
 
     public record Dms(String storageRoot) {
 
+        /**
+         * Resolves the configured filesystem path against the Java process working
+         * directory.
+         *
+         * <p>For the standard startup script, the Simulator working directory is the
+         * {@code external-systems-simulator} module. Therefore
+         * {@code ../.local/dms-binary} resolves to the workspace-local DMS directory.</p>
+         *
+         * @return an absolute normalized filesystem path
+         */
         public Path resolvedStorageRoot() {
             return Path.of(storageRoot)
                     .toAbsolutePath()

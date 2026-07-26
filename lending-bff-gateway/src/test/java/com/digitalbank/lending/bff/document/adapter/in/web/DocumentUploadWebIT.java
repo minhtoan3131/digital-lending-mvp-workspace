@@ -30,6 +30,13 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+/**
+ * Protects the public multipart upload contract.
+ *
+ * <p>The tests verify exact success and validation responses, owner derivation
+ * from the verified JWT, correlation propagation, file-size boundaries, and
+ * the rule that invalid requests must not reach the storage port.</p>
+ */
 class DocumentUploadWebIT extends AbstractBffWebIntegrationTest {
 
     private static final String ENDPOINT = "/api/v1/documents";

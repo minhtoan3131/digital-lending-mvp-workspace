@@ -29,11 +29,24 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Stores BFF documents through the Simulator DMS Provider API.
+ * Stores documents through the Simulator DMS Provider API.
  *
- * <p>The adapter converts the application command to the provider multipart
- * contract and validates the provider response before returning an
- * application {@link StoredDocument}.</p>
+ * <p>The adapter converts an application upload command into the provider
+ * multipart request. It sends a BFF Service Token and the original correlation
+ * ID, and exposes the content as a stream-backed resource.</p>
+ *
+ * <p>A response is accepted only when the status is {@code 201 Created}, the
+ * storage status is {@code STORED}, and the reference, checksum, size, and
+ * stored time are valid. The provider document reference is mapped to the
+ * application document ID.</p>
+ *
+ * <p>Provider HTTP errors and invalid responses become safe storage failures.
+ * Transport timeouts and I/O failures remain distinguishable from other
+ * unavailable failures. Service-token failures propagate unchanged.</p>
+ *
+ * <p>The adapter does not retry uploads because the provider may have stored
+ * the document even when the BFF did not receive the response. It does not log
+ * tokens, multipart content, file bytes, or raw provider responses.</p>
  */
 @Component
 public final class DmsDocumentStorageAdapter implements DocumentStoragePort {
@@ -63,6 +76,20 @@ public final class DmsDocumentStorageAdapter implements DocumentStoragePort {
         this.tokenProvider = tokenProvider;
     }
 
+    /**
+     * Stores one document in the DMS provider.
+     *
+     * <p>The service token is obtained before the document stream is opened. The
+     * stream is consumed synchronously while the multipart request is sent and is
+     * not materialized as a whole-file byte array.</p>
+     *
+     * @param command validated upload data, content source, and correlation ID
+     * @return provider data accepted by the adapter validation rules
+     * @throws DocumentStorageTimeoutException when a transport timeout or I/O
+     *         failure prevents a usable response
+     * @throws DocumentStorageUnavailableException when DMS returns an error or an
+     *         invalid response
+     */
     @Override
     public StoredDocument store(UploadDocumentCommand command) {
         try {

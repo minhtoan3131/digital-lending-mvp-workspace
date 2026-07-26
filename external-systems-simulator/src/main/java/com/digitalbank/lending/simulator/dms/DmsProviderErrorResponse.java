@@ -1,5 +1,8 @@
 package com.digitalbank.lending.simulator.dms;
 
+/**
+ * Defines the safe provider error envelope returned by the DMS upload endpoint.
+ */
 public record DmsProviderErrorResponse(
         ErrorDetail error
 ) {

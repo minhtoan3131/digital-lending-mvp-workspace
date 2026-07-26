@@ -3,7 +3,16 @@ package com.digitalbank.lending.bff.document.application;
 import java.time.Instant;
 
 /**
- * Represents the authoritative result returned by document storage.
+ * Represents authoritative data confirmed by document storage.
+ *
+ * <p>The application uses this data only after the storage adapter has
+ * validated the provider response. The provider reference becomes the public
+ * document ID.</p>
+ *
+ * @param documentId validated provider document reference
+ * @param checksumSha256 lowercase SHA-256 checksum calculated by storage
+ * @param sizeBytes number of bytes confirmed by storage
+ * @param storedAt time at which storage confirmed the document
  */
 public record StoredDocument(
         String documentId,

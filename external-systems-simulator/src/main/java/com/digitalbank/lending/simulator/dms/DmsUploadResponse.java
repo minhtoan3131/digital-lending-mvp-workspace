@@ -2,6 +2,12 @@ package com.digitalbank.lending.simulator.dms;
 
 import java.time.Instant;
 
+/**
+ * Defines the successful DMS provider upload response sent to the BFF.
+ *
+ * <p>The response contains only provider-authoritative storage data and never
+ * exposes an internal filesystem path.</p>
+ */
 public record DmsUploadResponse(
         String documentReference,
         String storageStatus,

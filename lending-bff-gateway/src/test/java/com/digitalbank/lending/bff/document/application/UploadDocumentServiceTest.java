@@ -7,6 +7,12 @@ import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Protects application-level upload result composition.
+ *
+ * <p>The service must pass the original command to storage and combine
+ * authoritative storage data with the accepted request metadata.</p>
+ */
 class UploadDocumentServiceTest {
 
     private static final String CORRELATION_ID =

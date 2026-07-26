@@ -12,6 +12,13 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
+
+/**
+ * Maps DMS upload failures to the provider error contract.
+ *
+ * <p>The handler returns stable error codes and safe messages without exposing
+ * exception details, storage paths, multipart content, or database information.</p>
+ */
 @RestControllerAdvice(assignableTypes = DmsObjectController.class)
 public class DmsObjectExceptionHandler {
 

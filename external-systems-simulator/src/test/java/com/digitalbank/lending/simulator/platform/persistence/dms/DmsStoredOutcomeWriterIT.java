@@ -30,6 +30,10 @@ class DmsStoredOutcomeWriterIT extends AbstractSimulatorSpringBootIT {
     @Autowired
     private DmsObjectMetadataStore metadataStore;
 
+    /**
+     * Protects the rule that metadata and the success journal entry form one
+     * database outcome and must roll back together.
+     */
     @Test
     void write_ShouldRollbackMetadata_WhenJournalWriteFails() {
         willThrow(new DataIntegrityViolationException("forced journal failure"))

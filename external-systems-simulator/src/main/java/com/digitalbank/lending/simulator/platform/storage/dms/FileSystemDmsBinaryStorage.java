@@ -23,12 +23,16 @@ import org.springframework.stereotype.Component;
 /**
  * Stores and manages DMS binary content on the local filesystem.
  *
- * <p>This component stages uploaded content in a temporary file, calculates
- * its actual size and SHA-256 checksum, promotes it to the final objects
- * directory, and cleans up files when the storage workflow fails.</p>
+ * <p>This component streams uploaded content into a temporary file while
+ * calculating its actual size and SHA-256 checksum. It can then promote the
+ * staged file into the final objects directory.</p>
  *
- * <p>It does not store document metadata, manage database transactions,
- * inspect the real file type, or scan files for malware.</p>
+ * <p>The component cleans its temporary file when staging fails. It also
+ * exposes best-effort cleanup operations that the storage coordinator uses
+ * after later workflow failures.</p>
+ *
+ * <p>It does not store metadata, manage database transactions, inspect the
+ * real file type, or scan files for malware.</p>
  */
 @Component
 public class FileSystemDmsBinaryStorage {
@@ -66,6 +70,20 @@ public class FileSystemDmsBinaryStorage {
         prepareStorageDirectories();
     }
 
+    /**
+     * Streams document content into temporary storage and calculates its actual
+     * size and SHA-256 checksum.
+     *
+     * <p>The temporary file is deleted when opening, reading, writing, size
+     * validation, or checksum preparation fails. On success, the caller becomes
+     * responsible for promoting or discarding the returned staged binary.</p>
+     *
+     * @param documentReference safe provider reference used to create the final storage key
+     * @param contentSource source that opens the document stream
+     * @return staged binary information
+     * @throws IllegalArgumentException when the document reference is unsafe
+     * @throws DmsStorageException when content is empty, too large, or cannot be staged
+     */
     public DmsStagedBinary stage(
             String documentReference,
             DmsContentSource contentSource
@@ -98,6 +116,16 @@ public class FileSystemDmsBinaryStorage {
         }
     }
 
+    /**
+     * Moves staged content to its final provider storage path.
+     *
+     * <p>An atomic move is attempted first. A regular move is used when the local
+     * filesystem does not support atomic moves. Existing final content is never
+     * overwritten.</p>
+     *
+     * @param stagedBinary staged content created by {@link #stage(String, DmsContentSource)}
+     * @throws DmsStorageException when the target exists or the move fails
+     */
     public void promoteToFinal(DmsStagedBinary stagedBinary) {
         Path finalPath = resolveFinalPath(stagedBinary.storageKey());
 
@@ -120,10 +148,27 @@ public class FileSystemDmsBinaryStorage {
         }
     }
 
+    /**
+     * Deletes a staged temporary file on a best-effort basis.
+     *
+     * <p>Filesystem deletion failures are logged and suppressed because this
+     * method is used while another storage failure is already being handled.</p>
+     *
+     * @param stagedBinary staged content that must be discarded
+     */
     public void discardStagedQuietly(DmsStagedBinary stagedBinary) {
         deletePathQuietly(stagedBinary.temporaryPath(), stagedBinary.storageKey());
     }
 
+    /**
+     * Deletes a final binary on a best-effort basis after a later workflow failure.
+     *
+     * <p>The storage key must be one previously produced by this component.
+     * Filesystem deletion failures are logged and suppressed.</p>
+     *
+     * @param storageKey provider storage key of the final binary
+     * @throws DmsStorageException when the storage key resolves outside the objects directory
+     */
     public void deleteFinalQuietly(String storageKey) {
         deletePathQuietly(resolveFinalPath(storageKey), storageKey);
     }
