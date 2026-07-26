@@ -20,3 +20,6 @@ digital-lending:
     dashboard-provider:
       connect-timeout: 2s
       read-timeout: 2s
+    document-provider:
+      connect-timeout: 2s
+      read-timeout: 10s

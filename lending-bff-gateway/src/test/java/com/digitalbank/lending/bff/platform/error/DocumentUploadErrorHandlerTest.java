@@ -2,6 +2,7 @@ package com.digitalbank.lending.bff.platform.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.digitalbank.lending.bff.document.application.DocumentStorageTimeoutException;
 import com.digitalbank.lending.bff.platform.correlation.CorrelationContext;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,4 +44,35 @@ class DocumentUploadErrorHandlerTest {
         assertThat(response.getBody().meta().timestamp())
                 .isEqualTo(NOW);
     }
+
+    @Test
+    void documentStorageTimeout_ShouldReturnGatewayTimeout_WhenDmsTimesOut() {
+        BffGlobalExceptionHandler handler = new BffGlobalExceptionHandler(Clock.fixed(NOW, ZoneOffset.UTC));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute(
+                CorrelationContext.REQUEST_ATTRIBUTE,
+                "11111111-1111-4111-8111-111111111111"
+        );
+
+        var response = handler.handleDocumentStorageTimeout(
+                new DocumentStorageTimeoutException(),
+                request
+        );
+
+        assertThat(response.getStatusCode())
+                .isEqualTo(HttpStatus.GATEWAY_TIMEOUT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().error().code())
+                .isEqualTo("UPSTREAM_TIMEOUT");
+        assertThat(response.getBody().error().message())
+                .isEqualTo("The upstream service timed out");
+        assertThat(response.getBody().error().retryable()).isTrue();
+        assertThat(response.getBody().meta().correlationId())
+                .isEqualTo(
+                        "11111111-1111-4111-8111-111111111111"
+                );
+        assertThat(response.getBody().meta().timestamp())
+                .isEqualTo(NOW);
+    }
+
 }

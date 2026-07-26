@@ -36,6 +36,11 @@ digital-lending:
       connect-timeout: ${BFF_DASHBOARD_CONNECT_TIMEOUT:2s}
       read-timeout: ${BFF_DASHBOARD_READ_TIMEOUT:2s}
 
+    document-provider:
+      connect-timeout: ${BFF_DOCUMENT_CONNECT_TIMEOUT:2s}
+      read-timeout: ${BFF_DOCUMENT_READ_TIMEOUT:10s}
+
+
     m2m-token:
       refresh-skew-seconds: ${BFF_M2M_TOKEN_REFRESH_SKEW_SECONDS:30}
       targets:

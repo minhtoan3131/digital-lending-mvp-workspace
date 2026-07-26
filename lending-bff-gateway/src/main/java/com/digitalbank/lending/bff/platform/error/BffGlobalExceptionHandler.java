@@ -1,6 +1,7 @@
 package com.digitalbank.lending.bff.platform.error;
 
 import com.digitalbank.lending.bff.document.adapter.in.web.DocumentUploadRequestException;
+import com.digitalbank.lending.bff.document.application.DocumentStorageTimeoutException;
 import com.digitalbank.lending.bff.document.application.DocumentStorageUnavailableException;
 import com.digitalbank.lending.bff.platform.correlation.CorrelationIdResolver;
 import com.digitalbank.lending.bff.platform.security.m2m.ServiceTokenUnavailableException;
@@ -184,6 +185,24 @@ final class BffGlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(DocumentStorageTimeoutException.class)
+    ResponseEntity<ApiErrorResponse> handleDocumentStorageTimeout(
+            DocumentStorageTimeoutException exception,
+            HttpServletRequest request
+    ) {
+        log.warn("BFF document storage timed out");
+
+        return ResponseEntity
+                .status(HttpStatus.GATEWAY_TIMEOUT)
+                .body(ApiErrorResponse.of(
+                        BffErrorCode.UPSTREAM_TIMEOUT.name(),
+                        "The upstream service timed out",
+                        true,
+                        List.of(),
+                        CorrelationIdResolver.from(request),
+                        Instant.now(clock)
+                ));
+    }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {

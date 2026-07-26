@@ -50,5 +50,11 @@ public enum BffErrorCode {
     /**
      * A required service is temporarily unavailable.
      */
-    SERVICE_TEMPORARILY_UNAVAILABLE
+    SERVICE_TEMPORARILY_UNAVAILABLE,
+
+    /**
+     * An upstream service did not respond within the allowed time.
+     */
+    UPSTREAM_TIMEOUT
+
 }
