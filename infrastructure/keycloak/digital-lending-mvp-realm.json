@@ -25,6 +25,11 @@
       "description": "Read dashboard in local MVP"
     },
     {
+      "name": "lending.document.upload",
+      "protocol": "openid-connect",
+      "description": "Upload customer documents in local MVP"
+    },
+    {
       "name": "lending.manual.read",
       "protocol": "openid-connect",
       "description": "Read manual resolution queue in local MVP"
@@ -69,7 +74,8 @@
       "defaultClientScopes": [
         "profile",
         "email",
-        "lending.dashboard.read"
+        "lending.dashboard.read",
+        "lending.document.upload"
       ],
       "protocolMappers": [
         {

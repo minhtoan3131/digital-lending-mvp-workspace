@@ -45,7 +45,10 @@ public class FileSystemDmsBinaryStorage {
 
     @Autowired
     public FileSystemDmsBinaryStorage(SimulatorRuntimeProperties properties) {
-        this(properties.dms().storageRoot(), Files::newOutputStream);
+        this(
+                properties.dms().resolvedStorageRoot(),
+                Files::newOutputStream
+        );
     }
 
     public FileSystemDmsBinaryStorage(Path configuredRoot) {

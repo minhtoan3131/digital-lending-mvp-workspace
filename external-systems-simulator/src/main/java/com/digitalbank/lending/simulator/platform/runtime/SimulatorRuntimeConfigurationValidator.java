@@ -19,7 +19,9 @@ final class SimulatorRuntimeConfigurationValidator implements ApplicationRunner 
     @Override
     public void run(ApplicationArguments args) {
         properties.validate();
-        prepareDmsStorageRoot(properties.dms().storageRoot());
+        prepareDmsStorageRoot(
+                properties.dms().resolvedStorageRoot()
+        );
     }
 
     static void prepareDmsStorageRoot(Path configuredRoot) {

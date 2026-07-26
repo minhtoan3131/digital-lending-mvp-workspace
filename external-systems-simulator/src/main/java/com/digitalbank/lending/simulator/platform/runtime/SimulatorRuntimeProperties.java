@@ -9,19 +9,47 @@ public record SimulatorRuntimeProperties(
         Database database,
         Dms dms
 ) {
+
     public void validate() {
-        requireNonNull(keycloak, "digital-lending.simulator.keycloak");
-        requireNonNull(database, "digital-lending.simulator.database");
-        requireNonNull(dms, "digital-lending.simulator.dms");
+        requireNonNull(
+                keycloak,
+                "digital-lending.simulator.keycloak"
+        );
+        requireNonNull(
+                database,
+                "digital-lending.simulator.database"
+        );
+        requireNonNull(
+                dms,
+                "digital-lending.simulator.dms"
+        );
 
-        requireNonBlank(keycloak.issuerUri(), "digital-lending.simulator.keycloak.issuer-uri");
-        requireNonBlank(keycloak.audience(), "digital-lending.simulator.keycloak.audience");
+        requireNonBlank(
+                keycloak.issuerUri(),
+                "digital-lending.simulator.keycloak.issuer-uri"
+        );
+        requireNonBlank(
+                keycloak.audience(),
+                "digital-lending.simulator.keycloak.audience"
+        );
 
-        requireNonBlank(database.url(), "digital-lending.simulator.database.url");
-        requireNonBlank(database.username(), "digital-lending.simulator.database.username");
-        requireNonBlank(database.password(), "digital-lending.simulator.database.password");
+        requireNonBlank(
+                database.url(),
+                "digital-lending.simulator.database.url"
+        );
+        requireNonBlank(
+                database.username(),
+                "digital-lending.simulator.database.username"
+        );
+        requireNonBlank(
+                database.password(),
+                "digital-lending.simulator.database.password"
+        );
 
-        requireNonNull(dms.storageRoot(), "digital-lending.simulator.dms.storage-root");
+        requireNonBlank(
+                dms.storageRoot(),
+                "digital-lending.simulator.dms.storage-root"
+        );
     }
 
     public record Keycloak(
@@ -37,18 +65,36 @@ public record SimulatorRuntimeProperties(
     ) {
     }
 
-    public record Dms(Path storageRoot) {
-    }
+    public record Dms(String storageRoot) {
 
-    private static void requireNonBlank(String value, String propertyName) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException("Missing required runtime property: " + propertyName);
+        public Path resolvedStorageRoot() {
+            return Path.of(storageRoot)
+                    .toAbsolutePath()
+                    .normalize();
         }
     }
 
-    private static void requireNonNull(Object value, String propertyName) {
+    private static void requireNonBlank(
+            String value,
+            String propertyName
+    ) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                    "Missing required runtime property: "
+                            + propertyName
+            );
+        }
+    }
+
+    private static void requireNonNull(
+            Object value,
+            String propertyName
+    ) {
         if (value == null) {
-            throw new IllegalStateException("Missing required runtime property: " + propertyName);
+            throw new IllegalStateException(
+                    "Missing required runtime property group: "
+                            + propertyName
+            );
         }
     }
 }

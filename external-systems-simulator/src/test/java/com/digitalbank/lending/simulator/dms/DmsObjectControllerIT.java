@@ -47,6 +47,11 @@ class DmsObjectControllerIT extends AbstractSimulatorSpringBootIT {
     private static final UUID CORRELATION_ID =
             UUID.fromString("11111111-1111-4111-8111-111111111111");
     private static final Path STORAGE_ROOT = createStorageRoot();
+    private static final int FIXTURE_SIZE_BYTES = 13_062;
+    private static final String FIXTURE_SHA256 =
+            "6d1b6bad8eabe447572aaed33cc1e7d48"
+                    + "5c6ec7d2bdd86b85b34db442b772176";
+
 
     @Autowired
     private MockMvc mockMvc;
@@ -86,6 +91,8 @@ class DmsObjectControllerIT extends AbstractSimulatorSpringBootIT {
     void upload_ShouldReturnStoredResponseAndEvidence_WhenRequestIsValid()
             throws Exception {
         byte[] content = fixtureBytes();
+        assertThat(content).hasSize(FIXTURE_SIZE_BYTES);
+        assertThat(sha256(content)).isEqualTo(FIXTURE_SHA256);
 
         var mvcResult = mockMvc.perform(
                 validRequest(
@@ -122,10 +129,12 @@ class DmsObjectControllerIT extends AbstractSimulatorSpringBootIT {
         assertThat(body.storageStatus()).isEqualTo("STORED");
         assertThat(body.documentReference()).isNotBlank();
         assertThat(body.documentReference().length()).isLessThanOrEqualTo(64);
-        assertThat(body.sizeBytes()).isEqualTo(content.length);
+        assertThat(body.sizeBytes())
+                .isEqualTo(FIXTURE_SIZE_BYTES);
         assertThat(body.checksumSha256())
                 .matches("[0-9a-f]{64}")
-                .isEqualTo(sha256(content));
+                .isEqualTo(FIXTURE_SHA256);
+
         assertThat(body.storedAt()).isNotNull();
 
         DmsObjectMetadata metadata = metadataStore
@@ -364,6 +373,67 @@ class DmsObjectControllerIT extends AbstractSimulatorSpringBootIT {
                 .isEqualTo(HttpStatus.FORBIDDEN.value());
         assertNoSuccessSideEffect();
     }
+
+    @Test
+    void upload_ShouldRejectMissingFileWithoutSideEffect()
+            throws Exception {
+        var request = multipart(ENDPOINT)
+                .file(textPart(
+                        "documentType",
+                        "INCOME_PROOF"
+                ))
+                .file(textPart(
+                        "ownerCustomerNo",
+                        "CIF000001"
+                ))
+                .header(
+                        "X-Correlation-ID",
+                        CORRELATION_ID
+                )
+                .with(bffDmsToken());
+
+        var mvcResult = mockMvc.perform(request).andReturn();
+
+        assertError(
+                mvcResult.getResponse().getStatus(),
+                mvcResult.getResponse().getContentAsString(),
+                HttpStatus.BAD_REQUEST,
+                "REQUEST_VALIDATION_FAILED"
+        );
+        assertNoSuccessSideEffect();
+    }
+
+    @Test
+    void upload_ShouldRejectMissingOwnerWithoutSideEffect()
+            throws Exception {
+        var request = multipart(ENDPOINT)
+                .file(new MockMultipartFile(
+                        "file",
+                        "income.pdf",
+                        "application/pdf",
+                        new byte[]{1}
+                ))
+                .file(textPart(
+                        "documentType",
+                        "INCOME_PROOF"
+                ))
+                .header(
+                        "X-Correlation-ID",
+                        CORRELATION_ID
+                )
+                .with(bffDmsToken());
+
+        var mvcResult = mockMvc.perform(request).andReturn();
+
+        assertError(
+                mvcResult.getResponse().getStatus(),
+                mvcResult.getResponse().getContentAsString(),
+                HttpStatus.BAD_REQUEST,
+                "REQUEST_VALIDATION_FAILED"
+        );
+        assertNoSuccessSideEffect();
+    }
+
 
     private MockMultipartHttpServletRequestBuilder validRequest(
             byte[] content,
