@@ -25,20 +25,14 @@ import org.testcontainers.utility.DockerImageName;
  * <p>The class also exposes {@link JdbcTemplate} for database assertions,
  * test setup, and database cleanup.
  *
- * <p>The cleanup hook truncates configured tables before each test.
- * The table list is empty in the persistence foundation phase because
- * no real business tables are used yet.
  */
 public abstract class AbstractSagaPostgresTestcontainersBase {
 
-    /**
-     * Tables that should be cleaned before each test.
-     *
-     * <p>Keep this list empty until a test needs shared database cleanup.
-     * Do not include Flyway metadata tables.
-     */
-    private static final List<String> TABLES_TO_CLEAN = List.of(
 
+    private static final List<String> TABLES_TO_CLEAN = List.of(
+            "loan_document_reference",
+            "loan_application",
+            "idempotency_record"
     );
 
     /**

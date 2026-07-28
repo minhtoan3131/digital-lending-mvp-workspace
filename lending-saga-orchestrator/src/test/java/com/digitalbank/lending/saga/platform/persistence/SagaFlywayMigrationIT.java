@@ -5,17 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.digitalbank.lending.saga.AbstractSagaSpringBootIT;
 import org.junit.jupiter.api.Test;
 
-/**
- * Tests Saga Flyway migration for the persistence foundation.
- *
- * <p>These tests prove that Flyway runs when the Saga test context starts
- * and creates the technical {@code persistence_probe} table.
- *
- * <p>The tests also check that the migration is recorded successfully in
- * Flyway schema history.
- *
- * <p>This test does not verify real business schema.
- */
+
 class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
 
     /**
@@ -53,4 +43,45 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
 
         assertThat(migrationCount).isEqualTo(1);
     }
+
+    /**
+     * Checks that Flyway creates all VS-04 W1 durable tables.
+     */
+    @Test
+    void flywayMigration_ShouldCreateSubmitApplicationTables_WhenApplicationStarts() {
+        Integer tableCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name IN (
+                      'loan_application',
+                      'loan_document_reference',
+                      'idempotency_record'
+                  )
+                """,
+                Integer.class
+        );
+
+        assertThat(tableCount).isEqualTo(3);
+    }
+
+    /**
+     * Checks that Flyway records the VS-04 W1 migration as successful.
+     */
+    @Test
+    void flywayMigration_ShouldRecordSubmitApplicationMigration_WhenItSucceeds() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE script = 'V2__create_submit_application_state.sql'
+                  AND success = true
+                """,
+                Integer.class
+        );
+
+        assertThat(migrationCount).isEqualTo(1);
+    }
+
 }
