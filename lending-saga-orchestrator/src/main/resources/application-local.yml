@@ -61,3 +61,8 @@ digital-lending:
 
     downstream:
       simulator-base-url: ${SAGA_TO_SIMULATOR_BASE_URL:http://127.0.0.1:8082}
+
+    idempotency:
+      # This is a caller retry hint, not an automatic server retry.
+      request-in-progress-retry-after-seconds: ${SAGA_IDEMPOTENCY_RETRY_AFTER_SECONDS:2}
+

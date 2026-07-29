@@ -51,3 +51,8 @@ digital-lending:
 
     downstream:
       simulator-base-url: "http://127.0.0.1:8082"
+
+    idempotency:
+      request-in-progress-retry-after-seconds: 2
+
+

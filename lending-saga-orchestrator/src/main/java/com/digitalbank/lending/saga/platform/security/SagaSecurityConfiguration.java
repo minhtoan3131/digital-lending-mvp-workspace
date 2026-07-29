@@ -7,6 +7,7 @@ import com.digitalbank.lending.saga.platform.security.jwt.SagaAudienceJwtValidat
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -66,6 +67,8 @@ class SagaSecurityConfiguration {
                         .access(SagaTokenAuthorizationManagers.bffServiceToken(properties))
                         .requestMatchers("/operations/v1/_security/operator-context")
                         .access(SagaTokenAuthorizationManagers.operatorToken(properties))
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/loan-applications")
+                        .access(SagaTokenAuthorizationManagers.bffServiceToken(properties))
                         .anyRequest().denyAll()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

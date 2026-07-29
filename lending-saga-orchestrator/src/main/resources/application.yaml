@@ -6,6 +6,15 @@ spring:
     virtual:
       enabled: true
 
+  ## Internal command DTOs use a strict JSON contract. Unknown fields and
+  ## scalar coercion are rejected before the application use case is called.
+  Jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
+
 management:
   endpoints:
     web:

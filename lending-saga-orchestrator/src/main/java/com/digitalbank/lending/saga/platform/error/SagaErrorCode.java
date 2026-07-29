@@ -40,6 +40,50 @@ public enum SagaErrorCode {
     PERSISTENCE_ERROR("Persistence error.", false),
 
     /**
+     * Used when submit request fields or trusted headers are invalid.
+     */
+    REQUEST_VALIDATION_FAILED("The request is invalid.", false),
+
+    /**
+     * Used when strict JSON contains a field outside the contract.
+     */
+    REQUEST_UNKNOWN_FIELD("The request contains an unsupported field.", false),
+
+    /**
+     * Used when the required idempotency header is missing.
+     */
+    IDEMPOTENCY_KEY_REQUIRED("The idempotency key is required.", false),
+
+    /**
+     * Used when the idempotency header is not a canonical UUID v4.
+     */
+    IDEMPOTENCY_KEY_INVALID("The idempotency key is invalid.", false),
+
+    /**
+     * Used when the same logical request is still processing.
+     */
+    IDEMPOTENCY_REQUEST_IN_PROGRESS(
+            "The idempotent request is still being processed.",
+            true
+    ),
+
+    /**
+     * Used when an idempotency key is reused with another payload.
+     */
+    IDEMPOTENCY_PAYLOAD_CONFLICT(
+            "The idempotency key was used with different data.",
+            false
+    ),
+
+    /**
+     * Used when Saga cannot safely complete or replay a command.
+     */
+    INTERNAL_PROCESSING_ERROR(
+            "The system cannot process the request.",
+            true
+    ),
+
+    /**
      * Used for unexpected internal errors.
      */
     INTERNAL_ERROR("Internal error.", false);
