@@ -1,14 +1,14 @@
 package com.digitalbank.lending.saga.platform.persistence.idempotency;
 
 import com.digitalbank.lending.saga.foundation.id.IdGenerator;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyCompletion;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyRecordData;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyRecordStore;
-import com.digitalbank.lending.saga.idempotency.api.LogicalIdempotencyKey;
-import com.digitalbank.lending.saga.idempotency.api.NewIdempotencyRecord;
+import com.digitalbank.lending.saga.idempotency.api.*;
+
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +24,8 @@ class JpaIdempotencyRecordStore implements IdempotencyRecordStore {
 
     private final IdempotencyRecordJpaRepository repository;
     private final IdGenerator idGenerator;
+    private static final String LOGICAL_REQUEST_CONSTRAINT =
+            "uk_idempotency_record_logical_request";
 
     JpaIdempotencyRecordStore(
             IdempotencyRecordJpaRepository repository,
@@ -32,6 +34,13 @@ class JpaIdempotencyRecordStore implements IdempotencyRecordStore {
         this.idGenerator = idGenerator;
     }
 
+    /**
+     * Inserts and flushes one PROCESSING record.
+     *
+     * <p>Only the named logical-request unique constraint is translated.
+     * Other integrity failures are propagated unchanged because they indicate
+     * invalid state, a mapping problem, or another persistence error.</p>
+     */
     @Override
     @Transactional
     public IdempotencyRecordData insertProcessing(NewIdempotencyRecord newRecord) {
@@ -39,8 +48,37 @@ class JpaIdempotencyRecordStore implements IdempotencyRecordStore {
                 idGenerator.newId(),
                 newRecord
         );
-        return repository.saveAndFlush(entity).toData();
+
+        try {
+            return repository.saveAndFlush(entity).toData();
+        } catch (DataIntegrityViolationException exception) {
+            if (hasNamedConstraint(exception, LOGICAL_REQUEST_CONSTRAINT)) {
+                throw new DuplicateLogicalIdempotencyRecordException(exception);
+            }
+            throw exception;
+        }
     }
+
+    /**
+     * Searches the cause chain for the exact Hibernate constraint name.
+     */
+    private static boolean hasNamedConstraint(
+            Throwable exception,
+            String expectedConstraint) {
+        Throwable current = exception;
+        while (current != null) {
+            if (current instanceof ConstraintViolationException violation
+                    && expectedConstraint.equals(violation.getConstraintName())) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+
+
+
 
     @Override
     @Transactional

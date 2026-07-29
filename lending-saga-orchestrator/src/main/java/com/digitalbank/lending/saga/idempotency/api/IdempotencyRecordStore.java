@@ -25,6 +25,8 @@ public interface IdempotencyRecordStore {
      *
      * @param newRecord validated admission data
      * @return persisted PROCESSING record
+     * @throws DuplicateLogicalIdempotencyRecordException when another
+     *         transaction admitted the same logical request
      */
     IdempotencyRecordData insertProcessing(NewIdempotencyRecord newRecord);
 

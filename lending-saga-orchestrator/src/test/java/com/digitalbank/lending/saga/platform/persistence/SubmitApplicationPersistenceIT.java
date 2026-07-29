@@ -4,14 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.digitalbank.lending.saga.AbstractSagaSpringBootIT;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyCompletion;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyOperationType;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyProcessingStatus;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyRecordData;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyRecordStore;
-import com.digitalbank.lending.saga.idempotency.api.IdempotencyResourceType;
-import com.digitalbank.lending.saga.idempotency.api.LogicalIdempotencyKey;
-import com.digitalbank.lending.saga.idempotency.api.NewIdempotencyRecord;
+import com.digitalbank.lending.saga.idempotency.api.*;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
@@ -154,15 +147,15 @@ class SubmitApplicationPersistenceIT extends AbstractSagaSpringBootIT {
 
     @Test
     void insertProcessing_ShouldRejectDuplicateLogicalRequest() {
-        NewIdempotencyRecord newRecord = newIdempotencyRecord();
-        idempotencyRecordStore.insertProcessing(newRecord);
+        NewIdempotencyRecord record = newIdempotencyRecord();
+        idempotencyRecordStore.insertProcessing(record);
 
-        assertThatThrownBy(
-                () -> idempotencyRecordStore.insertProcessing(newRecord)
-        ).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> idempotencyRecordStore.insertProcessing(record))
+                .isInstanceOf(DuplicateLogicalIdempotencyRecordException.class);
 
         assertThat(idempotencyRecordStore.count()).isEqualTo(1);
     }
+
 
     @Test
     void complete_ShouldPersistResourceAndJsonSnapshot_WhenRecordIsProcessing() {
