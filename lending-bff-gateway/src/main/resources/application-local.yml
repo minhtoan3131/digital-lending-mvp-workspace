@@ -24,6 +24,11 @@ digital-lending:
       audience: ${BFF_KEYCLOAK_AUDIENCE:lending-bff-gateway}
       token-endpoint: ${KEYCLOAK_TOKEN_ENDPOINT}
 
+    saga-submission:
+      connect-timeout: ${BFF_SAGA_SUBMIT_CONNECT_TIMEOUT:2s}
+      read-timeout: ${BFF_SAGA_SUBMIT_READ_TIMEOUT:5s}
+
+
     service-client:
       client-id: ${BFF_SERVICE_CLIENT_ID:lending-bff-gateway}
       client-secret: ${BFF_SERVICE_CLIENT_SECRET}

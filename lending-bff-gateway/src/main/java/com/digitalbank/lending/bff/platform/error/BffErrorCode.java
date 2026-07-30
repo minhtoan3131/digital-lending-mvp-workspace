@@ -55,6 +55,28 @@ public enum BffErrorCode {
     /**
      * An upstream service did not respond within the allowed time.
      */
-    UPSTREAM_TIMEOUT
+    UPSTREAM_TIMEOUT,
+
+    /**
+     * The required idempotency key is missing.
+     */
+    IDEMPOTENCY_KEY_REQUIRED,
+
+    /**
+     * The idempotency key is not a canonical UUID v4.
+     */
+    IDEMPOTENCY_KEY_INVALID,
+
+    /**
+     * The same idempotent request is still being processed.
+     */
+    IDEMPOTENCY_REQUEST_IN_PROGRESS,
+
+    /**
+     * The idempotency key was already used with different business data.
+     */
+    IDEMPOTENCY_PAYLOAD_CONFLICT,
+
+
 
 }

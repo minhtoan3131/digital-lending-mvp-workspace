@@ -28,16 +28,13 @@ import org.springframework.security.web.SecurityFilterChain;
  * <p>The BFF works as an OAuth2 Resource Server and validates Customer JWT
  * tokens received through the {@code Authorization} header.</p>
  *
- * <p>Health and info endpoints are public. Dashboard endpoints require
- * {@code lending.dashboard.read}. Only {@code POST /api/v1/documents} requires
- * {@code lending.document.upload}. Other methods, child paths, and unmatched
- * endpoints remain denied by default.</p>
+ * <p>Health and info endpoints are public. Customer APIs require their exact
+ * business scopes. Loan application submission requires
+ * {@code lending.application.submit}. Other methods, child paths, and
+ * unmatched endpoints remain denied by default.</p>
  *
  * <p>The configured authentication and access-denied handlers return the BFF
  * error contract and preserve {@code X-Correlation-ID}.</p>
- *
- * <p>The JWT decoder validates the issuer, BFF audience, required customer
- * claims, and the RS256 algorithm.</p>
  */
 @Configuration
 @EnableMethodSecurity
@@ -46,7 +43,7 @@ class BffSecurityConfiguration {
     private static final String CUSTOMER_CONTEXT_SCOPE = "SCOPE_lending.dashboard.read";
 
     private static final String DOCUMENT_UPLOAD_SCOPE = "SCOPE_lending.document.upload";
-
+    private static final String APPLICATION_SUBMIT_SCOPE = "SCOPE_lending.application.submit";
 
     /**
      * Creates the HTTP security rules for BFF.
@@ -73,12 +70,17 @@ class BffSecurityConfiguration {
     ) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/api/v1/dashboard").hasAuthority(CUSTOMER_CONTEXT_SCOPE)
-                        .requestMatchers("/api/v1/_security/customer-context").hasAuthority(CUSTOMER_CONTEXT_SCOPE)
-                        .requestMatchers(HttpMethod.POST, "/api/v1/documents").hasAuthority(DOCUMENT_UPLOAD_SCOPE)
+                        .requestMatchers("/api/v1/_security/customer-context")
+                        .hasAuthority(CUSTOMER_CONTEXT_SCOPE)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/documents")
+                        .hasAuthority(DOCUMENT_UPLOAD_SCOPE)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/loan-applications")
+                        .hasAuthority(APPLICATION_SUBMIT_SCOPE)
                         .anyRequest().denyAll()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

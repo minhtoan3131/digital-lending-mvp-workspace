@@ -12,6 +12,13 @@ spring:
     virtual:
       enabled: true
 
+  Jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
+
 server:
   port: 8080
 

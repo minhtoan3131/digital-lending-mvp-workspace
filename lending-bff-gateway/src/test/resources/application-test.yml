@@ -23,3 +23,9 @@ digital-lending:
     document-provider:
       connect-timeout: 2s
       read-timeout: 10s
+
+    saga-submission:
+      connect-timeout: 2s
+      read-timeout: 5s
+
+
