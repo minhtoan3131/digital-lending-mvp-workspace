@@ -202,4 +202,34 @@ class SagaArchitectureTest {
                             "org.springframework.transaction.."
                     )
                     .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule loan_application_api_must_not_depend_on_implementation =
+            noClasses()
+                    .that().resideInAPackage("..loanapplication.api..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..loanapplication.internal..",
+                            "..loanapplication.adapter..",
+                            "..platform.persistence..",
+                            "org.springframework..",
+                            "jakarta.persistence..",
+                            "org.hibernate.."
+                    )
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule idempotency_api_must_not_depend_on_implementation =
+            noClasses()
+                    .that().resideInAPackage("..idempotency.api..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..idempotency.internal..",
+                            "..platform.persistence..",
+                            "org.springframework..",
+                            "jakarta.persistence..",
+                            "org.hibernate.."
+                    )
+                    .allowEmptyShould(true);
+
 }

@@ -38,7 +38,7 @@ public record InternalSubmitApplicationRequest(
 
         @NotNull
         @Size(min = 1, max = 5)
-        List<@Valid DocumentReference> documents
+        List<@NotNull @Valid DocumentReference> documents
 ) {
 
     /**
