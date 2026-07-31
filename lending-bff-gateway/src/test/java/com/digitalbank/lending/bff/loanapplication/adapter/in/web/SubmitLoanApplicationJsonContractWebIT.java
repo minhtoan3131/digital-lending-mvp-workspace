@@ -1,0 +1,195 @@
+package com.digitalbank.lending.bff.loanapplication.adapter.in.web;
+
+import static com.digitalbank.lending.bff.loanapplication.adapter.in.web
+        .SubmitLoanApplicationWebTestFixtures.IDEMPOTENCY_KEY;
+import static com.digitalbank.lending.bff.loanapplication.adapter.in.web
+        .SubmitLoanApplicationWebTestFixtures.authorizedRequest;
+import static com.digitalbank.lending.bff.loanapplication.adapter.in.web
+        .SubmitLoanApplicationWebTestFixtures.body;
+import static com.digitalbank.lending.bff.loanapplication.adapter.in.web
+        .SubmitLoanApplicationWebTestFixtures.document;
+import static com.digitalbank.lending.bff.loanapplication.adapter.in.web
+        .SubmitLoanApplicationWebTestFixtures.documents;
+import static com.digitalbank.lending.bff.loanapplication.adapter.in.web
+        .SubmitLoanApplicationWebTestFixtures.validBody;
+import static com.digitalbank.lending.bff.loanapplication.adapter.in.web
+        .SubmitLoanApplicationWebTestFixtures.validProductField;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.then;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.digitalbank.lending.bff.AbstractBffWebIntegrationTest;
+import com.digitalbank.lending.bff.loanapplication.application.SagaLoanApplicationSubmissionPort;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+/**
+ * Protects the strict public JSON schema and rejected-input privacy boundary.
+ *
+ * <p>Malformed types, unknown fields, backend-owned fields, and invalid nested
+ * structures must fail before the application port is called.</p>
+ */
+@ExtendWith(OutputCaptureExtension.class)
+class SubmitLoanApplicationJsonContractWebIT extends AbstractBffWebIntegrationTest {
+
+    @MockitoBean
+    private SagaLoanApplicationSubmissionPort submissionPort;
+
+    /**
+     * Verifies that scalar coercion and invalid nested JSON are rejected.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidJsonShapeCases")
+    void submit_ShouldRejectInvalidJsonShapeWithoutCallingSaga(
+            String caseName,
+            String requestBody) throws Exception {
+        mockMvc.perform(authorizedRequest(requestBody, IDEMPOTENCY_KEY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code")
+                        .value("REQUEST_VALIDATION_FAILED"));
+
+        then(submissionPort).shouldHaveNoInteractions();
+    }
+
+    /**
+     * Verifies that clients cannot add unsupported or backend-owned fields.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unknownFieldCases")
+    void submit_ShouldRejectUnknownOrBackendFieldWithoutCallingSaga(
+            String caseName,
+            String requestBody) throws Exception {
+        mockMvc.perform(authorizedRequest(requestBody, IDEMPOTENCY_KEY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code")
+                        .value("REQUEST_UNKNOWN_FIELD"));
+
+        then(submissionPort).shouldHaveNoInteractions();
+    }
+
+    /**
+     * Verifies that rejected private input is absent from response and logs.
+     */
+    @Test
+    void submit_ShouldNotExposePrivateInput_WhenJsonIsRejected(CapturedOutput output)
+            throws Exception {
+        String privatePurpose = "PRIVATE-PURPOSE-MARKER";
+        String privateAccount = "PRIVATE-ACCOUNT-MARKER";
+        String privateDocument = "PRIVATE-DOCUMENT-MARKER";
+        String requestBody = body(
+                validProductField(),
+                "50000000",
+                "24",
+                privatePurpose,
+                privateAccount,
+                document(privateDocument))
+                .replace(
+                        "\"productCode\"",
+                        "\"applicationStatus\": \"APPROVED\", \"productCode\"");
+
+        String response = mockMvc.perform(
+                        authorizedRequest(requestBody, IDEMPOTENCY_KEY))
+                .andExpect(status().isBadRequest())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertThat(response)
+                .doesNotContain(privatePurpose, privateAccount, privateDocument)
+                .doesNotContain("applicationStatus");
+        assertThat(output.getAll())
+                .doesNotContain(privatePurpose, privateAccount, privateDocument);
+        then(submissionPort).shouldHaveNoInteractions();
+    }
+
+    private static Stream<Arguments> invalidJsonShapeCases() {
+        return Stream.of(
+                Arguments.of(
+                        "amount is a string",
+                        body(
+                                validProductField(),
+                                "\"50000000\"",
+                                "24",
+                                "Purpose",
+                                "ACC-000001",
+                                documents(1))),
+                Arguments.of(
+                        "amount is decimal",
+                        body(
+                                validProductField(),
+                                "50000000.5",
+                                "24",
+                                "Purpose",
+                                "ACC-000001",
+                                documents(1))),
+                Arguments.of(
+                        "document type is invalid",
+                        body(
+                                validProductField(),
+                                "50000000",
+                                "24",
+                                "Purpose",
+                                "ACC-000001",
+                                """
+                                {
+                                  "documentId": "DMS-OBJ-01",
+                                  "documentType": "PASSPORT_SCAN"
+                                }
+                                """)),
+                Arguments.of(
+                        "document element is null",
+                        body(
+                                validProductField(),
+                                "50000000",
+                                "24",
+                                "Purpose",
+                                "ACC-000001",
+                                "null"))
+        );
+    }
+
+    private static Stream<Arguments> unknownFieldCases() {
+        return Stream.of(
+                Arguments.of(
+                        "unknown root field",
+                        validBody().replace(
+                                "\"productCode\"",
+                                "\"unexpected\": true, \"productCode\"")),
+                Arguments.of(
+                        "unknown nested field",
+                        validBody().replace(
+                                "\"documentType\"",
+                                "\"owner\": \"attacker\", \"documentType\"")),
+                Arguments.of(
+                        "customer subject belongs to backend",
+                        validBody().replace(
+                                "\"productCode\"",
+                                "\"customerSubject\": \"attacker\", \"productCode\"")),
+                Arguments.of(
+                        "application status belongs to backend",
+                        validBody().replace(
+                                "\"productCode\"",
+                                "\"applicationStatus\": \"APPROVED\", \"productCode\"")),
+                Arguments.of(
+                        "application id belongs to backend",
+                        validBody().replace(
+                                "\"productCode\"",
+                                "\"loanApplicationId\": "
+                                        + "\"33333333-3333-4333-8333-333333333333\", "
+                                        + "\"productCode\"")),
+                Arguments.of(
+                        "request hash belongs to backend",
+                        validBody().replace(
+                                "\"productCode\"",
+                                "\"requestHash\": \"attacker-hash\", \"productCode\""))
+        );
+    }
+}

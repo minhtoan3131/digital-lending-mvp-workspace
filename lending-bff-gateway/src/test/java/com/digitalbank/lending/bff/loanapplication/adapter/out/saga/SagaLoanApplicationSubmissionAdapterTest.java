@@ -17,6 +17,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -25,10 +26,15 @@ import java.util.concurrent.TimeUnit;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
+import okhttp3.mockwebserver.SocketPolicy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -38,6 +44,7 @@ import org.springframework.web.client.RestClient;
  * service token, trusted headers, JSON body, success mapping, known error
  * mapping, response hardening, and the no-automatic-retry rule.</p>
  */
+@ExtendWith(OutputCaptureExtension.class)
 class SagaLoanApplicationSubmissionAdapterTest {
 
     private static final String CORRELATION_ID =
@@ -226,6 +233,51 @@ class SagaLoanApplicationSubmissionAdapterTest {
         assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
+    /**
+     * Verifies that a read timeout becomes safe unavailability without retry.
+     */
+    @Test
+    void submit_ShouldSignalUnavailableWithoutRetry_WhenSagaTimesOut() {
+        server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE));
+
+        assertThatThrownBy(() ->
+                adapter(Duration.ofMillis(100)).submit(command()))
+                .isInstanceOf(SubmissionUnavailableException.class)
+                .hasMessageNotContaining("timeout")
+                .hasMessageNotContaining("Socket");
+
+        assertThat(server.getRequestCount()).isEqualTo(1);
+    }
+
+
+    /**
+     * Verifies that a raw Saga error is absent from both exception and logs.
+     */
+    @Test
+    void submit_ShouldSignalUnavailableWithoutLeakingRawError(CapturedOutput output) {
+        String rawInternalError =
+                "RAW-SAGA-ERROR PRIVATE-ACCOUNT-MARKER constraint_name";
+        server.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                .setBody(rawInternalError));
+
+        assertThatThrownBy(() -> adapter().submit(command()))
+                .isInstanceOf(SubmissionUnavailableException.class)
+                .hasMessageNotContaining(rawInternalError)
+                .hasMessageNotContaining("constraint_name");
+
+        assertThat(output.getAll())
+                .doesNotContain(rawInternalError)
+                .doesNotContain("PRIVATE-ACCOUNT-MARKER")
+                .doesNotContain("constraint_name");
+        assertThat(server.getRequestCount()).isEqualTo(1);
+    }
+
+
+
+
+
     private SagaLoanApplicationSubmissionAdapter adapter() {
         RestClient restClient = RestClient.builder()
                 .baseUrl(server.url("/").toString())
@@ -236,6 +288,23 @@ class SagaLoanApplicationSubmissionAdapterTest {
                 objectMapper
         );
     }
+
+    private SagaLoanApplicationSubmissionAdapter adapter(Duration readTimeout) {
+        SimpleClientHttpRequestFactory requestFactory =
+                new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofMillis(200));
+        requestFactory.setReadTimeout(readTimeout);
+
+        RestClient restClient = RestClient.builder()
+                .baseUrl(server.url("/").toString())
+                .requestFactory(requestFactory)
+                .build();
+        return new SagaLoanApplicationSubmissionAdapter(
+                restClient,
+                tokenProvider,
+                objectMapper);
+    }
+
 
     private static SubmitLoanApplicationCommand command() {
         RequestContext context = new RequestContext(

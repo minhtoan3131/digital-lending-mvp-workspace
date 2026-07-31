@@ -42,7 +42,7 @@ final class SubmitLoanApplicationRequestMapper {
         }
 
         String purpose = normalizeWhitespace(request.loanPurpose(), 100);
-        String accountId = normalizeText(request.settlementAccountId(), 64);
+        String accountId = normalizeWhitespace(request.settlementAccountId(), 64);
         List<SubmitLoanApplicationCommand.DocumentReference> documents =
                 mapDocuments(request.documents());
 
@@ -94,14 +94,24 @@ final class SubmitLoanApplicationRequestMapper {
         }
     }
 
+    /**
+     * Normalizes customer-entered business text before it crosses the BFF boundary.
+     *
+     * <p>The same rule is applied by Saga before fingerprinting and persistence:
+     * remove leading and trailing whitespace, collapse repeated whitespace, then
+     * validate the normalized length.</p>
+     */
     private static String normalizeWhitespace(String rawValue, int maxLength) {
-        String normalized = rawValue.trim().replaceAll("\\s+", " ");
+        String normalized = rawValue.strip().replaceAll("\\s+", " ");
         validateNormalizedText(normalized, maxLength);
         return normalized;
     }
 
+    /**
+     * Trims an opaque identifier without changing characters inside the value.
+     */
     private static String normalizeText(String rawValue, int maxLength) {
-        String normalized = rawValue.trim();
+        String normalized = rawValue.strip();
         validateNormalizedText(normalized, maxLength);
         return normalized;
     }
