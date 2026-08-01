@@ -32,8 +32,11 @@ class KeycloakClientCredentialsTokenProviderTest {
                 """
                 {
                   "access_token": "service-token-001",
+                  "expires_in": 300,
+                  "refresh_expires_in": 0,
                   "token_type": "Bearer",
-                  "expires_in": 300
+                  "not-before-policy": 0,
+                  "scope": "lending.saga.invoke"
                 }
                 """
         );

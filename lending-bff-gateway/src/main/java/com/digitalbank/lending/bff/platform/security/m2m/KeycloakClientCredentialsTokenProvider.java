@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -137,7 +139,8 @@ final class KeycloakClientCredentialsTokenProvider implements ServiceTokenProvid
         } catch (RestClientException exception) {
             throw new ServiceTokenUnavailableException(
                     target,
-                    "Unable to obtain service token from identity provider"
+                    "Unable to obtain service token from identity provider",
+                    exception
             );
         }
     }
@@ -167,20 +170,26 @@ final class KeycloakClientCredentialsTokenProvider implements ServiceTokenProvid
     }
 
     /**
-     * Maps the JSON response from the Keycloak token endpoint.
+     * Maps the token fields required by the BFF.
      *
-     * @param accessToken the access token from Keycloak
-     * @param tokenType the token type from Keycloak
-     * @param expiresIn the number of seconds until the token expires
+     * <p>The BFF uses only the access token, token type, and access-token
+     * lifetime. It does not use refresh tokens because the client credentials
+     * flow requests a new access token with the service client credentials.</p>
+     *
+     * <p>Keycloak may include additional OAuth metadata such as
+     * {@code refresh_expires_in}, {@code scope}, or {@code session_state}.
+     * Those fields are intentionally ignored. Required fields are still
+     * validated before the token is accepted.</p>
      */
+    @JsonIgnoreProperties(ignoreUnknown = true)
     record TokenEndpointResponse(
-            @com.fasterxml.jackson.annotation.JsonProperty("access_token")
+            @JsonProperty("access_token")
             String accessToken,
 
-            @com.fasterxml.jackson.annotation.JsonProperty("token_type")
+            @JsonProperty("token_type")
             String tokenType,
 
-            @com.fasterxml.jackson.annotation.JsonProperty("expires_in")
+            @JsonProperty("expires_in")
             Long expiresIn
     ) {
     }

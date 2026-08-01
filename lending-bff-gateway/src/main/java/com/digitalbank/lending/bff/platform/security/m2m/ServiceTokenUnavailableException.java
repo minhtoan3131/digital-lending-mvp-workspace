@@ -22,6 +22,14 @@ public final class ServiceTokenUnavailableException extends RuntimeException {
         this.target = target;
     }
 
+    public ServiceTokenUnavailableException(
+            ServiceTokenTarget target,
+            String message,
+            Throwable cause) {
+        super(message, cause);
+        this.target = target;
+    }
+
     public ServiceTokenTarget target() {
         return target;
     }

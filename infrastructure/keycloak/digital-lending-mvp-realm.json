@@ -30,6 +30,11 @@
       "description": "Upload customer documents in local MVP"
     },
     {
+      "name": "lending.application.submit",
+      "protocol": "openid-connect",
+      "description": "Submit customer loan applications in local MVP"
+    },
+    {
       "name": "lending.manual.read",
       "protocol": "openid-connect",
       "description": "Read manual resolution queue in local MVP"
@@ -75,7 +80,8 @@
         "profile",
         "email",
         "lending.dashboard.read",
-        "lending.document.upload"
+        "lending.document.upload",
+        "lending.application.submit"
       ],
       "protocolMappers": [
         {
