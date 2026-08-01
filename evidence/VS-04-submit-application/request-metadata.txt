@@ -1,0 +1,13 @@
+method=POST
+publicPath=/api/v1/loan-applications
+idempotencyKey=49d6f440-2890-4b7b-8942-15116c6500c7
+idempotencyKeyClassification=test-only-uuid-v4
+originalCorrelationId=c6df6ad0-3727-4625-84e4-8ecf3d5317b0
+replayCorrelationId=d86b319b-8d09-40df-a55a-4c16a00e830b
+conflictCorrelationId=09582c6f-977e-43b4-888c-7b11df974b6f
+validationCorrelationId=4c376eed-282a-4de7-824a-88e7eff52817
+securityCorrelationId=cdfc5ecd-0cde-4989-9f76-7b4d1d734c70
+documentReference=DMS-OBJ-8b071967dbaf438bb08ed5e787c0a695
+documentSource=provided-vs03-reference
+documentVerificationBySubmit=not-performed
+expectedRequestHash=95ec58d1337322bfeb65206a926a187ec33d297a2046faeee3f36a417099faa8

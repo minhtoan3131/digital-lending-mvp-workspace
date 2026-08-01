@@ -1,0 +1,86 @@
+VS_01_W1_HAPPY_PATH_OK correlationId=5d62a938-bd1e-4fd7-abdd-544ebd7ee619 CRM_GET=1 CORE_BALANCE_GET=1
+{
+  "data": {
+    "greeting": {
+      "text": "Chào Nguyễn Văn A",
+      "sourceStatus": "AVAILABLE"
+    },
+    "account": {
+      "accountId": "ACC-000001",
+      "balanceStatus": "AVAILABLE",
+      "availableBalance": 25000000,
+      "currency": "VND"
+    }
+  },
+  "meta": {
+    "correlationId": "5d62a938-bd1e-4fd7-abdd-544ebd7ee619",
+    "timestamp": "2026-08-01T04:03:27.414970Z"
+  }
+}
+VS_01_CRM_FALLBACK_OK correlationId=1e37ca0e-4e9c-4528-b3ca-ebf9c3403040 CRM_GET=1 CORE_BALANCE_GET=1
+{
+  "data": {
+    "greeting": {
+      "text": "Chào Quý khách",
+      "sourceStatus": "FALLBACK"
+    },
+    "account": {
+      "accountId": "ACC-000001",
+      "balanceStatus": "AVAILABLE",
+      "availableBalance": 25000000,
+      "currency": "VND"
+    }
+  },
+  "meta": {
+    "correlationId": "1e37ca0e-4e9c-4528-b3ca-ebf9c3403040",
+    "timestamp": "2026-08-01T04:03:41.068202Z"
+  }
+}
+VS_02_BALANCE_UNAVAILABLE_OK correlationId=8a991b45-7a52-421f-93fd-5f78513caab5 CRM_GET=1 CORE_BALANCE_GET=1
+{
+  "data": {
+    "greeting": {
+      "text": "Chào Nguyễn Văn A",
+      "sourceStatus": "AVAILABLE"
+    },
+    "account": {
+      "accountId": "ACC-000001",
+      "balanceStatus": "UNAVAILABLE",
+      "availableBalance": null,
+      "currency": "VND"
+    }
+  },
+  "meta": {
+    "correlationId": "8a991b45-7a52-421f-93fd-5f78513caab5",
+    "timestamp": "2026-08-01T04:03:58.292597Z"
+  }
+}
+VS_03_DOCUMENT_UPLOAD_OK correlationId=d2558a4b-2c83-4aa5-9246-82e7c919a1b6 documentId=DMS-OBJ-c7727f25b5794056b67d47193afa73db DMS_UPLOAD=1
+{
+  "data": {
+    "documentId": "DMS-OBJ-c7727f25b5794056b67d47193afa73db",
+    "documentType": "INCOME_PROOF",
+    "originalFileName": "income-proof.pdf",
+    "contentType": "application/pdf",
+    "sizeBytes": 13062,
+    "checksumSha256": "6d1b6bad8eabe447572aaed33cc1e7d485c6ec7d2bdd86b85b34db442b772176",
+    "uploadedAt": "2026-08-01T04:04:12.015977Z"
+  },
+  "meta": {
+    "correlationId": "d2558a4b-2c83-4aa5-9246-82e7c919a1b6",
+    "timestamp": "2026-08-01T04:04:11.987627Z"
+  }
+}
+VS_03_INVALID_UPLOAD_OK correlationId=d86529e4-76bd-4f82-9bab-cad508bbe507 DMS_UPLOAD=0
+{
+  "error": {
+    "code": "DOCUMENT_TYPE_NOT_SUPPORTED",
+    "message": "The document content type is not supported",
+    "retryable": false,
+    "details": []
+  },
+  "meta": {
+    "correlationId": "d86529e4-76bd-4f82-9bab-cad508bbe507",
+    "timestamp": "2026-08-01T04:04:17.056207Z"
+  }
+}
