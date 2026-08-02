@@ -12,6 +12,10 @@ spring:
     virtual:
       enabled: true
 
+  Jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+
 management:
   endpoints:
     web:

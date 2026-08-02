@@ -83,7 +83,33 @@ class SimulatorSecurityConfiguration {
                                         "CLIENT_" + properties.trustedBffClientId()
                                 )
                         ))
-
+                        .requestMatchers(HttpMethod.POST, "/simulator/v1/aml/screening-cases")
+                        .access(AuthorizationManagers.allOf(
+                                AuthorityAuthorizationManager.hasAuthority(
+                                        "SCOPE_simulator.aml.invoke"
+                                ),
+                                AuthorityAuthorizationManager.hasAuthority(
+                                        "CLIENT_" + properties.trustedSagaClientId()
+                                )
+                        ))
+                        .requestMatchers(HttpMethod.POST, "/simulator/v1/cic/credit-reports")
+                        .access(AuthorizationManagers.allOf(
+                                AuthorityAuthorizationManager.hasAuthority(
+                                        "SCOPE_simulator.cic.invoke"
+                                ),
+                                AuthorityAuthorizationManager.hasAuthority(
+                                        "CLIENT_" + properties.trustedSagaClientId()
+                                )
+                        ))
+                        .requestMatchers(HttpMethod.POST, "/simulator/v1/ekyc/verification-cases")
+                        .access(AuthorizationManagers.allOf(
+                                AuthorityAuthorizationManager.hasAuthority(
+                                        "SCOPE_simulator.ekyc.invoke"
+                                ),
+                                AuthorityAuthorizationManager.hasAuthority(
+                                        "CLIENT_" + properties.trustedSagaClientId()
+                                )
+                        ))
                         .requestMatchers(HttpMethod.GET, "/simulator/v1/_security/service-context")
                         .hasAnyAuthority(supportedScopeAuthorities)
                         .anyRequest().denyAll()

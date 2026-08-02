@@ -1,20 +1,17 @@
 package com.digitalbank.lending.simulator.fault;
 
 /**
- * Supported Simulator fault profiles.
+ * Supported Simulator scenario and fault profiles.
  *
- * <p>A fault profile represents the active fault scenario selected for the
- * Simulator. In the foundation phase, the profile is only a controlled state
- * value. It is persisted and can be changed by the Simulator admin command.
- *
- * <p>This enum does not execute fault behavior by itself. It does not make
- * CRM, Core, DMS, AML, CIC, eKYC, Rule, or Fee return errors. Provider-specific
- * behavior will be added later when the corresponding provider endpoints and
- * fault decision logic are implemented.
+ * <p>The active profile is stored durably and selected through the Simulator
+ * admin command. A provider applies only the profiles that belong to its own
+ * capability. Profiles without an implemented effect remain controlled state
+ * until their work package is completed.</p>
  */
 public enum SimulatorFaultProfile {
 
     NONE("No simulator fault profile is active."),
+    AML_HARD_HIT("AML screening returns a deterministic hard hit."),
     CRM_UNAVAILABLE("CRM is unavailable."),
     CORE_BALANCE_UNAVAILABLE("Core balance is unavailable."),
     DMS_UNAVAILABLE("DMS is unavailable."),
