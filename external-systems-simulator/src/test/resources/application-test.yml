@@ -37,3 +37,7 @@ digital-lending:
       password: "test-password"
     dms:
       storage-root: "${java.io.tmpdir}/digital-lending-simulator-test-dms"
+    underwriting:
+      grpc-port: 0
+      cic-timeout-delay: 1s
+

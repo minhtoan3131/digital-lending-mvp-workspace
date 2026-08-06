@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 
 /**
  * Test JWT decoder configuration for Simulator security tests.
@@ -25,23 +26,51 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 @TestConfiguration
 public class TestSimulatorJwtDecoderConfiguration {
 
-    /**
-     * Creates a test JWT decoder for Simulator tests.
-     *
-     * @return the test JWT decoder
-     */
     @Bean
     @Primary
     JwtDecoder testSimulatorJwtDecoder() {
-        return token -> Jwt.withTokenValue(token)
+        return token -> switch (token) {
+            case "saga-rule-token" -> serviceJwt(
+                    token,
+                    "lending-saga-orchestrator",
+                    "simulator.rule.invoke"
+            );
+            case "saga-cic-token" -> serviceJwt(
+                    token,
+                    "lending-saga-orchestrator",
+                    "simulator.cic.invoke"
+            );
+            case "saga-wrong-scope-token" -> serviceJwt(
+                    token,
+                    "lending-saga-orchestrator",
+                    "simulator.aml.invoke"
+            );
+            case "bff-rule-token" -> serviceJwt(
+                    token,
+                    "lending-bff-gateway",
+                    "simulator.rule.invoke"
+            );
+            case "invalid-token" -> throw new JwtException("Invalid test token");
+            default -> serviceJwt(
+                    token,
+                    "lending-bff-gateway",
+                    "simulator.crm.read"
+            );
+        };
+    }
+
+    private static Jwt serviceJwt(String token, String clientId, String scope) {
+        return Jwt.withTokenValue(token)
                 .header("alg", "RS256")
                 .issuer("http://localhost/realms/digital-lending-mvp")
                 .audience(List.of("external-systems-simulator"))
-                .subject("test-service")
-                .claim("azp", "lending-bff-gateway")
-                .claim("scope", "simulator.crm.read")
+                .subject(clientId)
+                .claim("azp", clientId)
+                .claim("scope", scope)
                 .issuedAt(Instant.parse("2026-07-04T00:00:00Z"))
                 .expiresAt(Instant.parse("2026-07-04T01:00:00Z"))
                 .build();
     }
+
+
 }

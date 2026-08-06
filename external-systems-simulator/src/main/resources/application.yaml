@@ -25,3 +25,9 @@ management:
   endpoint:
     health:
       show-details: never
+
+digital-lending:
+  simulator:
+    underwriting:
+      grpc-port: ${SIMULATOR_GRPC_PORT:9092}
+      cic-timeout-delay: ${SIMULATOR_CIC_TIMEOUT_DELAY:3s}

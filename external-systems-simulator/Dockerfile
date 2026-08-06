@@ -32,6 +32,7 @@ COPY --from=build \
 
 USER 10001
 
-EXPOSE 8080
+# REST and Rule Engine gRPC ports. EXPOSE documents ports; it does not publish them.
+EXPOSE 8080 9092
 
 ENTRYPOINT ["java", "-jar", "/application/application.jar"]

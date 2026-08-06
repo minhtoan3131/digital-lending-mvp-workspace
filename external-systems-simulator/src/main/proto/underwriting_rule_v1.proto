@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package digital.lending.simulator.rule.v1;
+
+option java_multiple_files = true;
+option java_package = "com.digitalbank.lending.simulator.rule.v1";
+option java_outer_classname = "UnderwritingRuleContract";
+
+// Evaluates the final decision only after AML, CIC, and eKYC succeeded.
+service DecisionRuleService {
+  rpc Evaluate(EvaluateDecisionRequest) returns (EvaluateDecisionResponse);
+}
+
+// Represents an integer VND amount. Decimal money is outside this MVP.
+message Money {
+  int64 amount = 1;
+  string currency = 2;
+}
+
+message EvaluateDecisionRequest {
+  string evaluation_request_id = 1;
+  string application_reference = 2;
+  string product_code = 3;
+  Money requested_amount = 4;
+  int32 term_months = 5;
+  AmlOutcome aml_outcome = 6;
+  CreditOutcome credit_outcome = 7;
+  IdentityOutcome identity_outcome = 8;
+}
+
+enum AmlOutcome {
+  AML_OUTCOME_UNSPECIFIED = 0;
+  AML_OUTCOME_CLEAR = 1;
+}
+
+enum CreditOutcome {
+  CREDIT_OUTCOME_UNSPECIFIED = 0;
+  CREDIT_OUTCOME_ACCEPTABLE = 1;
+}
+
+enum IdentityOutcome {
+  IDENTITY_OUTCOME_UNSPECIFIED = 0;
+  IDENTITY_OUTCOME_VERIFIED = 1;
+}
+
+message EvaluateDecisionResponse {
+  string decision_reference = 1;
+  DecisionCode decision = 2;
+  Money approved_amount = 3;
+}
+
+enum DecisionCode {
+  DECISION_CODE_UNSPECIFIED = 0;
+  DECISION_CODE_APPROVE = 1;
+  DECISION_CODE_REJECT = 2;
+  DECISION_CODE_MANUAL_REVIEW = 3;
+}
+

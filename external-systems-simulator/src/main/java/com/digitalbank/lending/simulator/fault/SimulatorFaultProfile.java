@@ -12,6 +12,8 @@ public enum SimulatorFaultProfile {
 
     NONE("No simulator fault profile is active."),
     AML_HARD_HIT("AML screening returns a deterministic hard hit."),
+    CIC_TIMEOUT("CIC holds the request until the client deadline expires."),
+    RULE_REJECT("Rule Engine returns a deterministic reject decision."),
     CRM_UNAVAILABLE("CRM is unavailable."),
     CORE_BALANCE_UNAVAILABLE("Core balance is unavailable."),
     DMS_UNAVAILABLE("DMS is unavailable."),
