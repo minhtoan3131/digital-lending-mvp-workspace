@@ -84,4 +84,40 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
         assertThat(migrationCount).isEqualTo(1);
     }
 
+
+    /**
+     * Checks that Flyway creates the durable underwriting intent table.
+     */
+    @Test
+    void flywayMigration_ShouldCreateUnderwritingExecution_WhenApplicationStarts() {
+        Integer tableCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name = 'underwriting_execution'
+                """,
+                Integer.class);
+
+        assertThat(tableCount).isEqualTo(1);
+    }
+
+    /**
+     * Checks that Flyway records the append-only W3 migration.
+     */
+    @Test
+    void flywayMigration_ShouldRecordUnderwritingMigration_WhenItSucceeds() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE script = 'V3__create_underwriting_execution.sql'
+                  AND success = true
+                """,
+                Integer.class);
+
+        assertThat(migrationCount).isEqualTo(1);
+    }
+
+
 }

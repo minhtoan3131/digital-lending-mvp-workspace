@@ -1,10 +1,11 @@
 package com.digitalbank.lending.saga.platform.persistence.loanapplication;
 
 import com.digitalbank.lending.saga.foundation.id.IdGenerator;
-import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
-import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
+import com.digitalbank.lending.saga.loanapplication.api.*;
+
 import java.util.Optional;
 import java.util.UUID;
+
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,5 +51,33 @@ class JpaLoanApplicationStore implements LoanApplicationStore {
     public long count() {
         return repository.count();
     }
+
+
+    @Override
+    @Transactional
+    public LoanApplicationData applyUnderwritingDecision(
+            ApplyUnderwritingDecisionCommand command) {
+        // Step 1: Execute guarded update query in PostgreSQL
+        int updated = repository.applyUnderwritingDecision(
+                command.loanApplicationId(),
+                command.expectedVersion(),
+                LoanApplicationStatus.PENDING_EVALUATION,
+                command.applicationStatus(),
+                command.approvedAmount(),
+                command.decidedAt());
+
+        // Step 2: If 0 rows were updated, optimistic locking or status guard failed
+        if (updated != 1) {
+            throw new StaleLoanApplicationDecisionException();
+        }
+
+        // Step 3: Reload and return the newly updated domain data
+        return repository.findById(command.loanApplicationId())
+                .map(LoanApplicationEntity::toData)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Updated loan application was not found"));
+    }
+
+
 }
 

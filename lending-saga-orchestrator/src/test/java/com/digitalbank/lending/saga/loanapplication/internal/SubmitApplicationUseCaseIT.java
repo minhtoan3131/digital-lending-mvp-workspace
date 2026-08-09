@@ -21,6 +21,11 @@ import com.digitalbank.lending.saga.loanapplication.api.SubmitApplicationUseCase
 import com.digitalbank.lending.saga.loanapplication.api.SubmitDocumentCommand;
 import java.util.List;
 import java.util.UUID;
+
+import com.digitalbank.lending.saga.underwriting.application.port.out.UnderwritingExecutionStore;
+import com.digitalbank.lending.saga.underwriting.domain.UnderwritingExecution;
+import com.digitalbank.lending.saga.underwriting.domain.UnderwritingExecutionStatus;
+import com.digitalbank.lending.saga.underwriting.domain.UnderwritingStep;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -46,6 +51,10 @@ class SubmitApplicationUseCaseIT extends AbstractSagaSpringBootIT {
 
     @Autowired
     private IdempotencyRecordStore idempotencyRecordStore;
+
+    @Autowired
+    private UnderwritingExecutionStore underwritingExecutionStore;
+
 
     @Test
     void submit_ShouldCommitApplicationDocumentsAndSnapshot_WhenRequestIsNew() {
@@ -75,6 +84,15 @@ class SubmitApplicationUseCaseIT extends AbstractSagaSpringBootIT {
                 Integer.class
         );
         assertThat(documentCount).isEqualTo(1);
+
+
+        UnderwritingExecution execution = underwritingExecutionStore
+                .findByLoanApplicationId(result.acceptance().loanApplicationId())
+                .orElseThrow();
+        assertThat(execution.executionStatus())
+                .isEqualTo(UnderwritingExecutionStatus.READY);
+        assertThat(execution.currentStep()).isEqualTo(UnderwritingStep.AML);
+
     }
 
     @Test
@@ -88,6 +106,9 @@ class SubmitApplicationUseCaseIT extends AbstractSagaSpringBootIT {
         assertThat(loanApplicationStore.count()).isEqualTo(1);
         assertThat(idempotencyRecordStore.count()).isEqualTo(1);
         assertThat(documentCount()).isEqualTo(1);
+
+        assertThat(underwritingExecutionStore.count()).isEqualTo(1);
+
     }
 
     @Test
@@ -126,6 +147,9 @@ class SubmitApplicationUseCaseIT extends AbstractSagaSpringBootIT {
         assertThat(loanApplicationStore.count()).isZero();
         assertThat(idempotencyRecordStore.count()).isEqualTo(1);
         assertThat(documentCount()).isZero();
+
+        assertThat(underwritingExecutionStore.count()).isZero();
+
     }
 
     private int documentCount() {

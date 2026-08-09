@@ -40,4 +40,15 @@ public interface LoanApplicationStore {
      * @return row count
      */
     long count();
+
+    /**
+     * Applies a terminal decision only to the expected PENDING_EVALUATION version.
+     *
+     * @param command the command containing decision details and version guard
+     * @return the updated loan application data
+     * @throws StaleLoanApplicationDecisionException if the optimistic version or state guard fails
+     */
+    LoanApplicationData applyUnderwritingDecision(ApplyUnderwritingDecisionCommand command);
+
+
 }

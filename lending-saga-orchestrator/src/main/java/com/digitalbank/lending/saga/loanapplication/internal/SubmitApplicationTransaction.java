@@ -13,18 +13,21 @@ import com.digitalbank.lending.saga.loanapplication.api.SubmitApplicationCommand
 import com.digitalbank.lending.saga.loanapplication.api.SubmitApplicationResult;
 import java.time.Clock;
 import java.time.Instant;
+
+import com.digitalbank.lending.saga.underwriting.application.port.out.UnderwritingExecutionStore;
+import com.digitalbank.lending.saga.underwriting.application.service.UnderwritingExecutionIntentFactory;
+import com.digitalbank.lending.saga.underwriting.domain.UnderwritingExecution;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Executes the atomic new-command path for submit application.
  *
- * <p>The PROCESSING record, loan application, document relations, resource
- * link, and stable snapshot are committed in one local PostgreSQL transaction.
- * Any runtime failure rolls back every write.</p>
+ * <p>The idempotency record, loan application, document references,
+ * underwriting intent, and stable snapshot commit in one PostgreSQL
+ * transaction. Any runtime failure rolls back every write.</p>
  *
- * <p>This component performs no external call. Keeping providers outside the
- * transaction prevents a database rollback from hiding an external effect.</p>
+ * <p>This component performs no provider network call.</p>
  */
 @Component
 class SubmitApplicationTransaction {
@@ -34,10 +37,14 @@ class SubmitApplicationTransaction {
     private final LoanApplicationFactory applicationFactory;
     private final SubmitApplicationSnapshotCodec snapshotCodec;
     private final Clock clock;
+    private final UnderwritingExecutionStore underwritingExecutionStore;
+    private final UnderwritingExecutionIntentFactory underwritingExecutionIntentFactory;
 
     SubmitApplicationTransaction(
             IdempotencyRecordStore idempotencyRecordStore,
             LoanApplicationStore loanApplicationStore,
+            UnderwritingExecutionStore underwritingExecutionStore,
+            UnderwritingExecutionIntentFactory underwritingExecutionIntentFactory,
             LoanApplicationFactory applicationFactory,
             SubmitApplicationSnapshotCodec snapshotCodec,
             Clock clock) {
@@ -46,6 +53,8 @@ class SubmitApplicationTransaction {
         this.applicationFactory = applicationFactory;
         this.snapshotCodec = snapshotCodec;
         this.clock = clock;
+        this.underwritingExecutionStore = underwritingExecutionStore;
+        this.underwritingExecutionIntentFactory = underwritingExecutionIntentFactory;
     }
 
     /**
@@ -75,6 +84,11 @@ class SubmitApplicationTransaction {
 
         LoanApplicationData application = applicationFactory.create(command, now);
         LoanApplicationData storedApplication = loanApplicationStore.insert(application);
+
+        UnderwritingExecution execution = underwritingExecutionIntentFactory.create(
+                storedApplication.loanApplicationId(),
+                now);
+        underwritingExecutionStore.insert(execution);
 
         SubmitApplicationAcceptance acceptance = new SubmitApplicationAcceptance(
                 storedApplication.loanApplicationId(),

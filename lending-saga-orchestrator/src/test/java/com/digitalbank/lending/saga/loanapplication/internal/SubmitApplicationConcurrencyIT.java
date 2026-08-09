@@ -31,6 +31,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+
+import com.digitalbank.lending.saga.underwriting.application.port.out.UnderwritingExecutionStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +66,10 @@ class SubmitApplicationConcurrencyIT extends AbstractSagaSpringBootIT {
     @Autowired
     private CoordinatedIdempotencyRecordStore idempotencyRecordStore;
 
+    @Autowired
+    private UnderwritingExecutionStore underwritingExecutionStore;
+
+
     /**
      * Verifies that identical concurrent commands create one resource and one
      * stable result. The losing insert is resolved as a replay, not a database
@@ -85,6 +91,9 @@ class SubmitApplicationConcurrencyIT extends AbstractSagaSpringBootIT {
         assertThat(loanApplicationStore.count()).isEqualTo(1);
         assertThat(idempotencyRecordStore.count()).isEqualTo(1);
         assertThat(documentCount()).isEqualTo(1);
+
+        assertThat(underwritingExecutionStore.count()).isEqualTo(1);
+
     }
 
     /**
@@ -131,6 +140,9 @@ class SubmitApplicationConcurrencyIT extends AbstractSagaSpringBootIT {
         assertThat(loanApplicationStore.count()).isEqualTo(1);
         assertThat(idempotencyRecordStore.count()).isEqualTo(1);
         assertThat(documentCount()).isEqualTo(1);
+
+        assertThat(underwritingExecutionStore.count()).isEqualTo(1);
+
     }
 
     private List<ConcurrentSubmitOutcome> submitConcurrently(
