@@ -232,4 +232,30 @@ class SagaArchitectureTest {
                     )
                     .allowEmptyShould(true);
 
+
+    @ArchTest
+    static final ArchRule underwriting_core_must_not_depend_on_provider_transports =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..underwriting.domain..",
+                            "..underwriting.application..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.springframework.web..",
+                            "io.grpc..",
+                            "com.google.protobuf..",
+                            "..underwriting.adapter.out.simulator.rule.v1..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule generated_rule_types_must_stay_in_simulator_adapter =
+            noClasses()
+                    .that().resideOutsideOfPackage(
+                            "..underwriting.adapter.out.simulator..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage(
+                            "..underwriting.adapter.out.simulator.rule.v1..")
+                    .allowEmptyShould(true);
+
+
 }

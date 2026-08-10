@@ -51,8 +51,28 @@ digital-lending:
 
     downstream:
       simulator-base-url: "http://127.0.0.1:8082"
+      simulator-grpc-host: "127.0.0.1"
+      simulator-grpc-port: 9092
+      simulator-grpc-plaintext: true
+
 
     idempotency:
       request-in-progress-retry-after-seconds: 2
+
+    service-token:
+      connect-timeout: 500ms
+      response-timeout: 2s
+      refresh-skew-seconds: 30
+      scopes:
+        aml: simulator.aml.invoke
+        cic: simulator.cic.invoke
+        ekyc: simulator.ekyc.invoke
+        rule: simulator.rule.invoke
+
+    underwriting-provider:
+      rest-connect-timeout: 500ms
+      rest-response-timeout: 2s
+      grpc-deadline: 2s
+
 
 

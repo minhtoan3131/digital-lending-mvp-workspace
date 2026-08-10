@@ -49,6 +49,14 @@ public record SagaRuntimeProperties(
         requireNonBlank(database.password(), "digital-lending.saga.database.password");
 
         requireNonBlank(downstream.simulatorBaseUrl(), "digital-lending.saga.downstream.simulator-base-url");
+        requireNonBlank(
+                downstream.simulatorGrpcHost(),
+                "digital-lending.saga.downstream.simulator-grpc-host");
+        if (downstream.simulatorGrpcPort() < 1 || downstream.simulatorGrpcPort() > 65_535) {
+            throw new IllegalStateException(
+                    "digital-lending.saga.downstream.simulator-grpc-port is invalid");
+        }
+
     }
 
     /**
@@ -86,8 +94,10 @@ public record SagaRuntimeProperties(
      * Holds downstream service settings.
      */
     public record Downstream(
-            String simulatorBaseUrl
-    ) {
+            String simulatorBaseUrl,
+            String simulatorGrpcHost,
+            int simulatorGrpcPort,
+            boolean simulatorGrpcPlaintext) {
     }
 
     private static void requireNonBlank(String value, String propertyName) {

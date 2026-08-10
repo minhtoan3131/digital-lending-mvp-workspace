@@ -61,8 +61,26 @@ digital-lending:
 
     downstream:
       simulator-base-url: ${SAGA_TO_SIMULATOR_BASE_URL:http://127.0.0.1:8082}
+      simulator-grpc-host: ${SAGA_TO_SIMULATOR_GRPC_HOST:127.0.0.1}
+      simulator-grpc-port: ${SAGA_TO_SIMULATOR_GRPC_PORT:9092}
+      simulator-grpc-plaintext: ${SAGA_TO_SIMULATOR_GRPC_PLAINTEXT:true}
 
     idempotency:
       # This is a caller retry hint, not an automatic server retry.
       request-in-progress-retry-after-seconds: ${SAGA_IDEMPOTENCY_RETRY_AFTER_SECONDS:2}
+
+    service-token:
+      connect-timeout: ${SAGA_TOKEN_CONNECT_TIMEOUT:500ms}
+      response-timeout: ${SAGA_TOKEN_RESPONSE_TIMEOUT:2s}
+      refresh-skew-seconds: ${SAGA_TOKEN_REFRESH_SKEW_SECONDS:30}
+      scopes:
+        aml: ${SAGA_AML_TOKEN_SCOPE:simulator.aml.invoke}
+        cic: ${SAGA_CIC_TOKEN_SCOPE:simulator.cic.invoke}
+        ekyc: ${SAGA_EKYC_TOKEN_SCOPE:simulator.ekyc.invoke}
+        rule: ${SAGA_RULE_TOKEN_SCOPE:simulator.rule.invoke}
+
+    underwriting-provider:
+      rest-connect-timeout: ${SAGA_UNDERWRITING_REST_CONNECT_TIMEOUT:500ms}
+      rest-response-timeout: ${SAGA_UNDERWRITING_REST_RESPONSE_TIMEOUT:2s}
+      grpc-deadline: ${SAGA_UNDERWRITING_GRPC_DEADLINE:2s}
 
