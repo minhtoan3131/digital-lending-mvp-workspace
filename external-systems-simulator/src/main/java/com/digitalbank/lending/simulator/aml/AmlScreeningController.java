@@ -1,6 +1,6 @@
 package com.digitalbank.lending.simulator.aml;
 
-import com.digitalbank.lending.simulator.foundation.UnderwritingProviderRequestValidator;
+import com.digitalbank.lending.simulator.underwriting.adapter.in.web.UnderwritingProviderRequestValidator;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

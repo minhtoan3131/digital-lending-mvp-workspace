@@ -1,4 +1,4 @@
-package com.digitalbank.lending.simulator.foundation;
+package com.digitalbank.lending.simulator.underwriting.adapter.in.web;
 
 /**
  * Safe error envelope shared by the underwriting REST provider endpoints.

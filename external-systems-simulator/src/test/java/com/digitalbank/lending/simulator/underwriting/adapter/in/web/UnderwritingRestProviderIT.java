@@ -1,4 +1,4 @@
-package com.digitalbank.lending.simulator.foundation;
+package com.digitalbank.lending.simulator.underwriting.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;

@@ -77,7 +77,8 @@ class JpaUnderwritingExecutionStore implements UnderwritingExecutionStore {
      * updates the lease details in the domain model, and saves the updated entity.
      * If the attempt limit is exceeded, the claim returns empty and marks the record as OPERATIONAL_FAILED.</p>
      *
-     * @param request the claim request containing lease owner, duration, claim time, and max attempts
+     * @param request claim request specifying worker, timestamps, lease duration,
+     *               and maximum consecutive claims for the current step
      * @return an Optional containing the claimed execution, or empty if no eligible work is found
      */
     @Override

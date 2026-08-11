@@ -53,6 +53,7 @@ class UnderwritingExecutionTest {
         assertThat(checkpointed.leaseOwner()).isNull();
         assertThat(checkpointed.leaseUntil()).isNull();
         assertThat(checkpointed.lastOutcomeCategory()).isEqualTo("AML_CLEAR");
+        assertThat(checkpointed.attemptCount()).isZero();
     }
 
     @Test
@@ -134,6 +135,91 @@ class UnderwritingExecutionTest {
         assertThat(failed.lastErrorCode())
                 .isEqualTo("UNDERWRITING_ATTEMPT_LIMIT_EXCEEDED");
         assertThat(failed.leaseOwner()).isNull();
+    }
+
+    /**
+     * Verifies that the attempt counter resets upon each successful step checkpoint.
+     *
+     * <p>A multi-step underwriting pipeline (AML, CIC, eKYC, RULE) must track claims
+     * per step rather than globally across the entire execution lifecycle.
+     * Successful checkpoints reset the consecutive attempt counter to zero, ensuring
+     * that entering a fourth step with maxAttempts=3 does not trigger a false
+     * OPERATIONAL_FAILED attempt limit rejection.</p>
+     */
+    @Test
+    void claim_ShouldStartAtOneForEachNewStep_WhenPreviousStepsCheckpoint() {
+        UnderwritingExecution aml = initial().claim(
+                "worker-a", NOW, Duration.ofSeconds(15), 3);
+        UnderwritingExecution cicReady = aml.checkpoint(
+                aml.version(),
+                UnderwritingStep.AML,
+                "worker-a",
+                "AML_CLEAR",
+                NOW.plusSeconds(1));
+
+        UnderwritingExecution cic = cicReady.claim(
+                "worker-a", NOW.plusSeconds(2), Duration.ofSeconds(15), 3);
+        UnderwritingExecution ekycReady = cic.checkpoint(
+                cic.version(),
+                UnderwritingStep.CIC,
+                "worker-a",
+                "CIC_ACCEPTABLE",
+                NOW.plusSeconds(3));
+
+        UnderwritingExecution ekyc = ekycReady.claim(
+                "worker-a", NOW.plusSeconds(4), Duration.ofSeconds(15), 3);
+        UnderwritingExecution ruleReady = ekyc.checkpoint(
+                ekyc.version(),
+                UnderwritingStep.EKYC,
+                "worker-a",
+                "EKYC_VERIFIED",
+                NOW.plusSeconds(5));
+
+        UnderwritingExecution rule = ruleReady.claim(
+                "worker-a", NOW.plusSeconds(6), Duration.ofSeconds(15), 3);
+
+        assertThat(rule.executionStatus()).isEqualTo(UnderwritingExecutionStatus.PROCESSING);
+        assertThat(rule.currentStep()).isEqualTo(UnderwritingStep.RULE);
+        assertThat(rule.attemptCount()).isEqualTo(1);
+    }
+
+    /**
+     * Verifies that worker ownership ends at the exact lease expiration boundary.
+     *
+     * <p>A lease is considered inactive when the transition time matches the lease
+     * expiration time (transitionAt == leaseUntil). The domain guard must reject the
+     * checkpoint attempt to uphold time-boundary exclusivity.</p>
+     */
+    @Test
+    void checkpoint_ShouldRejectClaim_WhenLeaseExpiresAtTransitionTime() {
+        UnderwritingExecution claimed = initial().claim(
+                "worker-a", NOW, Duration.ofSeconds(15), 3);
+
+        assertThatThrownBy(() -> claimed.checkpoint(
+                claimed.version(),
+                UnderwritingStep.AML,
+                "worker-a",
+                "AML_CLEAR",
+                NOW.plusSeconds(15)))
+                .isInstanceOf(StaleUnderwritingExecutionException.class);
+    }
+
+    /**
+     * Verifies that an old worker cannot commit results after its lease has expired,
+     * even when no other worker has reclaimed the execution yet.
+     */
+    @Test
+    void checkpoint_ShouldRejectClaim_WhenLeaseExpiredWithoutReclaim() {
+        UnderwritingExecution claimed = initial().claim(
+                "worker-a", NOW, Duration.ofSeconds(15), 3);
+
+        assertThatThrownBy(() -> claimed.checkpoint(
+                claimed.version(),
+                UnderwritingStep.AML,
+                "worker-a",
+                "AML_CLEAR",
+                NOW.plusSeconds(16)))
+                .isInstanceOf(StaleUnderwritingExecutionException.class);
     }
 
     private static UnderwritingExecution initial() {

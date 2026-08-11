@@ -28,6 +28,7 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 
 /**
  * Verifies durable intent, database claim, reclaim, and stale-worker guards.
@@ -129,6 +130,7 @@ class UnderwritingExecutionPersistenceIT extends AbstractSagaSpringBootIT {
         assertThat(checkpointed.currentStep()).isEqualTo(UnderwritingStep.CIC);
         assertThat(checkpointed.version()).isEqualTo(claimed.version() + 1);
         assertThat(checkpointed.leaseOwner()).isNull();
+        assertThat(checkpointed.attemptCount()).isZero();
     }
 
     @Test
@@ -209,6 +211,76 @@ class UnderwritingExecutionPersistenceIT extends AbstractSagaSpringBootIT {
     }
 
 
+    @Test
+    void database_ShouldRejectNegativeVersion() {
+        UUID executionId = createExecutionId();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE underwriting_execution SET version = -1 WHERE id = ?",
+                executionId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void database_ShouldRejectUpdateTimeBeforeCreateTime() {
+        UUID executionId = createExecutionId();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                UPDATE underwriting_execution
+                SET updated_at = created_at - INTERVAL '1 second'
+                WHERE id = ?
+                """,
+                executionId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void database_ShouldRejectCompletedExecutionWithoutOutcome() {
+        UUID executionId = createExecutionId();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                UPDATE underwriting_execution
+                SET execution_status = 'COMPLETED',
+                    current_step = 'COMPLETED',
+                    last_outcome_category = NULL
+                WHERE id = ?
+                """,
+                executionId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void database_ShouldRejectErrorCodeOutsideOperationalFailure() {
+        UUID executionId = createExecutionId();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                UPDATE underwriting_execution
+                SET last_error_code = 'UNEXPECTED_ERROR'
+                WHERE id = ?
+                """,
+                executionId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void database_ShouldRejectUnsafeOutcomeCategory() {
+        UUID executionId = createExecutionId();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                UPDATE underwriting_execution
+                SET last_outcome_category = 'raw provider detail'
+                WHERE id = ?
+                """,
+                executionId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+
+
 
     private static UnderwritingClaimRequest claim(String owner, Instant claimedAt) {
         return new UnderwritingClaimRequest(
@@ -248,5 +320,17 @@ class UnderwritingExecutionPersistenceIT extends AbstractSagaSpringBootIT {
                         "DMS-OBJ-7c090f3c3fea4b58",
                         LoanDocumentType.INCOME_PROOF)));
     }
+
+    /**
+     * Creates one valid execution and returns its ID for direct constraint tests.
+     */
+    private UUID createExecutionId() {
+        SubmitApplicationResult submitted = submitApplicationUseCase.submit(command());
+        return executionStore.findByLoanApplicationId(
+                        submitted.acceptance().loanApplicationId())
+                .orElseThrow()
+                .underwritingExecutionId();
+    }
+
 }
 

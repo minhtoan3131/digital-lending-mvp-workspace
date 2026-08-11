@@ -5,7 +5,7 @@ import java.util.UUID;
 /**
  * Holds identity and tracing data shared across provider checks (AML, CIC, eKYC, and Rule Engine).
  *
- * <p><b>Security Note:</b> This object does not contain the customer's JWT token because provider
+ * <p>This object does not contain the customer's JWT token because provider
  * checks run as a background process. Instead, it identifies the customer using the validated
  * CIF code ({@code customerReference}) linked to the loan application.</p>
  *

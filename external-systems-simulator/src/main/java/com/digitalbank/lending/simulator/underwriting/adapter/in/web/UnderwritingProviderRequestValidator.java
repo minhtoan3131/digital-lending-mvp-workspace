@@ -1,4 +1,4 @@
-package com.digitalbank.lending.simulator.foundation;
+package com.digitalbank.lending.simulator.underwriting.adapter.in.web;
 
 import java.util.UUID;
 import java.util.regex.Pattern;

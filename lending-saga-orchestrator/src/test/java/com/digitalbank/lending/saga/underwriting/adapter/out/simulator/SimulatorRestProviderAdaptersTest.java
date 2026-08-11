@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceToken;
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenProvider;
+import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenUnavailableException;
 import com.digitalbank.lending.saga.underwriting.application.port.out.*;
 import com.digitalbank.lending.saga.underwriting.domain.AmlAssessment;
 import com.digitalbank.lending.saga.underwriting.domain.CreditAssessment;
@@ -14,6 +15,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.digitalbank.lending.saga.underwriting.domain.IdentityAssessment;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -21,6 +24,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -187,35 +191,153 @@ class SimulatorRestProviderAdaptersTest {
         assertThat(result).isEqualTo(CreditAssessment.UNCERTAIN);
     }
 
+    /**
+     * Verifies that token acquisition failure halts processing before sending any HTTP request to the provider.
+     */
+    @Test
+    void screen_ShouldNotCallProvider_WhenServiceTokenIsUnavailable() {
+        ServiceTokenProvider unavailableTokenProvider = operation -> {
+            throw new ServiceTokenUnavailableException("Test token failure");
+        };
+        SimulatorRestWireClient client = wireClient(
+                Duration.ofSeconds(2),
+                unavailableTokenProvider);
 
+        assertThatThrownBy(() -> new SimulatorAmlScreeningAdapter(client).screen(context()))
+                .isInstanceOfSatisfying(
+                        UnderwritingProviderOperationalException.class,
+                        exception -> assertThat(exception.errorCode()).isEqualTo(
+                                UnderwritingProviderErrorCode.SERVICE_TOKEN_UNAVAILABLE));
+        assertThat(server.getRequestCount()).isZero();
+    }
+
+    /**
+     * Verifies that HTTP 400 Bad Request responses are classified as operational failures
+     * rather than provider uncertainties, without exposing raw provider details.
+     */
+    @Test
+    void load_ShouldThrowOperationalFailure_WhenProviderRejectsRequest() {
+        server.enqueue(new MockResponse().setResponseCode(400).setBody("raw-provider-detail"));
+
+        assertThatThrownBy(() -> new SimulatorCreditAssessmentAdapter(wireClient).load(context()))
+                .isInstanceOfSatisfying(
+                        UnderwritingProviderOperationalException.class,
+                        exception -> assertThat(exception.errorCode()).isEqualTo(
+                                UnderwritingProviderErrorCode.PROVIDER_REQUEST_REJECTED))
+                .hasMessageNotContaining("raw-provider-detail");
+    }
+
+
+    /**
+     * Verifies that responses containing mismatched credit report references map to canonical uncertainty.
+     */
+    @Test
+    void load_ShouldMapUncertain_WhenResponseReferenceDoesNotMatchRequest() {
+        server.enqueue(json("""
+                {
+                  "creditReportId":"CIC-UW-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-CIC",
+                  "reportStatus":"AVAILABLE",
+                  "creditAssessment":"ELIGIBLE"
+                }
+                """));
+
+        CreditAssessment result = new SimulatorCreditAssessmentAdapter(wireClient).load(context());
+
+        assertThat(result).isEqualTo(CreditAssessment.UNCERTAIN);
+    }
+
+
+    /**
+     * Verifies that unknown provider status values map to canonical uncertainty.
+     */
+    @Test
+    void verify_ShouldMapUncertain_WhenProviderReturnsUnknownStatus() {
+        server.enqueue(json("""
+                {
+                  "verificationCaseId":"EKYC-UW-8bc1ad37-a0b4-46b1-a719-3864d55f406a-EKYC",
+                  "verificationStatus":"UNKNOWN_PROVIDER_STATUS"
+                }
+                """));
+
+        IdentityAssessment result =
+                new SimulatorIdentityVerificationAdapter(wireClient).verify(context());
+
+        assertThat(result).isEqualTo(IdentityAssessment.UNCERTAIN);
+    }
+
+
+    /**
+     * Verifies that responses containing unknown JSON fields map to canonical uncertainty under strict contract rules.
+     */
+    @Test
+    void load_ShouldMapUncertain_WhenResponseContainsUnknownField() {
+        server.enqueue(json("""
+                {
+                  "creditReportId":"CIC-UW-8bc1ad37-a0b4-46b1-a719-3864d55f406a-CIC",
+                  "reportStatus":"AVAILABLE",
+                  "creditAssessment":"ELIGIBLE",
+                  "unexpectedProviderField":"must-not-be-ignored"
+                }
+                """));
+
+        CreditAssessment result = new SimulatorCreditAssessmentAdapter(wireClient).load(context());
+
+        assertThat(result).isEqualTo(CreditAssessment.UNCERTAIN);
+    }
 
 
 
 
 
     /**
-     * Constructs a test-configured wire client pointing to the local {@link MockWebServer} instance.
+     * Constructs a test wire client with a default mock token provider.
      *
-     * @param readTimeout read timeout duration for HTTP requests
-     * @return configured wire client for adapter instantiation
+     * @param readTimeout HTTP read timeout duration for the client
+     * @return configured wire client instance
      */
     private SimulatorRestWireClient wireClient(Duration readTimeout) {
+        ServiceTokenProvider tokenProvider = operation -> new ServiceToken(
+                "service-token",
+                "Bearer",
+                Instant.parse("2026-08-07T01:00:00Z"));
+        return wireClient(readTimeout, tokenProvider);
+    }
+
+    /**
+     * Constructs a test wire client with a custom token provider and strict JSON deserialization settings.
+     *
+     * @param readTimeout HTTP read timeout duration for the client
+     * @param tokenProvider custom service token provider for testing failure scenarios
+     * @return configured wire client instance
+     */
+    private SimulatorRestWireClient wireClient(
+            Duration readTimeout,
+            ServiceTokenProvider tokenProvider) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(200))
                 .build();
         JdkClientHttpRequestFactory requestFactory =
                 new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(readTimeout);
+
+        MappingJackson2HttpMessageConverter jsonConverter =
+                new MappingJackson2HttpMessageConverter(JsonMapper.builder()
+                        .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                        .build());
+
         RestClient client = RestClient.builder()
                 .baseUrl(server.url("/").toString())
                 .requestFactory(requestFactory)
+                .messageConverters(converters -> {
+                    converters.removeIf(
+                            MappingJackson2HttpMessageConverter.class::isInstance);
+                    converters.add(jsonConverter);
+                })
                 .build();
-        ServiceTokenProvider tokenProvider = operation -> new ServiceToken(
-                "service-token",
-                "Bearer",
-                Instant.parse("2026-08-07T01:00:00Z"));
         return new SimulatorRestWireClient(client, tokenProvider);
     }
+
+
 
     /**
      * Creates a deterministic test context with fixed UUIDs and CIF reference.

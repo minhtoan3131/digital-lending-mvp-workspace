@@ -35,7 +35,8 @@ public interface UnderwritingExecutionStore {
      * <p>Locks at most one eligible execution record in a short transaction, assigns the lease owner,
      * updates the lease expiration time, and increments the attempt count.</p>
      *
-     * @param request the claim request containing lease owner, duration, claim time, and max attempts
+     * @param request request claim request specifying worker, timestamps, lease duration,
+     *                and maximum consecutive claims for the current step
      * @return an Optional containing the claimed execution, or empty if no eligible work is available
      */
     Optional<UnderwritingExecution> claimNext(UnderwritingClaimRequest request);

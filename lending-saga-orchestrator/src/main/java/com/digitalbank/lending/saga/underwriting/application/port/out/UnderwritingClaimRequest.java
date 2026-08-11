@@ -12,7 +12,7 @@ import java.time.Instant;
  * @param leaseOwner    the ID or name of the worker claiming the task (cannot be blank)
  * @param claimedAt     the time when the claim is made (cannot be null)
  * @param leaseDuration how long the worker can lock the task (must be positive)
- * @param maxAttempts   the maximum number of allowed attempts to process the task (must be positive)
+ * @param maxAttempts   maxAttempts maximum consecutive claims for the current step
  */
 public record UnderwritingClaimRequest(
         String leaseOwner,

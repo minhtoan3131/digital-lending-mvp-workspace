@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.digitalbank.lending.saga.platform.runtime.SagaRuntimeProperties;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
+
+import java.time.*;
+import java.util.Objects;
+
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -90,18 +90,138 @@ class KeycloakClientCredentialsTokenProviderTest {
     }
 
     /**
-     * Instantiates the token provider with a fixed clock and mock properties.
+     * Verifies least privilege principle: each operation obtains and caches a token
+     * for its own exact scope.
+     *
+     * @throws Exception if request recording or parsing fails
+     */
+    @Test
+    void getToken_ShouldUseIndependentCacheAndScope_ForEachOperation() throws Exception {
+        server.enqueue(json("""
+                {"access_token":"aml-token","token_type":"Bearer","expires_in":300}
+                """));
+        server.enqueue(json("""
+                {"access_token":"cic-token","token_type":"Bearer","expires_in":300}
+                """));
+        server.enqueue(json("""
+                {"access_token":"ekyc-token","token_type":"Bearer","expires_in":300}
+                """));
+        server.enqueue(json("""
+                {"access_token":"rule-token","token_type":"Bearer","expires_in":300}
+                """));
+        KeycloakClientCredentialsTokenProvider provider = provider();
+
+        ServiceToken aml = provider.getToken(ServiceTokenOperation.AML);
+        ServiceToken cic = provider.getToken(ServiceTokenOperation.CIC);
+        ServiceToken ekyc = provider.getToken(ServiceTokenOperation.EKYC);
+        ServiceToken rule = provider.getToken(ServiceTokenOperation.RULE);
+
+        assertThat(aml.accessToken()).isEqualTo("aml-token");
+        assertThat(cic.accessToken()).isEqualTo("cic-token");
+        assertThat(ekyc.accessToken()).isEqualTo("ekyc-token");
+        assertThat(rule.accessToken()).isEqualTo("rule-token");
+        assertThat(server.takeRequest().getBody().readUtf8())
+                .contains("scope=simulator.aml.invoke");
+        assertThat(server.takeRequest().getBody().readUtf8())
+                .contains("scope=simulator.cic.invoke");
+        assertThat(server.takeRequest().getBody().readUtf8())
+                .contains("scope=simulator.ekyc.invoke");
+        assertThat(server.takeRequest().getBody().readUtf8())
+                .contains("scope=simulator.rule.invoke");
+
+        assertThat(provider.getToken(ServiceTokenOperation.AML)).isSameAs(aml);
+        assertThat(provider.getToken(ServiceTokenOperation.CIC)).isSameAs(cic);
+        assertThat(server.getRequestCount()).isEqualTo(4);
+    }
+
+
+    /**
+     * Verifies that a token is refreshed before it enters the unsafe expiry
+     * window configured by refreshSkewSeconds.
+     */
+    @Test
+    void getToken_ShouldRefresh_WhenCachedTokenEntersRefreshSkew() {
+        server.enqueue(json("""
+                {"access_token":"first-token","token_type":"Bearer","expires_in":60}
+                """));
+        server.enqueue(json("""
+                {"access_token":"second-token","token_type":"Bearer","expires_in":300}
+                """));
+        MutableClock clock = new MutableClock(
+                Instant.parse("2026-08-07T00:00:00Z"),
+                ZoneOffset.UTC);
+        KeycloakClientCredentialsTokenProvider provider = provider(clock);
+
+        ServiceToken first = provider.getToken(ServiceTokenOperation.CIC);
+        clock.advance(Duration.ofSeconds(31));
+        ServiceToken second = provider.getToken(ServiceTokenOperation.CIC);
+
+        assertThat(first.accessToken()).isEqualTo("first-token");
+        assertThat(second.accessToken()).isEqualTo("second-token");
+        assertThat(server.getRequestCount()).isEqualTo(2);
+    }
+
+    /**
+     * Verifies that the provider fails safely when the returned token type is not Bearer.
+     */
+    @Test
+    void getToken_ShouldFailSafely_WhenTokenTypeIsNotBearer() {
+        server.enqueue(json("""
+                {"access_token":"raw-secret","token_type":"Basic","expires_in":300}
+                """));
+
+        assertThatThrownBy(() -> provider().getToken(ServiceTokenOperation.AML))
+                .isInstanceOf(ServiceTokenUnavailableException.class)
+                .hasMessage("Identity provider returned an invalid service token")
+                .hasMessageNotContaining("raw-secret");
+    }
+
+    /**
+     * Verifies that the provider fails safely when the returned token lifetime
+     * does not exceed the configured refresh skew duration.
+     */
+    @Test
+    void getToken_ShouldFailSafely_WhenTokenLifetimeDoesNotExceedSkew() {
+        server.enqueue(json("""
+                {"access_token":"raw-secret","token_type":"Bearer","expires_in":30}
+                """));
+
+        assertThatThrownBy(() -> provider().getToken(ServiceTokenOperation.AML))
+                .isInstanceOf(ServiceTokenUnavailableException.class)
+                .hasMessage("Identity provider returned an unusable service token")
+                .hasMessageNotContaining("raw-secret");
+    }
+
+
+
+    /**
+     * Constructs a default token provider instance using a fixed UTC clock.
      *
      * @return configured token provider instance
      */
     private KeycloakClientCredentialsTokenProvider provider() {
+        return provider(Clock.fixed(
+                Instant.parse("2026-08-07T00:00:00Z"),
+                ZoneOffset.UTC));
+    }
+
+    /**
+     * Constructs a token provider instance using a specified clock for time manipulation.
+     *
+     * @param clock system or mutable clock instance
+     * @return configured token provider instance
+     */
+    private KeycloakClientCredentialsTokenProvider provider(Clock clock) {
         RestClient client = RestClient.builder().build();
         return new KeycloakClientCredentialsTokenProvider(
                 client,
                 runtimeProperties(),
                 tokenProperties(),
-                Clock.fixed(Instant.parse("2026-08-07T00:00:00Z"), ZoneOffset.UTC));
+                clock);
     }
+
+
+
 
     /**
      * Builds mock runtime properties pointing to the MockWebServer token URL.
@@ -156,5 +276,46 @@ class KeycloakClientCredentialsTokenProviderTest {
                 .addHeader("Content-Type", "application/json")
                 .setBody(body);
     }
+
+    /**
+     * Test clock implementation that allows advancing the current instant
+     * deterministically without relying on Thread.sleep.
+     */
+    private static final class MutableClock extends Clock {
+
+        private Instant current;
+        private final ZoneId zone;
+
+        private MutableClock(Instant current, ZoneId zone) {
+            this.current = Objects.requireNonNull(current);
+            this.zone = Objects.requireNonNull(zone);
+        }
+
+        /**
+         * Advances the clock's current instant by the specified duration.
+         *
+         * @param duration time duration to advance
+         */
+        void advance(Duration duration) {
+            current = current.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return zone;
+        }
+
+        @Override
+        public Clock withZone(ZoneId newZone) {
+            return new MutableClock(current, newZone);
+        }
+
+        @Override
+        public Instant instant() {
+            return current;
+        }
+    }
+
+
 }
 

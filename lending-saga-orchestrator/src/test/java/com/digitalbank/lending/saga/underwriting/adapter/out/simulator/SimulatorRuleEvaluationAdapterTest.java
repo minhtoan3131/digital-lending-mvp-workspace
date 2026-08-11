@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceToken;
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenProvider;
+import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenUnavailableException;
 import com.digitalbank.lending.saga.underwriting.adapter.out.simulator.rule.v1.*;
 import com.digitalbank.lending.saga.underwriting.application.port.out.*;
 import com.digitalbank.lending.saga.underwriting.domain.AmlAssessment;
 import com.digitalbank.lending.saga.underwriting.domain.CreditAssessment;
 import com.digitalbank.lending.saga.underwriting.domain.IdentityAssessment;
 import com.digitalbank.lending.saga.underwriting.domain.UnderwritingDecision;
+import com.google.protobuf.UnknownFieldSet;
 import io.grpc.ManagedChannel;
 import io.grpc.Metadata;
 import io.grpc.Server;
@@ -24,6 +26,7 @@ import io.grpc.stub.StreamObserver;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
@@ -211,6 +214,155 @@ class SimulatorRuleEvaluationAdapterTest {
     }
 
     /**
+     * Verifies that responses containing a mismatched decision reference map to manual review.
+     *
+     * @throws Exception if in-process server setup fails
+     */
+    @Test
+    void evaluate_ShouldUseManualReview_WhenDecisionReferenceDoesNotMatch() throws Exception {
+        start(request -> EvaluateDecisionResponse.newBuilder()
+                .setDecisionReference("RULE-another-operation")
+                .setDecision(DecisionCode.DECISION_CODE_APPROVE)
+                .setApprovedAmount(request.getRequestedAmount())
+                .build());
+
+        assertThat(adapter(Duration.ofSeconds(2)).evaluate(facts()))
+                .isEqualTo(UnderwritingDecision.manualReview());
+    }
+
+
+    /**
+     * Verifies that an approval response missing the approved amount maps to manual review.
+     *
+     * @throws Exception if in-process server setup fails
+     */
+    @Test
+    void evaluate_ShouldUseManualReview_WhenApprovalAmountIsMissing() throws Exception {
+        start(request -> EvaluateDecisionResponse.newBuilder()
+                .setDecisionReference("RULE-" + request.getEvaluationRequestId())
+                .setDecision(DecisionCode.DECISION_CODE_APPROVE)
+                .build());
+
+        assertThat(adapter(Duration.ofSeconds(2)).evaluate(facts()))
+                .isEqualTo(UnderwritingDecision.manualReview());
+    }
+
+    /**
+     * Verifies that an approval response with a non-VND currency maps to manual review.
+     *
+     * @throws Exception if in-process server setup fails
+     */
+    @Test
+    void evaluate_ShouldUseManualReview_WhenApprovalCurrencyIsInvalid() throws Exception {
+        start(request -> EvaluateDecisionResponse.newBuilder()
+                .setDecisionReference("RULE-" + request.getEvaluationRequestId())
+                .setDecision(DecisionCode.DECISION_CODE_APPROVE)
+                .setApprovedAmount(request.getRequestedAmount().toBuilder()
+                        .setCurrency("USD")
+                        .build())
+                .build());
+
+        assertThat(adapter(Duration.ofSeconds(2)).evaluate(facts()))
+                .isEqualTo(UnderwritingDecision.manualReview());
+    }
+
+    /**
+     * Verifies that unrecognized decision enum values map to manual review.
+     *
+     * @throws Exception if in-process server setup fails
+     */
+    @Test
+    void evaluate_ShouldUseManualReview_WhenDecisionCodeIsUnknown() throws Exception {
+        start(request -> EvaluateDecisionResponse.newBuilder()
+                .setDecisionReference("RULE-" + request.getEvaluationRequestId())
+                .setDecisionValue(99)
+                .build());
+
+        assertThat(adapter(Duration.ofSeconds(2)).evaluate(facts()))
+                .isEqualTo(UnderwritingDecision.manualReview());
+    }
+
+    /**
+     * Verifies that responses containing unknown Protobuf fields map to manual review under strict contract rules.
+     *
+     * @throws Exception if in-process server setup fails
+     */
+    @Test
+    void evaluate_ShouldUseManualReview_WhenResponseContainsUnknownField() throws Exception {
+        UnknownFieldSet unknownFields = UnknownFieldSet.newBuilder()
+                .addField(99, UnknownFieldSet.Field.newBuilder()
+                        .addVarint(1)
+                        .build())
+                .build();
+        start(request -> EvaluateDecisionResponse.newBuilder()
+                .setDecisionReference("RULE-" + request.getEvaluationRequestId())
+                .setDecision(DecisionCode.DECISION_CODE_REJECT)
+                .setUnknownFields(unknownFields)
+                .build());
+
+        assertThat(adapter(Duration.ofSeconds(2)).evaluate(facts()))
+                .isEqualTo(UnderwritingDecision.manualReview());
+    }
+
+
+    /**
+     * Verifies that token acquisition failure halts execution before issuing any gRPC RPC call to the server.
+     *
+     * @throws Exception if in-process server setup fails
+     */
+    @Test
+    void evaluate_ShouldNotCallRuleService_WhenServiceTokenIsUnavailable() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        start(request -> {
+            calls.incrementAndGet();
+            return EvaluateDecisionResponse.getDefaultInstance();
+        });
+        ServiceTokenProvider unavailableTokenProvider = operation -> {
+            throw new ServiceTokenUnavailableException("Test token failure");
+        };
+
+        assertThatThrownBy(() -> adapter(
+                Duration.ofSeconds(2),
+                unavailableTokenProvider).evaluate(facts()))
+                .isInstanceOfSatisfying(
+                        UnderwritingProviderOperationalException.class,
+                        exception -> assertThat(exception.errorCode()).isEqualTo(
+                                UnderwritingProviderErrorCode.SERVICE_TOKEN_UNAVAILABLE));
+        assertThat(calls).hasValue(0);
+    }
+
+    /**
+     * Verifies that transient downstream availability failures (Status.UNAVAILABLE)
+     * are mapped by Soft ACL to canonical manual review decisions.
+     *
+     * @throws Exception if in-process server setup fails
+     */
+    @Test
+    void evaluate_ShouldUseManualReview_WhenRuleServiceIsUnavailable() throws Exception {
+        startError(Status.UNAVAILABLE);
+
+        assertThat(adapter(Duration.ofSeconds(2)).evaluate(facts()))
+                .isEqualTo(UnderwritingDecision.manualReview());
+    }
+
+    /**
+     * Verifies that request contract violations (Status.INVALID_ARGUMENT)
+     * are classified as operational failures rather than business uncertainty.
+     *
+     * @throws Exception if in-process server setup fails
+     */
+    @Test
+    void evaluate_ShouldThrowOperationalFailure_WhenRuleRejectsRequest() throws Exception {
+        startError(Status.INVALID_ARGUMENT);
+
+        assertThatThrownBy(() -> adapter(Duration.ofSeconds(2)).evaluate(facts()))
+                .isInstanceOfSatisfying(
+                        UnderwritingProviderOperationalException.class,
+                        exception -> assertThat(exception.errorCode()).isEqualTo(
+                                UnderwritingProviderErrorCode.PROVIDER_REQUEST_REJECTED));
+    }
+
+    /**
      * Helper method to start an in-process gRPC server with a responder lambda.
      *
      * @param responder function mapping an incoming request to a gRPC response
@@ -235,16 +387,29 @@ class SimulatorRuleEvaluationAdapterTest {
     }
 
     /**
-     * Instantiates the rule evaluation adapter configured with the in-process channel and specified deadline.
+     * Constructs a rule evaluation adapter with a default valid service token provider.
      *
      * @param deadline gRPC call deadline duration
-     * @return configured SimulatorRuleEvaluationAdapter instance
+     * @return configured adapter instance
      */
     private SimulatorRuleEvaluationAdapter adapter(Duration deadline) {
         ServiceTokenProvider tokenProvider = operation -> new ServiceToken(
                 "service-token",
                 "Bearer",
                 Instant.parse("2026-08-07T01:00:00Z"));
+        return adapter(deadline, tokenProvider);
+    }
+
+    /**
+     * Constructs a rule evaluation adapter with a custom service token provider.
+     *
+     * @param deadline gRPC call deadline duration
+     * @param tokenProvider custom token provider for testing token acquisition failures
+     * @return configured adapter instance
+     */
+    private SimulatorRuleEvaluationAdapter adapter(
+            Duration deadline,
+            ServiceTokenProvider tokenProvider) {
         return new SimulatorRuleEvaluationAdapter(
                 channel,
                 tokenProvider,
@@ -253,6 +418,8 @@ class SimulatorRuleEvaluationAdapterTest {
                         Duration.ofSeconds(2),
                         deadline));
     }
+
+
 
     /**
      * Creates a deterministic test facts instance for underwriting decision evaluation.
@@ -275,5 +442,30 @@ class SimulatorRuleEvaluationAdapterTest {
                 CreditAssessment.ACCEPTABLE,
                 IdentityAssessment.VERIFIED);
     }
+
+    /**
+     * Starts an in-process gRPC server that always responds with the specified Status error.
+     *
+     * @param status gRPC status error to return
+     * @throws Exception if in-process server startup fails
+     */
+    private void startError(Status status) throws Exception {
+        String name = InProcessServerBuilder.generateName();
+        server = InProcessServerBuilder.forName(name)
+                .directExecutor()
+                .addService(new DecisionRuleServiceGrpc.DecisionRuleServiceImplBase() {
+                    @Override
+                    public void evaluate(
+                            EvaluateDecisionRequest request,
+                            StreamObserver<EvaluateDecisionResponse> observer) {
+                        observer.onError(status.asRuntimeException());
+                    }
+                })
+                .build()
+                .start();
+        channel = InProcessChannelBuilder.forName(name).directExecutor().build();
+    }
+
+
 }
 

@@ -1,6 +1,6 @@
 package com.digitalbank.lending.simulator.aml;
 
-import com.digitalbank.lending.simulator.foundation.UnderwritingProviderRequestValidator;
+import com.digitalbank.lending.simulator.underwriting.adapter.in.web.UnderwritingProviderRequestValidator;
 
 /**
  * Exact request contract accepted by the AML screening provider.

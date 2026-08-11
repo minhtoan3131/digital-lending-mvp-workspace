@@ -75,6 +75,7 @@ interface UnderwritingExecutionJpaRepository
                 execution.currentStep = :newStep,
                 execution.leaseOwner = NULL,
                 execution.leaseUntil = NULL,
+                execution.attemptCount = 0,
                 execution.lastOutcomeCategory = :outcomeCategory,
                 execution.lastErrorCode = NULL,
                 execution.updatedAt = :updatedAt,
@@ -83,6 +84,7 @@ interface UnderwritingExecutionJpaRepository
               AND execution.executionStatus = :processingStatus
               AND execution.currentStep = :expectedStep
               AND execution.leaseOwner = :leaseOwner
+              AND execution.leaseUntil > :updatedAt
               AND execution.version = :expectedVersion
             """)
     int checkpoint(
@@ -130,6 +132,7 @@ interface UnderwritingExecutionJpaRepository
               AND execution.executionStatus = :processingStatus
               AND execution.currentStep = :expectedStep
               AND execution.leaseOwner = :leaseOwner
+              AND execution.leaseUntil > :updatedAt
               AND execution.version = :expectedVersion
             """)
     int finish(

@@ -1,6 +1,6 @@
 package com.digitalbank.lending.simulator.ekyc;
 
-import com.digitalbank.lending.simulator.foundation.UnderwritingProviderRequestValidator;
+import com.digitalbank.lending.simulator.underwriting.adapter.in.web.UnderwritingProviderRequestValidator;
 
 /**
  * Exact request contract accepted by the eKYC verification provider.

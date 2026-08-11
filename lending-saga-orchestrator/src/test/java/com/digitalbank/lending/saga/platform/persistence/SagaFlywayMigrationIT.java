@@ -119,5 +119,23 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
         assertThat(migrationCount).isEqualTo(1);
     }
 
+    /**
+     * Verifies that Flyway applies the underwriting invariant hardening.
+     */
+    @Test
+    void flywayMigration_ShouldRecordUnderwritingHardening_WhenItSucceeds() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE script = 'V4__harden_underwriting_execution_invariants.sql'
+                  AND success = true
+                """,
+                Integer.class);
+
+        assertThat(migrationCount).isEqualTo(1);
+    }
+
+
 
 }

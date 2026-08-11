@@ -29,7 +29,8 @@ import java.util.UUID;
  * @param correlationId           ID used to trace the execution flow.
  * @param leaseOwner              Worker that owns the lease, if any.
  * @param leaseUntil              Time when the lease expires, if any.
- * @param attemptCount            Number of times the execution has been claimed/reclaimed.
+ * @param attemptCount            number of consecutive claims for the current step;
+ *                                reset after a successful checkpoint
  * @param lastOutcomeCategory     Last outcome category.
  * @param lastErrorCode           Last technical error code.
  * @param version                 Version used for optimistic locking.
@@ -95,9 +96,9 @@ public record UnderwritingExecution(
      * The process starts in READY status at the first step (AML) with 0 attempts.
      *
      * @param underwritingExecutionId Unique ID for this execution record.
-     * @param loanApplicationId Unique ID of the associated loan application.
-     * @param correlationId Traceability ID for tracking requests across services.
-     * @param now Current timestamp when this record is created.
+     * @param loanApplicationId       Unique ID of the associated loan application.
+     * @param correlationId           Traceability ID for tracking requests across services.
+     * @param now                     Current timestamp when this record is created.
      * @return A new UnderwritingExecution in READY status.
      */
     public static UnderwritingExecution initial(
@@ -127,9 +128,9 @@ public record UnderwritingExecution(
      * If attemptCount reaches maxAttempts, it returns an operational failure.
      *
      * @param newLeaseOwner Name or ID of the worker claiming the job.
-     * @param claimedAt Timestamp when the worker claims the job.
+     * @param claimedAt     Timestamp when the worker claims the job.
      * @param leaseDuration How long the worker holds the job lock.
-     * @param maxAttempts Maximum allowed processing attempts.
+     * @param maxAttempts maximum consecutive claims allowed for the current step
      * @return Updated execution in PROCESSING or OPERATIONAL_FAILED status.
      */
     public UnderwritingExecution claim(
@@ -174,11 +175,11 @@ public record UnderwritingExecution(
      * Saves progress after successfully completing a step and moves to the next step.
      * Resets status back to READY and releases the worker lease.
      *
-     * @param expectedVersion Expected record version for optimistic locking.
-     * @param expectedStep Step expected to be completed.
+     * @param expectedVersion    Expected record version for optimistic locking.
+     * @param expectedStep       Step expected to be completed.
      * @param expectedLeaseOwner Worker ID that should currently hold the lease.
-     * @param outcomeCategory Outcome category for the completed step.
-     * @param checkpointedAt Timestamp of the checkpoint.
+     * @param outcomeCategory    Outcome category for the completed step.
+     * @param checkpointedAt     Timestamp of the checkpoint.
      * @return Updated execution in READY status for the next step.
      */
     public UnderwritingExecution checkpoint(
@@ -187,8 +188,12 @@ public record UnderwritingExecution(
             String expectedLeaseOwner,
             String outcomeCategory,
             Instant checkpointedAt) {
-        requireOwnedClaim(expectedVersion, expectedStep, expectedLeaseOwner);
         requireCurrentTime(checkpointedAt);
+        requireOwnedClaim(
+                expectedVersion,
+                expectedStep,
+                expectedLeaseOwner,
+                checkpointedAt);
 
         UnderwritingStep nextStep = switch (currentStep) {
             case AML -> UnderwritingStep.CIC;
@@ -203,7 +208,7 @@ public record UnderwritingExecution(
                 nextStep,
                 null,
                 null,
-                attemptCount,
+                0,
                 requireSafeCategory(outcomeCategory),
                 null,
                 checkpointedAt);
@@ -213,11 +218,11 @@ public record UnderwritingExecution(
      * Marks the whole underwriting process as fully COMPLETED after finishing all steps.
      * Releases the worker lease.
      *
-     * @param expectedVersion Expected record version for optimistic locking.
-     * @param expectedStep Step expected to be completed.
+     * @param expectedVersion    Expected record version for optimistic locking.
+     * @param expectedStep       Step expected to be completed.
      * @param expectedLeaseOwner Worker ID that should currently hold the lease.
-     * @param outcomeCategory Final outcome category of the process.
-     * @param completedAt Timestamp when the process completed.
+     * @param outcomeCategory    Final outcome category of the process.
+     * @param completedAt        Timestamp when the process completed.
      * @return Updated execution in COMPLETED status.
      */
     public UnderwritingExecution complete(
@@ -226,8 +231,13 @@ public record UnderwritingExecution(
             String expectedLeaseOwner,
             String outcomeCategory,
             Instant completedAt) {
-        requireOwnedClaim(expectedVersion, expectedStep, expectedLeaseOwner);
         requireCurrentTime(completedAt);
+        requireOwnedClaim(
+                expectedVersion,
+                expectedStep,
+                expectedLeaseOwner,
+                completedAt);
+
 
         return copy(
                 UnderwritingExecutionStatus.COMPLETED,
@@ -244,12 +254,12 @@ public record UnderwritingExecution(
      * Marks the execution as OPERATIONAL_FAILED when a system or technical error occurs.
      * Stops further processing and releases the worker lease.
      *
-     * @param expectedVersion Expected record version for optimistic locking.
-     * @param expectedStep Step where the error occurred.
+     * @param expectedVersion    Expected record version for optimistic locking.
+     * @param expectedStep       Step where the error occurred.
      * @param expectedLeaseOwner Worker ID that should currently hold the lease.
-     * @param outcomeCategory Error outcome category.
-     * @param errorCode Safe error code describing the failure.
-     * @param failedAt Timestamp when the failure occurred.
+     * @param outcomeCategory    Error outcome category.
+     * @param errorCode          Safe error code describing the failure.
+     * @param failedAt           Timestamp when the failure occurred.
      * @return Updated execution in OPERATIONAL_FAILED status.
      */
     public UnderwritingExecution failOperationally(
@@ -259,8 +269,12 @@ public record UnderwritingExecution(
             String outcomeCategory,
             String errorCode,
             Instant failedAt) {
-        requireOwnedClaim(expectedVersion, expectedStep, expectedLeaseOwner);
         requireCurrentTime(failedAt);
+        requireOwnedClaim(
+                expectedVersion,
+                expectedStep,
+                expectedLeaseOwner,
+                failedAt);
 
         return copy(
                 UnderwritingExecutionStatus.OPERATIONAL_FAILED,
@@ -293,17 +307,28 @@ public record UnderwritingExecution(
     }
 
     /**
-     * Validates that the caller holds an active lease for the expected step and version.
-     * Throws StaleUnderwritingExecutionException if the lease or version is invalid.
+     * Verifies that the expected worker still owns an active claim.
+     *
+     * <p>A lease is no longer active at its exact expiration time. The
+     * worker must not commit a provider result after losing ownership.</p>
+     *
+     * @param expectedVersion version read when the work was claimed
+     * @param expectedStep step processed by the worker
+     * @param expectedLeaseOwner worker that claimed the execution
+     * @param transitionAt time when the state transition is committed
+     * @throws StaleUnderwritingExecutionException when any guard no longer matches
      */
     private void requireOwnedClaim(
             long expectedVersion,
             UnderwritingStep expectedStep,
-            String expectedLeaseOwner) {
+            String expectedLeaseOwner,
+            Instant transitionAt) {
+        boolean activeLease = leaseUntil != null && leaseUntil.isAfter(transitionAt);
         if (executionStatus != UnderwritingExecutionStatus.PROCESSING
                 || version != expectedVersion
                 || currentStep != expectedStep
-                || !leaseOwner.equals(expectedLeaseOwner)) {
+                || !leaseOwner.equals(expectedLeaseOwner)
+                || !activeLease) {
             throw new StaleUnderwritingExecutionException();
         }
     }

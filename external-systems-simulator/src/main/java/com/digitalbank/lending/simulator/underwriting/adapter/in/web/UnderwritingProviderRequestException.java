@@ -1,4 +1,4 @@
-package com.digitalbank.lending.simulator.foundation;
+package com.digitalbank.lending.simulator.underwriting.adapter.in.web;
 
 /**
  * Indicates that an underwriting provider request violates its wire contract.
