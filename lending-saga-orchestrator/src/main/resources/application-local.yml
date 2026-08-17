@@ -84,3 +84,12 @@ digital-lending:
       rest-response-timeout: ${SAGA_UNDERWRITING_REST_RESPONSE_TIMEOUT:2s}
       grpc-deadline: ${SAGA_UNDERWRITING_GRPC_DEADLINE:2s}
 
+    underwriting-worker:
+      enabled: ${SAGA_UNDERWRITING_WORKER_ENABLED:true}
+      worker-id: ${SAGA_UNDERWRITING_WORKER_ID:saga-local-1}
+      polling-interval: ${SAGA_UNDERWRITING_POLLING_INTERVAL:500ms}
+      batch-size: ${SAGA_UNDERWRITING_BATCH_SIZE:10}
+      lease-duration: ${SAGA_UNDERWRITING_LEASE_DURATION:15s}
+      max-attempts: ${SAGA_UNDERWRITING_MAX_ATTEMPTS:3}
+
+

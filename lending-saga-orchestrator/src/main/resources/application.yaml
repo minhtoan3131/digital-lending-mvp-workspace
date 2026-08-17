@@ -6,6 +6,12 @@ spring:
     virtual:
       enabled: true
 
+  task:
+      scheduling:
+        shutdown:
+          await-termination: true
+          await-termination-period: 20s
+
   ## Internal command DTOs use a strict JSON contract. Unknown fields and
   ## scalar coercion are rejected before the application use case is called.
   Jackson:

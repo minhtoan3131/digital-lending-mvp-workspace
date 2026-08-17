@@ -257,5 +257,28 @@ class SagaArchitectureTest {
                             "..underwriting.adapter.out.simulator.rule.v1..")
                     .allowEmptyShould(true);
 
+    @ArchTest
+    static final ArchRule underwriting_worker_must_use_inbound_ports =
+            noClasses()
+                    .that()
+                    .resideInAPackage("..underwriting.adapter.in.worker..")
+                    .should()
+                    .dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..underwriting.application.port.out..",
+                            "..platform.persistence..",
+                            "..underwriting.adapter.out..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule underwriting_orchestration_must_not_be_transactional =
+            noClasses()
+                    .that()
+                    .haveSimpleName("UnderwritingOrchestrationService")
+                    .should()
+                    .beAnnotatedWith(
+                            org.springframework.transaction.annotation.Transactional.class)
+                    .allowEmptyShould(true);
+
 
 }

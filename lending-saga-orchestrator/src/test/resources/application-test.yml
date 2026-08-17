@@ -74,5 +74,13 @@ digital-lending:
       rest-response-timeout: 2s
       grpc-deadline: 2s
 
+    underwriting-worker:
+      enabled: false
+      worker-id: saga-test-1
+      polling-interval: 500ms
+      batch-size: 10
+      lease-duration: 15s
+      max-attempts: 3
+
 
 
