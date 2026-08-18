@@ -4,6 +4,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import org.springframework.web.bind.annotation.RestController;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -278,6 +279,60 @@ class SagaArchitectureTest {
                     .should()
                     .beAnnotatedWith(
                             org.springframework.transaction.annotation.Transactional.class)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule underwriting_core_must_not_depend_on_outer_technology =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..underwriting.domain..",
+                            "..underwriting.application..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.springframework.web..",
+                            "org.springframework.data..",
+                            "jakarta.persistence..",
+                            "org.hibernate..",
+                            "io.grpc..",
+                            "com.google.protobuf..",
+                            "..underwriting.adapter..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule underwriting_provider_adapters_must_not_depend_on_loan_state =
+            noClasses()
+                    .that().resideInAPackage("..underwriting.adapter.out.simulator..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..loanapplication..",
+                            "..platform.persistence..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule underwriting_provider_adapters_must_not_own_execution_transition =
+            noClasses()
+                    .that().resideInAPackage("..underwriting.adapter.out.simulator..")
+                    .should().dependOnClassesThat()
+                    .haveSimpleName("UnderwritingExecution")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule underwriting_must_not_expose_rest_api =
+            noClasses()
+                    .that().resideInAPackage("..underwriting..")
+                    .should().beAnnotatedWith(RestController.class)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule underwriting_must_not_depend_on_future_capabilities =
+            noClasses()
+                    .that().resideInAPackage("..underwriting..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..disbursement..",
+                            "..outbox..",
+                            "..dlq..",
+                            "..fee..")
                     .allowEmptyShould(true);
 
 

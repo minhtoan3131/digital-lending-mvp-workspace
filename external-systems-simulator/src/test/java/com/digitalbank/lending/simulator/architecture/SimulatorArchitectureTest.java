@@ -4,6 +4,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import org.springframework.web.bind.annotation.RestController;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -242,4 +243,26 @@ class SimulatorArchitectureTest {
                             "jakarta.persistence..",
                             "org.hibernate..")
                     .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule rule_provider_must_not_expose_rest_controller =
+            noClasses()
+                    .that().resideInAPackage("..rule..")
+                    .should().beAnnotatedWith(RestController.class)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule rest_underwriting_providers_must_not_use_grpc_types =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..aml..",
+                            "..cic..",
+                            "..ekyc..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "io.grpc..",
+                            "com.google.protobuf..",
+                            "..rule.v1..")
+                    .allowEmptyShould(true);
+
 }

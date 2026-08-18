@@ -44,5 +44,34 @@ class UnderwritingCanonicalModelTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("approvedAmount is only allowed for approval");
     }
+
+    /**
+     * Verifies that UnderwritingExecutionStatus contains strictly the official canonical states
+     * defined for the VS-05 underwriting lifecycle, preventing unplanned technical state creep.
+     */
+    @Test
+    void executionStatus_ShouldContainOnlyOfficialValues() {
+        assertThat(UnderwritingExecutionStatus.values()).containsExactly(
+                UnderwritingExecutionStatus.READY,
+                UnderwritingExecutionStatus.PROCESSING,
+                UnderwritingExecutionStatus.COMPLETED,
+                UnderwritingExecutionStatus.OPERATIONAL_FAILED);
+    }
+
+    /**
+     * Verifies that UnderwritingStep contains strictly the official sequential steps in the exact
+     * pipeline order (AML -> CIC -> EKYC -> RULE -> COMPLETED), preventing order alteration or unplanned steps.
+     */
+    @Test
+    void underwritingStep_ShouldContainOnlyOfficialOrderedValues() {
+        assertThat(UnderwritingStep.values()).containsExactly(
+                UnderwritingStep.AML,
+                UnderwritingStep.CIC,
+                UnderwritingStep.EKYC,
+                UnderwritingStep.RULE,
+                UnderwritingStep.COMPLETED);
+    }
+
+
 }
 
