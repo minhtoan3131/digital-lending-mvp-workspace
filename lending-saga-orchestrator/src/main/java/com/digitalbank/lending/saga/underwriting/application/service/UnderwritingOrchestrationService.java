@@ -6,6 +6,8 @@ import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
 import com.digitalbank.lending.saga.underwriting.application.port.in.ExecuteUnderwritingUseCase;
 import com.digitalbank.lending.saga.underwriting.application.port.out.*;
 import com.digitalbank.lending.saga.underwriting.domain.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -26,6 +28,10 @@ public final class UnderwritingOrchestrationService
     private static final String APPLICATION_NOT_FOUND = "LOAN_APPLICATION_NOT_FOUND";
 
     private static final String APPLICATION_NOT_PENDING = "LOAN_APPLICATION_NOT_PENDING";
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(UnderwritingOrchestrationService.class);
+
+
 
 
     public UnderwritingOrchestrationService(
@@ -57,12 +63,12 @@ public final class UnderwritingOrchestrationService
                                                                 .orElse(null);
 
         if (application == null) {
-            transaction.failOperationally(execution, APPLICATION_NOT_FOUND, Instant.now(clock));
+            failOperationally(execution, APPLICATION_NOT_FOUND);
             return;
         }
 
         if (application.applicationStatus() != LoanApplicationStatus.PENDING_EVALUATION) {
-            transaction.failOperationally(execution, APPLICATION_NOT_PENDING, Instant.now(clock));
+            failOperationally(execution, APPLICATION_NOT_PENDING);
             return;
         }
 
@@ -83,13 +89,41 @@ public final class UnderwritingOrchestrationService
                 case COMPLETED -> throw new StaleUnderwritingExecutionException();
             }
         } catch (UnderwritingProviderOperationalException exception) {
-            transaction.failOperationally(
-                    execution,
-                    exception.errorCode().name(),
-                    Instant.now(clock));
+            failOperationally(execution, exception.errorCode().name());
         }
 
     }
+
+    private void failOperationally(UnderwritingExecution execution, String errorCode) {
+        transaction.failOperationally(execution, errorCode, Instant.now(clock));
+
+        LOGGER.error(
+                "Underwriting execution failed operationally. "
+                        + "applicationId={}, executionId={}, step={}, outcome={}, "
+                        + "correlationId={}, errorCode={}",
+                execution.loanApplicationId(),
+                execution.underwritingExecutionId(),
+                execution.currentStep(),
+                "OPERATIONAL_FAILURE",
+                execution.correlationId(),
+                errorCode);
+    }
+
+
+    private void checkpoint(UnderwritingExecution execution, String outcomeCategory) {
+        transaction.checkpoint(execution, outcomeCategory, Instant.now(clock));
+
+        LOGGER.info(
+                "Underwriting step checkpointed. "
+                        + "applicationId={}, executionId={}, step={}, outcome={}, correlationId={}",
+                execution.loanApplicationId(),
+                execution.underwritingExecutionId(),
+                execution.currentStep(),
+                outcomeCategory,
+                execution.correlationId());
+    }
+
+
 
     private void executeAml(
             LoanApplicationData application,
@@ -99,7 +133,7 @@ public final class UnderwritingOrchestrationService
 
         switch (result) {
             case CLEAR ->
-                    transaction.checkpoint(execution, "AML_CLEAR", Instant.now(clock));
+                    checkpoint(execution, "AML_CLEAR");
 
             case REJECT ->
                     complete(application, execution, LoanApplicationStatus.REJECTED, null, "AML_REJECT");
@@ -122,7 +156,7 @@ public final class UnderwritingOrchestrationService
 
         switch (result) {
             case ACCEPTABLE ->
-                    transaction.checkpoint(execution, "CIC_ACCEPTABLE", Instant.now(clock));
+                    checkpoint(execution, "CIC_ACCEPTABLE");
 
             case UNCERTAIN ->
                     complete(
@@ -142,7 +176,7 @@ public final class UnderwritingOrchestrationService
 
         switch (result) {
             case VERIFIED ->
-                    transaction.checkpoint(execution, "EKYC_VERIFIED", Instant.now(clock));
+                    checkpoint(execution, "EKYC_VERIFIED");
 
             case UNCERTAIN ->
                     complete(
@@ -193,8 +227,19 @@ public final class UnderwritingOrchestrationService
     }
 
 
-
-
+    /**
+     * Atomically persists the terminal underwriting state and emits a structured completion trace log.
+     *
+     * <p>Enforces the persistence-first invariant: trace logging occurs strictly after the guarded database
+     * transaction commits. Differentiates operational attention requirements by emitting WARN for MANUAL_REVIEW
+     * and INFO for definitive business outcomes (APPROVED or REJECTED).</p>
+     *
+     * @param application the target loan application data record
+     * @param execution the current underwriting execution tracking entity
+     * @param status the final canonical status to assign to the loan application
+     * @param approvedAmount the canonical approved credit amount, or null for non-approved states
+     * @param outcomeCategory the canonical assessment outcome category of the terminal step
+     */
     private void complete(
             LoanApplicationData application,
             UnderwritingExecution execution,
@@ -208,7 +253,34 @@ public final class UnderwritingOrchestrationService
                 approvedAmount,
                 outcomeCategory,
                 Instant.now(clock));
+
+        if (status == LoanApplicationStatus.MANUAL_REVIEW) {
+            LOGGER.warn(
+                    "Underwriting execution completed for manual review. "
+                            + "applicationId={}, executionId={}, step={}, outcome={}, "
+                            + "correlationId={}, finalStatus={}",
+                    execution.loanApplicationId(),
+                    execution.underwritingExecutionId(),
+                    execution.currentStep(),
+                    outcomeCategory,
+                    execution.correlationId(),
+                    status);
+            return;
+        }
+
+        LOGGER.info(
+                "Underwriting execution completed. "
+                        + "applicationId={}, executionId={}, step={}, outcome={}, "
+                        + "correlationId={}, finalStatus={}",
+                execution.loanApplicationId(),
+                execution.underwritingExecutionId(),
+                execution.currentStep(),
+                outcomeCategory,
+                execution.correlationId(),
+                status);
     }
+
+
 
 
 

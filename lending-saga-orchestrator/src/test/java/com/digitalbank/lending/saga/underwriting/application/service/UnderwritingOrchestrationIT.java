@@ -9,8 +9,11 @@ import com.digitalbank.lending.saga.underwriting.application.port.out.*;
 import com.digitalbank.lending.saga.underwriting.domain.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -24,6 +27,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ExtendWith(OutputCaptureExtension.class)
 @Import(UnderwritingOrchestrationIT.ProviderTestConfiguration.class)
 public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
 
@@ -56,7 +60,7 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
     }
 
     @Test
-    void execute_ShouldApprove_WhenAllChecksPass() {
+    void execute_ShouldApprove_WhenAllChecksPass(CapturedOutput output) {
         UUID applicationId = submitAndProcess();
 
         assertFinalState(
@@ -70,6 +74,20 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
                 UnderwritingStep.CIC,
                 UnderwritingStep.EKYC,
                 UnderwritingStep.RULE);
+
+        UnderwritingExecution execution = executionStore.findByLoanApplicationId(applicationId).orElseThrow();
+
+        assertThat(output)
+                .contains("Underwriting execution completed.")
+                .contains("applicationId=" + applicationId)
+                .contains("executionId=" + execution.underwritingExecutionId())
+                .contains("step=RULE")
+                .contains("outcome=RULE_APPROVE")
+                .contains("correlationId=" + execution.correlationId())
+                .contains("finalStatus=APPROVED")
+                .doesNotContain("CIF000001", "customer-user-001", "Bearer ", "client_secret");
+
+
     }
 
     @Test
@@ -88,7 +106,7 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
     }
 
     @Test
-    void execute_ShouldUseManualReviewAndStop_WhenAmlIsUncertain() {
+    void execute_ShouldUseManualReviewAndStop_WhenAmlIsUncertain(CapturedOutput output) {
         providers.aml = AmlAssessment.UNCERTAIN;
 
         UUID applicationId = submitAndProcess();
@@ -100,6 +118,19 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
                 "AML_UNCERTAIN");
 
         assertThat(providers.calls).containsExactly(UnderwritingStep.AML);
+        UnderwritingExecution execution = executionStore.findByLoanApplicationId(applicationId).orElseThrow();
+
+        assertThat(output)
+                .contains("WARN")
+                .contains("Underwriting execution completed for manual review.")
+                .contains("applicationId=" + applicationId)
+                .contains("executionId=" + execution.underwritingExecutionId())
+                .contains("step=AML")
+                .contains("outcome=AML_UNCERTAIN")
+                .contains("correlationId=" + execution.correlationId())
+                .contains("finalStatus=MANUAL_REVIEW");
+
+
     }
 
     @Test
@@ -176,7 +207,7 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
     }
 
     @Test
-    void execute_ShouldKeepApplicationPending_WhenProviderOperationFails() {
+    void execute_ShouldKeepApplicationPending_WhenProviderOperationFails(CapturedOutput output) {
         providers.failOperationally = true;
 
         UUID applicationId = submitAndProcess();
@@ -192,6 +223,16 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
                 .isEqualTo(UnderwritingExecutionStatus.OPERATIONAL_FAILED);
         assertThat(execution.lastErrorCode()).isEqualTo("SERVICE_TOKEN_UNAVAILABLE");
         assertThat(providers.calls).containsExactly(UnderwritingStep.AML);
+        assertThat(output)
+                .contains("ERROR")
+                .contains("Underwriting execution failed operationally.")
+                .contains("applicationId=" + applicationId)
+                .contains("executionId=" + execution.underwritingExecutionId())
+                .contains("step=AML")
+                .contains("outcome=OPERATIONAL_FAILURE")
+                .contains("correlationId=" + execution.correlationId())
+                .contains("errorCode=SERVICE_TOKEN_UNAVAILABLE")
+                .doesNotContain("Injected safe test failure");
     }
 
 

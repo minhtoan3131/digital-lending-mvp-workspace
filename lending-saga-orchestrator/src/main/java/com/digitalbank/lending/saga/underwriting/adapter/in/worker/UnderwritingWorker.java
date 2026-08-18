@@ -102,16 +102,21 @@ public final class UnderwritingWorker {
             executeUseCase.execute(execution);
         } catch (StaleUnderwritingExecutionException exception) {
             LOGGER.info(
-                    "Underwriting result was not committed because the claim "
-                            + "became stale. executionId={}, step={}",
+                    "Underwriting result was not committed because the claim became stale. "
+                            + "applicationId={}, executionId={}, step={}, correlationId={}",
+                    execution.loanApplicationId(),
                     execution.underwritingExecutionId(),
-                    execution.currentStep());
+                    execution.currentStep(),
+                    execution.correlationId());
         } catch (RuntimeException exception) {
             LOGGER.error(
                     "Underwriting execution failed and remains recoverable. "
-                            + "executionId={}, step={}, failureType={}",
+                            + "applicationId={}, executionId={}, step={}, correlationId={}, "
+                            + "failureType={}",
+                    execution.loanApplicationId(),
                     execution.underwritingExecutionId(),
                     execution.currentStep(),
+                    execution.correlationId(),
                     exception.getClass().getSimpleName());
         } finally {
             MDC.remove(CorrelationContext.MDC_KEY);
