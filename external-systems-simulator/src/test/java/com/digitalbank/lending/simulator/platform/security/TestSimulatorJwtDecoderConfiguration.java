@@ -1,13 +1,14 @@
 package com.digitalbank.lending.simulator.platform.security;
 
-import java.time.Instant;
-import java.util.List;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
+
+import java.time.Instant;
+import java.util.List;
 
 /**
  * Test JWT decoder configuration for Simulator security tests.
@@ -26,39 +27,6 @@ import org.springframework.security.oauth2.jwt.JwtException;
 @TestConfiguration
 public class TestSimulatorJwtDecoderConfiguration {
 
-    @Bean
-    @Primary
-    JwtDecoder testSimulatorJwtDecoder() {
-        return token -> switch (token) {
-            case "saga-rule-token" -> serviceJwt(
-                    token,
-                    "lending-saga-orchestrator",
-                    "simulator.rule.invoke"
-            );
-            case "saga-cic-token" -> serviceJwt(
-                    token,
-                    "lending-saga-orchestrator",
-                    "simulator.cic.invoke"
-            );
-            case "saga-wrong-scope-token" -> serviceJwt(
-                    token,
-                    "lending-saga-orchestrator",
-                    "simulator.aml.invoke"
-            );
-            case "bff-rule-token" -> serviceJwt(
-                    token,
-                    "lending-bff-gateway",
-                    "simulator.rule.invoke"
-            );
-            case "invalid-token" -> throw new JwtException("Invalid test token");
-            default -> serviceJwt(
-                    token,
-                    "lending-bff-gateway",
-                    "simulator.crm.read"
-            );
-        };
-    }
-
     private static Jwt serviceJwt(String token, String clientId, String scope) {
         return Jwt.withTokenValue(token)
                 .header("alg", "RS256")
@@ -71,6 +39,47 @@ public class TestSimulatorJwtDecoderConfiguration {
                 .expiresAt(Instant.parse("2026-07-04T01:00:00Z"))
                 .build();
     }
+
+    @Bean
+    @Primary
+    JwtDecoder testSimulatorJwtDecoder() {
+        return token -> switch (token) {
+
+            case "saga-aml-token" ->
+                    serviceJwt(token, "lending-saga-orchestrator", "simulator.aml.invoke");
+
+            case "saga-cic-token" ->
+                    serviceJwt(token, "lending-saga-orchestrator", "simulator.cic.invoke");
+
+            case "saga-ekyc-token" ->
+                    serviceJwt(token, "lending-saga-orchestrator", "simulator.ekyc.invoke");
+
+            case "saga-rule-token" ->
+                    serviceJwt(token, "lending-saga-orchestrator", "simulator.rule.invoke");
+
+            case "saga-wrong-scope-token" ->
+                    serviceJwt(token, "lending-saga-orchestrator", "simulator.crm.read");
+
+            case "bff-aml-token" ->
+                    serviceJwt(token, "lending-bff-gateway", "simulator.aml.invoke");
+
+            case "bff-cic-token" ->
+                    serviceJwt(token, "lending-bff-gateway", "simulator.cic.invoke");
+
+            case "bff-ekyc-token" ->
+                    serviceJwt(token, "lending-bff-gateway", "simulator.ekyc.invoke");
+
+            case "bff-rule-token" ->
+                    serviceJwt(token, "lending-bff-gateway", "simulator.rule.invoke");
+
+            case "invalid-token", "wrong-audience-token", "expired-token" ->
+                    throw new BadJwtException("Rejected test token");
+
+            default -> throw new BadJwtException("Unknown test token");
+
+        };
+    }
+
 
 
 }

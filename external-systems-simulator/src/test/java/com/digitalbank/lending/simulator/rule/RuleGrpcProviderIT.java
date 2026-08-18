@@ -29,6 +29,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.google.protobuf.Empty;
+import io.grpc.CallOptions;
+import io.grpc.MethodDescriptor;
+import io.grpc.protobuf.ProtoUtils;
+import io.grpc.stub.ClientCalls;
+
 /**
  * Verifies Rule Engine transport, security, fixture, and journal behavior.
  */
@@ -151,6 +157,77 @@ class RuleGrpcProviderIT extends AbstractSimulatorSpringBootIT {
         assertThat(journalService.listAll()).isEmpty();
     }
 
+    /**
+     * Verifies that a request carrying a token with an invalid audience is rejected
+     * with gRPC status UNAUTHENTICATED and does not record a call journal entry.
+     */
+    @Test
+    void evaluate_ShouldRejectWrongAudienceWithoutJournal() {
+        assertStatus(
+                () -> stub("wrong-audience-token", CORRELATION_ID).evaluate(validRequest()),
+                Status.Code.UNAUTHENTICATED);
+        assertThat(journalService.listAll()).isEmpty();
+    }
+
+    /**
+     * Verifies that a request carrying an expired token is rejected
+     * with gRPC status UNAUTHENTICATED and leaves the call journal empty.
+     */
+    @Test
+    void evaluate_ShouldRejectExpiredTokenWithoutJournal() {
+        assertStatus(
+                () -> stub("expired-token", CORRELATION_ID).evaluate(validRequest()),
+                Status.Code.UNAUTHENTICATED);
+        assertThat(journalService.listAll()).isEmpty();
+    }
+
+    /**
+     * Verifies that an authenticated request missing the mandatory correlation ID metadata
+     * is rejected with gRPC status INVALID_ARGUMENT and does not trigger provider execution.
+     */
+    @Test
+    void evaluate_ShouldRejectMissingCorrelationWithoutJournal() {
+        assertStatus(
+                () -> stub("saga-rule-token", null).evaluate(validRequest()),
+                Status.Code.INVALID_ARGUMENT);
+        assertThat(journalService.listAll()).isEmpty();
+    }
+
+
+    /**
+     * Verifies that requests targeting an unregistered or unknown gRPC service/method
+     * are rejected with gRPC status UNIMPLEMENTED and do not record any business journal entries.
+     */
+    @Test
+    void grpcServer_ShouldRejectUnmatchedServiceWithoutJournal() {
+        MethodDescriptor<Empty, Empty> unknownMethod =
+                MethodDescriptor.<Empty, Empty>newBuilder()
+                        .setType(MethodDescriptor.MethodType.UNARY)
+                        .setFullMethodName("unknown.v1.UnknownService/Call")
+                        .setRequestMarshaller(ProtoUtils.marshaller(Empty.getDefaultInstance()))
+                        .setResponseMarshaller(ProtoUtils.marshaller(Empty.getDefaultInstance()))
+                        .build();
+
+        assertStatus(
+                () -> ClientCalls.blockingUnaryCall(
+                        channel,
+                        unknownMethod,
+                        CallOptions.DEFAULT,
+                        Empty.getDefaultInstance()),
+                Status.Code.UNIMPLEMENTED);
+        assertThat(journalService.listAll()).isEmpty();
+    }
+
+
+
+    /**
+     * Builds a DecisionRuleService blocking stub configured with optional security
+     * and correlation metadata, and enforces a bounded deadline.
+     *
+     * @param token the raw Bearer token string, or null to omit the Authorization header
+     * @param correlationId the correlation identifier string, or null to omit the X-Correlation-ID header
+     * @return a configured {@link DecisionRuleServiceGrpc.DecisionRuleServiceBlockingStub} instance
+     */
     private DecisionRuleServiceGrpc.DecisionRuleServiceBlockingStub stub(
             String token,
             String correlationId) {
@@ -158,15 +235,18 @@ class RuleGrpcProviderIT extends AbstractSimulatorSpringBootIT {
         if (token != null) {
             metadata.put(SimulatorGrpcSecurityHeaders.AUTHORIZATION, "Bearer " + token);
         }
-        metadata.put(SimulatorGrpcSecurityHeaders.X_CORRELATION_ID, correlationId);
+        if (correlationId != null) {
+            metadata.put(SimulatorGrpcSecurityHeaders.X_CORRELATION_ID, correlationId);
+        }
 
         return DecisionRuleServiceGrpc.newBlockingStub(
-                ClientInterceptors.intercept(
-                        channel,
-                        MetadataUtils.newAttachHeadersInterceptor(metadata)
-                )
-        ).withDeadlineAfter(2, TimeUnit.SECONDS);
+                        ClientInterceptors.intercept(
+                                channel,
+                                MetadataUtils.newAttachHeadersInterceptor(metadata)))
+                .withDeadlineAfter(2, TimeUnit.SECONDS);
     }
+
+
 
     private static EvaluateDecisionRequest validRequest() {
         return EvaluateDecisionRequest.newBuilder()
