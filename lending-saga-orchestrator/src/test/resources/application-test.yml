@@ -80,6 +80,7 @@ digital-lending:
       polling-interval: 500ms
       batch-size: 10
       lease-duration: 15s
+      lease-safety-margin: 1s
       max-attempts: 3
 
 

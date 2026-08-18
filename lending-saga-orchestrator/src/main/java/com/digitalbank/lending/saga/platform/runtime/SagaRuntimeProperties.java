@@ -2,6 +2,8 @@ package com.digitalbank.lending.saga.platform.runtime;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.net.URI;
+
 /**
  * Holds runtime settings for the Saga app.
  *
@@ -22,42 +24,83 @@ public record SagaRuntimeProperties(
      * <p>This method is called when the app starts.
      */
     public void validate() {
-        if (keycloak == null) {
-            throw new IllegalStateException("digital-lending.saga.keycloak is required");
-        }
-        if (serviceClient == null) {
-            throw new IllegalStateException("digital-lending.saga.service-client is required");
-        }
-        if (database == null) {
-            throw new IllegalStateException("digital-lending.saga.database is required");
-        }
-        if (downstream == null) {
-            throw new IllegalStateException("digital-lending.saga.downstream is required");
-        }
+        requireHttpUrl(
+                keycloak.issuerUri(),
+                "digital-lending.saga.keycloak.issuer-uri");
+        requireHttpUrl(
+                keycloak.tokenEndpoint(),
+                "digital-lending.saga.keycloak.token-endpoint");
 
-        requireNonBlank(keycloak.issuerUri(), "digital-lending.saga.keycloak.issuer-uri");
-        requireNonBlank(keycloak.tokenEndpoint(), "digital-lending.saga.keycloak.token-endpoint");
-        requireNonBlank(keycloak.serviceAudience(), "digital-lending.saga.keycloak.service-audience");
-        requireNonBlank(keycloak.operatorAudience(), "digital-lending.saga.keycloak.operator-audience");
-        requireNonBlank(keycloak.trustedBffClientId(), "digital-lending.saga.keycloak.trusted-bff-client-id");
+        requireNonBlank(
+                keycloak.serviceAudience(),
+                "digital-lending.saga.keycloak.service-audience");
+        requireNonBlank(
+                keycloak.operatorAudience(),
+                "digital-lending.saga.keycloak.operator-audience");
+        requireNonBlank(
+                keycloak.trustedBffClientId(),
+                "digital-lending.saga.keycloak.trusted-bff-client-id");
 
-        requireNonBlank(serviceClient.clientId(), "digital-lending.saga.service-client.client-id");
-        requireNonBlank(serviceClient.clientSecret(), "digital-lending.saga.service-client.client-secret");
+        requireNonBlank(
+                serviceClient.clientId(),
+                "digital-lending.saga.service-client.client-id");
+        requireNonBlank(
+                serviceClient.clientSecret(),
+                "digital-lending.saga.service-client.client-secret");
 
         requireNonBlank(database.url(), "digital-lending.saga.database.url");
         requireNonBlank(database.username(), "digital-lending.saga.database.username");
         requireNonBlank(database.password(), "digital-lending.saga.database.password");
 
-        requireNonBlank(downstream.simulatorBaseUrl(), "digital-lending.saga.downstream.simulator-base-url");
-        requireNonBlank(
+        requireHttpUrl(
+                downstream.simulatorBaseUrl(),
+                "digital-lending.saga.downstream.simulator-base-url");
+        requireGrpcHost(
                 downstream.simulatorGrpcHost(),
                 "digital-lending.saga.downstream.simulator-grpc-host");
+
         if (downstream.simulatorGrpcPort() < 1 || downstream.simulatorGrpcPort() > 65_535) {
             throw new IllegalStateException(
                     "digital-lending.saga.downstream.simulator-grpc-port is invalid");
         }
 
     }
+
+    private static void requireHttpUrl(String value, String propertyName) {
+        requireNonBlank(value, propertyName);
+
+        try {
+            URI uri = URI.create(value);
+            boolean supportedScheme = "http".equalsIgnoreCase(uri.getScheme())
+                    || "https".equalsIgnoreCase(uri.getScheme());
+
+            if (!supportedScheme
+                    || uri.getHost() == null
+                    || uri.getUserInfo() != null
+                    || uri.getQuery() != null
+                    || uri.getFragment() != null) {
+                throw new IllegalStateException(
+                        "Invalid HTTP URL for runtime property: " + propertyName);
+            }
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException(
+                    "Invalid HTTP URL for runtime property: " + propertyName,
+                    exception);
+        }
+    }
+
+    private static void requireGrpcHost(String value, String propertyName) {
+        requireNonBlank(value, propertyName);
+
+        if (!value.equals(value.strip())
+                || value.contains("://")
+                || value.contains("/")
+                || value.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalStateException(
+                    "Invalid gRPC host for runtime property: " + propertyName);
+        }
+    }
+
 
     /**
      * Holds Keycloak settings for Saga.

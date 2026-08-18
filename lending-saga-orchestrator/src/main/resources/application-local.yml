@@ -90,6 +90,7 @@ digital-lending:
       polling-interval: ${SAGA_UNDERWRITING_POLLING_INTERVAL:500ms}
       batch-size: ${SAGA_UNDERWRITING_BATCH_SIZE:10}
       lease-duration: ${SAGA_UNDERWRITING_LEASE_DURATION:15s}
+      lease-safety-margin: ${SAGA_UNDERWRITING_LEASE_SAFETY_MARGIN:1s}
       max-attempts: ${SAGA_UNDERWRITING_MAX_ATTEMPTS:3}
 
 

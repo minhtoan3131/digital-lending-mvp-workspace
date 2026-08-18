@@ -29,6 +29,7 @@ class UnderwritingWorkerTest {
                 Duration.ofMillis(500),
                 10,
                 Duration.ofSeconds(15),
+                Duration.ofSeconds(1),
                 3);
     }
 
