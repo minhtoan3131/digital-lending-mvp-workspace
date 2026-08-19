@@ -20,6 +20,10 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Verifies that a terminal underwriting decision is atomic across the loan
+ * application and underwriting execution tables.
+ */
 class UnderwritingTerminalTransactionIT extends AbstractSagaSpringBootIT {
 
     @Autowired
@@ -49,6 +53,9 @@ class UnderwritingTerminalTransactionIT extends AbstractSagaSpringBootIT {
     }
 
 
+    /**
+     * Verifies that an execution completion failure rolls back the application decision.
+     */
     @Test
     void complete_ShouldRollbackApplication_WhenExecutionCompletionFails() {
         SubmitApplicationResult submitted = submitApplicationUseCase.submit(command());
@@ -147,4 +154,3 @@ class UnderwritingTerminalTransactionIT extends AbstractSagaSpringBootIT {
 
 
 }
-

@@ -20,6 +20,17 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/**
+ * Polls and executes durable underwriting work in bounded batches.
+ *
+ * <p>The worker claims one execution immediately before processing it. It
+ * does not claim a full batch in advance because queued executions could lose
+ * their leases before their provider calls start.</p>
+ *
+ * <p>Polling runs do not overlap in one application instance. A failed item
+ * does not stop later available items, while a claim failure stops only the
+ * current polling run.</p>
+ */
 @Component
 @ConditionalOnProperty(
         prefix = "digital-lending.saga.underwriting-worker",
@@ -51,6 +62,9 @@ public final class UnderwritingWorker {
     }
 
 
+    /**
+     * Claims and processes at most the configured batch size without overlap.
+     */
     @Scheduled(
             fixedDelayString = "${digital-lending.saga.underwriting-worker.polling-interval}")
     public void poll() {
@@ -92,6 +106,12 @@ public final class UnderwritingWorker {
         }
     }
 
+    /**
+     * Runs one claimed execution with its correlation context.
+     *
+     * <p>A stale result is safely ignored. Other failures remain recoverable
+     * after lease expiry, and neither failure prevents the next batch item.</p>
+     */
     private void executeOne(UnderwritingExecution execution) {
         String correlationId = execution.correlationId().toString();
 
@@ -136,4 +156,3 @@ public final class UnderwritingWorker {
     }
 
 }
-

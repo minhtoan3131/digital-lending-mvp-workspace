@@ -13,6 +13,16 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Instant;
 
+/**
+ * Executes one claimed underwriting step and applies the early-stop policy.
+ *
+ * <p>This service is intentionally not transactional. It calls an external
+ * provider after the claim transaction has committed, then uses a short
+ * transaction to checkpoint or finish the execution.</p>
+ *
+ * <p>Only safe provider outcomes and error codes are stored. Raw provider
+ * responses are not part of the underwriting execution state.</p>
+ */
 @Component
 public final class UnderwritingOrchestrationService
         implements ExecuteUnderwritingUseCase {
@@ -54,6 +64,17 @@ public final class UnderwritingOrchestrationService
 
 
 
+    /**
+     * Executes the current provider step for one active claim.
+     *
+     * <p>A business result may checkpoint the next step or complete the
+     * application. A provider operational failure is stored without changing
+     * the pending application.</p>
+     *
+     * @param execution processing execution owned by the current worker
+     * @throws StaleUnderwritingExecutionException when the claim is missing,
+     *         completed, or no longer active
+     */
     @Override
     public void execute(UnderwritingExecution execution) {
 
@@ -192,6 +213,8 @@ public final class UnderwritingOrchestrationService
             LoanApplicationData application,
             UnderwritingExecution execution,
             UnderwritingProviderContext context) {
+        // Reaching RULE proves that AML, CIC, and eKYC checkpoints completed.
+        // The rule input therefore uses their canonical successful outcomes.
         UnderwritingRuleFacts facts = new UnderwritingRuleFacts(
                 context,
                 application.productCode(),

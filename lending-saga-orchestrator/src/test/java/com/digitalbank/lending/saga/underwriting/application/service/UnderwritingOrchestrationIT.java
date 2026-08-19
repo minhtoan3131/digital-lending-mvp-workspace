@@ -27,6 +27,13 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Verifies provider order, early-stop decisions, terminal state, and safe logs
+ * through the real Saga persistence boundary.
+ *
+ * <p>The provider doubles also assert that external calls run outside a
+ * database transaction.</p>
+ */
 @ExtendWith(OutputCaptureExtension.class)
 @Import(UnderwritingOrchestrationIT.ProviderTestConfiguration.class)
 public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
@@ -59,6 +66,9 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
         providers.failOperationally = false;
     }
 
+    /**
+     * Verifies the complete four-step approval path and its sanitized completion log.
+     */
     @Test
     void execute_ShouldApprove_WhenAllChecksPass(CapturedOutput output) {
         UUID applicationId = submitAndProcess();
@@ -90,6 +100,9 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
 
     }
 
+    /**
+     * Verifies that an AML rejection completes the application without later provider calls.
+     */
     @Test
     void execute_ShouldRejectAndStop_WhenAmlRejects() {
         providers.aml = AmlAssessment.REJECT;
@@ -105,6 +118,10 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
         assertThat(providers.calls).containsExactly(UnderwritingStep.AML);
     }
 
+    /**
+     * Verifies that uncertain AML data stops processing at manual review and
+     * produces a safe warning.
+     */
     @Test
     void execute_ShouldUseManualReviewAndStop_WhenAmlIsUncertain(CapturedOutput output) {
         providers.aml = AmlAssessment.UNCERTAIN;
@@ -133,6 +150,9 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
 
     }
 
+    /**
+     * Verifies that uncertain credit data stops processing before eKYC and Rule.
+     */
     @Test
     void execute_ShouldUseManualReviewAndStop_WhenCicIsUncertain() {
         providers.credit = CreditAssessment.UNCERTAIN;
@@ -150,6 +170,9 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
                 UnderwritingStep.CIC);
     }
 
+    /**
+     * Verifies that uncertain identity data stops processing before Rule.
+     */
     @Test
     void execute_ShouldUseManualReviewAndStop_WhenEkycIsUncertain() {
         providers.identity = IdentityAssessment.UNCERTAIN;
@@ -168,6 +191,9 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
                 UnderwritingStep.EKYC);
     }
 
+    /**
+     * Verifies that a Rule rejection completes the application after all required checks.
+     */
     @Test
     void execute_ShouldReject_WhenRuleRejects() {
         providers.decision = UnderwritingDecision.reject();
@@ -187,6 +213,9 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
                 UnderwritingStep.RULE);
     }
 
+    /**
+     * Verifies that a Rule manual-review decision is stored as a terminal business result.
+     */
     @Test
     void execute_ShouldUseManualReview_WhenRuleRequestsReview() {
         providers.decision = UnderwritingDecision.manualReview();
@@ -206,6 +235,9 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
                 UnderwritingStep.RULE);
     }
 
+    /**
+     * Verifies that an operational provider failure does not create a business decision.
+     */
     @Test
     void execute_ShouldKeepApplicationPending_WhenProviderOperationFails(CapturedOutput output) {
         providers.failOperationally = true;

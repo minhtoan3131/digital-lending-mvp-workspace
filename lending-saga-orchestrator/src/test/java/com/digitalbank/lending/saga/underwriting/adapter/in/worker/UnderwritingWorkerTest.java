@@ -18,6 +18,9 @@ import java.util.Queue;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Protects worker batch isolation and shutdown behavior without Spring scheduling.
+ */
 class UnderwritingWorkerTest {
 
     private static final Instant NOW = Instant.parse("2026-08-13T00:00:00Z");
@@ -63,6 +66,9 @@ class UnderwritingWorkerTest {
                 .claim("worker-test-1", NOW, Duration.ofSeconds(15), 3);
     }
 
+    /**
+     * Verifies that one failed execution does not prevent the next claimed item from running.
+     */
     @Test
     void poll_ShouldContinueWithNextExecution_WhenOneExecutionFails() {
         UnderwritingExecution first = firstClaimedExecution();
@@ -98,6 +104,9 @@ class UnderwritingWorkerTest {
                 second.underwritingExecutionId());
     }
 
+    /**
+     * Verifies that shutdown blocks new claims before another polling run starts.
+     */
     @Test
     void poll_ShouldNotClaimNewWork_AfterShutdownStarts() {
         List<ClaimUnderwritingExecutionCommand> claims = new ArrayList<>();
