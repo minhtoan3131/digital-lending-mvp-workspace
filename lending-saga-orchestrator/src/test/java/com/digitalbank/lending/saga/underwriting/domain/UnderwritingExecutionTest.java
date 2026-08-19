@@ -222,6 +222,49 @@ class UnderwritingExecutionTest {
                 .isInstanceOf(StaleUnderwritingExecutionException.class);
     }
 
+    /**
+     * Verifies that a worker cannot finish a business decision at the exact lease boundary.
+     *
+     * <p>Ownership is active strictly while {@code transitionAt < leaseUntil}. Equality means
+     * the claim has already expired, even when another worker has not reclaimed it yet.</p>
+     */
+    @Test
+    void complete_ShouldRejectClaim_WhenLeaseExpiresAtTransitionTime() {
+        UnderwritingExecution claimed = initial().claim(
+                "worker-a", NOW, Duration.ofSeconds(15), 3);
+
+        assertThatThrownBy(() -> claimed.complete(
+                claimed.version(),
+                UnderwritingStep.AML,
+                "worker-a",
+                "AML_REJECT",
+                claimed.leaseUntil()))
+                .isInstanceOf(StaleUnderwritingExecutionException.class);
+    }
+
+    /**
+     * Verifies that an operational failure cannot be persisted by an expired owner.
+     *
+     * <p>An error result does not bypass lease ownership. A newer worker may already own
+     * the same step, so accepting the old failure could overwrite valid forward progress.</p>
+     */
+    @Test
+    void failOperationally_ShouldRejectClaim_WhenLeaseExpiresAtTransitionTime() {
+        UnderwritingExecution claimed = initial().claim(
+                "worker-a", NOW, Duration.ofSeconds(15), 3);
+
+        assertThatThrownBy(() -> claimed.failOperationally(
+                claimed.version(),
+                UnderwritingStep.AML,
+                "worker-a",
+                "OPERATIONAL_FAILURE",
+                "PROVIDER_UNAVAILABLE",
+                claimed.leaseUntil()))
+                .isInstanceOf(StaleUnderwritingExecutionException.class);
+    }
+
+
+
     private static UnderwritingExecution initial() {
         return UnderwritingExecution.initial(
                 UUID.fromString("8bc1ad37-a0b4-46b1-a719-3864d55f406a"),

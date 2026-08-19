@@ -1,25 +1,26 @@
 package com.digitalbank.lending.saga.platform.persistence.underwriting;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.digitalbank.lending.saga.AbstractSagaSpringBootIT;
-import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentType;
-import com.digitalbank.lending.saga.loanapplication.api.SubmitApplicationCommand;
-import com.digitalbank.lending.saga.loanapplication.api.SubmitApplicationResult;
-import com.digitalbank.lending.saga.loanapplication.api.SubmitApplicationUseCase;
-import com.digitalbank.lending.saga.loanapplication.api.SubmitDocumentCommand;
+import com.digitalbank.lending.saga.loanapplication.api.*;
 import com.digitalbank.lending.saga.underwriting.application.port.out.UnderwritingClaimRequest;
 import com.digitalbank.lending.saga.underwriting.application.port.out.UnderwritingExecutionStore;
 import com.digitalbank.lending.saga.underwriting.domain.UnderwritingExecution;
 import com.digitalbank.lending.saga.underwriting.domain.UnderwritingExecutionStatus;
 import com.digitalbank.lending.saga.underwriting.domain.UnderwritingStep;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
 
 /**
  * Verifies the lease-expiry guard in the PostgreSQL JPQL query.
@@ -40,12 +41,22 @@ class UnderwritingExecutionLeaseSqlGuardIT extends AbstractSagaSpringBootIT {
     @Autowired
     private UnderwritingExecutionJpaRepository repository;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    private TransactionTemplate transactionTemplate;
+
+    @BeforeEach
+    void configureTransactionTemplate() {
+        transactionTemplate = new TransactionTemplate(transactionManager);
+    }
+
+
     /**
      * Verifies that the repository update query affects zero rows when the state transition
      * timestamp matches or exceeds the lease expiration time.
      */
     @Test
-    @Transactional
     void checkpoint_ShouldUpdateNoRow_WhenLeaseExpiresAtTransitionTime() {
         SubmitApplicationResult submitted = submitApplicationUseCase.submit(command());
         UnderwritingExecution ready = executionStore.findByLoanApplicationId(
@@ -57,7 +68,7 @@ class UnderwritingExecutionLeaseSqlGuardIT extends AbstractSagaSpringBootIT {
                 Duration.ofSeconds(15),
                 3)).orElseThrow();
 
-        int updated = repository.checkpoint(
+        int updated = transactionTemplate.execute(status -> repository.checkpoint(
                 claimed.underwritingExecutionId(),
                 claimed.version(),
                 UnderwritingStep.AML,
@@ -66,7 +77,7 @@ class UnderwritingExecutionLeaseSqlGuardIT extends AbstractSagaSpringBootIT {
                 UnderwritingExecutionStatus.READY,
                 UnderwritingStep.CIC,
                 "AML_CLEAR",
-                claimed.leaseUntil());
+                claimed.leaseUntil()));
 
         assertThat(updated).isZero();
         UnderwritingExecution stored = executionStore.findByLoanApplicationId(
@@ -75,6 +86,48 @@ class UnderwritingExecutionLeaseSqlGuardIT extends AbstractSagaSpringBootIT {
         assertThat(stored.currentStep()).isEqualTo(UnderwritingStep.AML);
         assertThat(stored.leaseOwner()).isEqualTo("worker-a");
     }
+
+    /**
+     * Verifies that the terminal SQL update affects no row at the exact lease boundary.
+     *
+     * <p>This test calls the repository query directly so the database guard is proven
+     * independently from the domain object. The stored execution must remain PROCESSING
+     * at AML after the rejected update.</p>
+     */
+    @Test
+    void finish_ShouldUpdateNoRow_WhenLeaseExpiresAtTransitionTime() {
+        SubmitApplicationResult submitted = submitApplicationUseCase.submit(command());
+        UnderwritingExecution ready = executionStore.findByLoanApplicationId(
+                submitted.acceptance().loanApplicationId()).orElseThrow();
+        Instant claimedAt = ready.updatedAt().plusSeconds(1);
+        UnderwritingExecution claimed = executionStore.claimNext(new UnderwritingClaimRequest(
+                "worker-a",
+                claimedAt,
+                Duration.ofSeconds(15),
+                3)).orElseThrow();
+
+        int updated = transactionTemplate.execute(status -> repository.finish(
+                claimed.underwritingExecutionId(),
+                claimed.version(),
+                UnderwritingStep.AML,
+                "worker-a",
+                UnderwritingExecutionStatus.PROCESSING,
+                UnderwritingExecutionStatus.COMPLETED,
+                UnderwritingStep.COMPLETED,
+                "AML_REJECT",
+                null,
+                claimed.leaseUntil()));
+
+        assertThat(updated).isZero();
+        UnderwritingExecution stored = executionStore.findByLoanApplicationId(
+                submitted.acceptance().loanApplicationId()).orElseThrow();
+        assertThat(stored.executionStatus()).isEqualTo(UnderwritingExecutionStatus.PROCESSING);
+        assertThat(stored.currentStep()).isEqualTo(UnderwritingStep.AML);
+        assertThat(stored.leaseOwner()).isEqualTo("worker-a");
+        assertThat(stored.lastOutcomeCategory()).isNull();
+    }
+
+
 
     /**
      * Creates a valid test command payload for submitting a loan application.

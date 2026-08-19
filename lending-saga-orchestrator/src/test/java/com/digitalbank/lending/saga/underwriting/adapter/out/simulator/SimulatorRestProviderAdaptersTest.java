@@ -285,6 +285,41 @@ class SimulatorRestProviderAdaptersTest {
         assertThat(result).isEqualTo(CreditAssessment.UNCERTAIN);
     }
 
+    /**
+     * Verifies that an HTTP 200 response with an unparseable body is mapped to canonical uncertainty.
+     *
+     * <p>The AML adapter acts as an Anti-Corruption Layer (Soft ACL). When a downstream provider
+     * returns successful transport status but corrupt or malformed payload content, the adapter
+     * must strictly produce {@link AmlAssessment#UNCERTAIN} rather than guessing a definitive outcome.</p>
+     */
+    @Test
+    void screen_ShouldMapUncertain_WhenProviderReturnsMalformedSuccess() {
+        server.enqueue(json("{not-json"));
+
+        AmlAssessment result = new SimulatorAmlScreeningAdapter(wireClient).screen(context());
+
+        assertThat(result).isEqualTo(AmlAssessment.UNCERTAIN);
+    }
+
+
+    /**
+     * Verifies that an HTTP 200 response with malformed body fails safe to canonical uncertainty.
+     *
+     * <p>A successful transport status (HTTP 200) does not constitute a valid identity verification
+     * unless the response payload strictly satisfies the provider wire contract and passes JSON deserialization.</p>
+     */
+    @Test
+    void verify_ShouldMapUncertain_WhenProviderReturnsMalformedSuccess() {
+        server.enqueue(json("{not-json"));
+
+        IdentityAssessment result =
+                new SimulatorIdentityVerificationAdapter(wireClient).verify(context());
+
+        assertThat(result).isEqualTo(IdentityAssessment.UNCERTAIN);
+    }
+
+
+
 
 
 
