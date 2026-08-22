@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Represents canonical loan application data at the application/persistence boundary.
@@ -43,6 +44,8 @@ public record LoanApplicationData(
 
     private static final long MIN_AMOUNT = 10_000_000L;
     private static final long MAX_AMOUNT = 100_000_000L;
+    private static final Pattern CONTRACT_VERSION_PATTERN =
+            Pattern.compile("^[0-9]+\\.[0-9]+$");
 
     public LoanApplicationData {
         requireNonNull(loanApplicationId, "loanApplicationId");
@@ -157,15 +160,17 @@ public record LoanApplicationData(
     private static void validateContract(
             boolean contractSigned,
             String contractVersion,
-            Instant contractSignedAt
-    ) {
+            Instant contractSignedAt) {
         if (!contractSigned && (contractVersion != null || contractSignedAt != null)) {
             throw new IllegalArgumentException(
                     "Unsigned application must not have contract details"
             );
         }
         if (contractSigned) {
-            requireText(contractVersion, "contractVersion", 64);
+            String validVersion = requireText(contractVersion, "contractVersion", 16);
+            if (!CONTRACT_VERSION_PATTERN.matcher(validVersion).matches()) {
+                throw new IllegalArgumentException("contractVersion has an invalid format");
+            }
             requireNonNull(contractSignedAt, "contractSignedAt");
         }
     }
