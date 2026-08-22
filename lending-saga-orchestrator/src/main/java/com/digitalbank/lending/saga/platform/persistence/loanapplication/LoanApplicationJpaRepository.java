@@ -24,6 +24,20 @@ interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEnti
     Optional<LoanApplicationEntity> findById(UUID id);
 
     /**
+     * Loads the application graph only for an exact compound ownership match.
+     *
+     * <p>The query intentionally returns empty for both a missing application
+     * and a wrong owner. This prevents callers from building a resource
+     * enumeration response.</p>
+     */
+    @EntityGraph(attributePaths = "documents")
+    Optional<LoanApplicationEntity> findByIdAndCustomerSubjectAndCifCode(
+            UUID loanApplicationId,
+            String customerSubject,
+            String cifCode);
+
+
+    /**
      * Executes a guarded UPDATE query on the loan application entity.
      * Increments the version and updates decision fields only if the ID,
      * status (PENDING_EVALUATION), and version match expected values.

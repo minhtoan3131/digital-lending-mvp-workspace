@@ -48,6 +48,20 @@ class JpaLoanApplicationStore implements LoanApplicationStore {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<LoanApplicationData> findOwnedById(
+            UUID loanApplicationId,
+            String customerSubject,
+            String cifCode) {
+        return repository.findByIdAndCustomerSubjectAndCifCode(
+                        loanApplicationId,
+                        customerSubject,
+                        cifCode)
+                .map(LoanApplicationEntity::toData);
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
     public long count() {
         return repository.count();
     }

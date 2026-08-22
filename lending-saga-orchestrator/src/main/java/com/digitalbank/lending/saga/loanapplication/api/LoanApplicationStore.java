@@ -35,6 +35,24 @@ public interface LoanApplicationStore {
     Optional<LoanApplicationData> findById(UUID loanApplicationId);
 
     /**
+     * Finds an application only when both trusted ownership values match.
+     *
+     * <p>An empty result means either the application does not exist or the
+     * trusted customer context does not own it. Callers must not distinguish
+     * these cases in an external response.</p>
+     *
+     * @param loanApplicationId application ID
+     * @param customerSubject trusted subject from the verified customer context
+     * @param cifCode trusted CIF code from the verified customer context
+     * @return matched application, or empty for every ownership mismatch
+     */
+    Optional<LoanApplicationData> findOwnedById(
+            UUID loanApplicationId,
+            String customerSubject,
+            String cifCode);
+
+
+    /**
      * Counts stored loan applications.
      *
      * @return row count
