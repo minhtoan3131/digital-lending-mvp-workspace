@@ -137,5 +137,22 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
     }
 
 
+    /**
+     * Verifies that a clean database applies the VS-06 contract hardening migration.
+     */
+    @Test
+    void flywayMigration_ShouldRecordContractSigningHardening_WhenItSucceeds() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE script = 'V5__harden_contract_signing_invariants.sql'
+                  AND success = true
+                """,
+                Integer.class
+        );
+
+        assertThat(migrationCount).isEqualTo(1);
+    }
 
 }
