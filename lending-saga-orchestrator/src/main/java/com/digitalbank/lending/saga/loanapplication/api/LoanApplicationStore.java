@@ -69,4 +69,17 @@ public interface LoanApplicationStore {
     LoanApplicationData applyUnderwritingDecision(ApplyUnderwritingDecisionCommand command);
 
 
+    /**
+     * Applies a contract signature only when every persistence guard matches.
+     *
+     * <p>A {@code false} result does not classify the reason. The application
+     * service must reload through {@link #findOwnedById(UUID, String, String)}
+     * and decide whether the result is a replay, state conflict, ownership miss,
+     * or concurrent update conflict.</p>
+     *
+     * @param command validated signature values without OTP data
+     * @return {@code true} when one row was updated; {@code false} when no row matched
+     */
+    boolean applyContractSignature(ApplyContractSignatureCommand command);
+
 }

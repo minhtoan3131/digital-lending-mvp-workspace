@@ -62,5 +62,38 @@ interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEnti
             @Param("updatedAt") Instant updatedAt);
 
 
+    /**
+     * Applies the first contract signature with ownership, state, unsigned, and
+     * optimistic version guards.
+     *
+     * <p>The return value is the affected row count. Zero means at least one
+     * guard no longer matches; the repository does not classify which guard
+     * failed.</p>
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE LoanApplicationEntity application
+        SET application.contractSigned = true,
+            application.contractVersion = :contractVersion,
+            application.contractSignedAt = :signedAt,
+            application.updatedAt = :signedAt,
+            application.version = application.version + 1
+        WHERE application.id = :applicationId
+          AND application.customerSubject = :customerSubject
+          AND application.cifCode = :cifCode
+          AND application.applicationStatus = :approvedStatus
+          AND application.contractSigned = false
+          AND application.version = :expectedVersion
+        """)
+    int applyContractSignature(
+            @Param("applicationId") UUID applicationId,
+            @Param("customerSubject") String customerSubject,
+            @Param("cifCode") String cifCode,
+            @Param("approvedStatus") LoanApplicationStatus approvedStatus,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("contractVersion") String contractVersion,
+            @Param("signedAt") Instant signedAt);
+
+
 }
 

@@ -92,6 +92,20 @@ class JpaLoanApplicationStore implements LoanApplicationStore {
                         "Updated loan application was not found"));
     }
 
+    @Override
+    @Transactional
+    public boolean applyContractSignature(ApplyContractSignatureCommand command) {
+        int updated = repository.applyContractSignature(
+                command.loanApplicationId(),
+                command.customerSubject(),
+                command.cifCode(),
+                LoanApplicationStatus.APPROVED,
+                command.expectedVersion(),
+                command.contractVersion(),
+                command.signedAt()
+        );
+        return updated == 1;
+    }
 
 }
 
