@@ -46,9 +46,7 @@ class DashboardProviderAdaptersTest {
     void startServer() throws IOException {
         server = new MockWebServer();
         server.start();
-        restClient = RestClient.builder()
-                .baseUrl(server.url("/").toString())
-                .build();
+        restClient = restClientWithTimeout(Duration.ofSeconds(2));
     }
 
     @AfterEach
@@ -106,6 +104,8 @@ class DashboardProviderAdaptersTest {
                 .isInstanceOf(CustomerProfileUnavailableException.class)
                 .hasMessage("Customer profile is unavailable")
                 .hasMessageNotContaining("raw provider error");
+
+        assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
     @Test
@@ -160,12 +160,21 @@ class DashboardProviderAdaptersTest {
     }
 
     private RestClient shortTimeoutRestClient() {
-        Duration timeout = Duration.ofMillis(100);
+        return restClientWithTimeout(Duration.ofMillis(100));
+    }
+
+    /**
+     * Uses the same HTTP implementation as the Dashboard runtime client.
+     *
+     * <p>An explicit factory prevents new dependencies from changing the
+     * client selected by these tests. Both timeouts are bounded so an
+     * unexpected request cannot wait indefinitely for a queued response.</p>
+     */
+    private RestClient restClientWithTimeout(Duration timeout) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(timeout)
                 .build();
-        JdkClientHttpRequestFactory requestFactory =
-                new JdkClientHttpRequestFactory(httpClient);
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(timeout);
 
         return RestClient.builder()
@@ -303,6 +312,8 @@ class DashboardProviderAdaptersTest {
                 .isInstanceOf(AccountBalanceUnavailableException.class)
                 .hasMessage("Account balance is unavailable")
                 .hasMessageNotContaining("raw core provider error");
+
+        assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
     @Test

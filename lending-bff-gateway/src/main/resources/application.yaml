@@ -12,6 +12,11 @@ spring:
     virtual:
       enabled: true
 
+  http:
+    client:
+      factory: jdk
+
+
   Jackson:
     deserialization:
       fail-on-unknown-properties: true

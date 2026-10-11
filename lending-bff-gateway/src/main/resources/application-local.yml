@@ -28,6 +28,11 @@ digital-lending:
       connect-timeout: ${BFF_SAGA_SUBMIT_CONNECT_TIMEOUT:2s}
       read-timeout: ${BFF_SAGA_SUBMIT_READ_TIMEOUT:5s}
 
+    saga-loan-application-query:
+      connect-timeout: ${BFF_SAGA_QUERY_CONNECT_TIMEOUT:2s}
+      read-timeout: ${BFF_SAGA_QUERY_READ_TIMEOUT:2s}
+
+
 
     service-client:
       client-id: ${BFF_SERVICE_CLIENT_ID:lending-bff-gateway}
