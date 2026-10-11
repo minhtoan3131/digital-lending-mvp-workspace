@@ -32,6 +32,11 @@ digital-lending:
       connect-timeout: ${BFF_SAGA_QUERY_CONNECT_TIMEOUT:2s}
       read-timeout: ${BFF_SAGA_QUERY_READ_TIMEOUT:2s}
 
+    saga-contract-signing:
+      connect-timeout: ${BFF_SAGA_SIGN_CONNECT_TIMEOUT:2s}
+      read-timeout: ${BFF_SAGA_SIGN_READ_TIMEOUT:5s}
+
+
 
 
     service-client:
