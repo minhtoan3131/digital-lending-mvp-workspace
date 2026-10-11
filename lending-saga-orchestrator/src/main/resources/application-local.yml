@@ -69,6 +69,11 @@ digital-lending:
       # This is a caller retry hint, not an automatic server retry.
       request-in-progress-retry-after-seconds: ${SAGA_IDEMPOTENCY_RETRY_AFTER_SECONDS:2}
 
+    contract-signing:
+      otp:
+        mode: ${SAGA_CONTRACT_OTP_MODE:CONFIGURED_FIXTURE}
+        fixture-code: ${SAGA_CONTRACT_OTP_FIXTURE_CODE:123456}
+
     service-token:
       connect-timeout: ${SAGA_TOKEN_CONNECT_TIMEOUT:500ms}
       response-timeout: ${SAGA_TOKEN_RESPONSE_TIMEOUT:2s}

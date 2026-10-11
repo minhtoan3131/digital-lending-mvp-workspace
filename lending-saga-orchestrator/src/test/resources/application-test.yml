@@ -59,6 +59,11 @@ digital-lending:
     idempotency:
       request-in-progress-retry-after-seconds: 2
 
+    contract-signing:
+      otp:
+        mode: CONFIGURED_FIXTURE
+        ixture-code: "123456"
+
     service-token:
       connect-timeout: 500ms
       response-timeout: 2s

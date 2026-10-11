@@ -30,3 +30,10 @@ management:
   endpoint:
     health:
       show-details: never
+
+digital-lending:
+  saga:
+    contract-signing:
+      otp:
+        mode: ${SAGA_CONTRACT_OTP_MODE:DISABLED}
+        fixture-code: ${SAGA_CONTRACT_OTP_FIXTURE_CODE:}
