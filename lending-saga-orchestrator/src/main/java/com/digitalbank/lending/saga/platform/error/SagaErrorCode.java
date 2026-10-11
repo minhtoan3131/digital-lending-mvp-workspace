@@ -84,6 +84,42 @@ public enum SagaErrorCode {
     ),
 
     /**
+     * Used when the new internal read/sign routes have no valid token.
+     */
+    AUTHENTICATION_REQUIRED("Authentication is required.", false),
+
+    /**
+     * Used when the caller is not allowed to use the new internal routes.
+     */
+    ACCESS_DENIED("Access is denied.", false),
+
+    /**
+     * Does not distinguish a missing application from an ownership mismatch.
+     */
+    RESOURCE_NOT_FOUND("The requested resource was not found.", false),
+
+    /**
+     * Used when signing is not allowed for the current application state.
+     */
+    APPLICATION_STATE_CONFLICT(
+            "The application is not in a valid state for this operation.", false),
+
+    /**
+     * Allows a caller to reload state after a classified concurrent update.
+     */
+    CONCURRENT_UPDATE_CONFLICT("The application was updated by another request.", true),
+
+    /**
+     * Never includes the presented OTP or the configured fixture.
+     */
+    OTP_VERIFICATION_FAILED("The OTP could not be verified.", false),
+
+    /**
+     * Used when the configured OTP verifier is disabled or unavailable.
+     */
+    SERVICE_TEMPORARILY_UNAVAILABLE("The service is temporarily unavailable.", true),
+
+    /**
      * Used for unexpected internal errors.
      */
     INTERNAL_ERROR("Internal error.", false);

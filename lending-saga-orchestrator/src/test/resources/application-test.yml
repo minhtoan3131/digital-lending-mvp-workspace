@@ -62,7 +62,7 @@ digital-lending:
     contract-signing:
       otp:
         mode: CONFIGURED_FIXTURE
-        ixture-code: "123456"
+        fixture-code: "123456"
 
     service-token:
       connect-timeout: 500ms
