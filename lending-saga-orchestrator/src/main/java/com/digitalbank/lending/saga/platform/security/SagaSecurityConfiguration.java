@@ -21,6 +21,14 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+import com.digitalbank.lending.saga.platform.error.InternalLoanApplicationSecurityErrorHandler;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+
+
 /**
  * Configures HTTP security for the Saga service.
  *
@@ -45,22 +53,48 @@ import org.springframework.security.web.SecurityFilterChain;
 class SagaSecurityConfiguration {
 
 
+    /**
+     * Opens only the exact internal read/sign routes to the trusted BFF.
+     *
+     * <p>The same matchers select the new security error contract. Other
+     * methods, child paths, and existing endpoints keep their old rules.</p>
+     */
     @Bean
     SecurityFilterChain sagaSecurityFilterChain(
             HttpSecurity http,
             SagaRuntimeProperties properties,
             SagaAuthenticationEntryPoint authenticationEntryPoint,
-            SagaAccessDeniedHandler accessDeniedHandler
-    ) throws Exception {
+            SagaAccessDeniedHandler accessDeniedHandler,
+            InternalLoanApplicationSecurityErrorHandler loanApplicationErrors) throws Exception {
+        var paths = PathPatternRequestMatcher.withDefaults();
+        RequestMatcher readOrSign = new OrRequestMatcher(
+                paths.matcher(HttpMethod.GET,
+                        "/internal/v1/loan-applications/{loanApplicationId}"),
+                paths.matcher(HttpMethod.POST,
+                        "/internal/v1/loan-applications/{loanApplicationId}/contract-signatures"));
+
+        AuthenticationEntryPoint entryPoint = (request, response, exception) -> {
+            if (readOrSign.matches(request)) {
+                loanApplicationErrors.commence(request, response, exception);
+            } else {
+                authenticationEntryPoint.commence(request, response, exception);
+            }
+        };
+        AccessDeniedHandler deniedHandler = (request, response, exception) -> {
+            if (readOrSign.matches(request)) {
+                loanApplicationErrors.handle(request, response, exception);
+            } else {
+                accessDeniedHandler.handle(request, response, exception);
+            }
+        };
+
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                )
-                .exceptionHandling(exceptionHandling -> exceptionHandling
-                        .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler)
-                )
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(deniedHandler))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/internal/v1/_security/service-context")
@@ -69,13 +103,14 @@ class SagaSecurityConfiguration {
                         .access(SagaTokenAuthorizationManagers.operatorToken(properties))
                         .requestMatchers(HttpMethod.POST, "/internal/v1/loan-applications")
                         .access(SagaTokenAuthorizationManagers.bffServiceToken(properties))
-                        .anyRequest().denyAll()
-                )
+                        .requestMatchers(readOrSign)
+                        .access(SagaTokenAuthorizationManagers.bffServiceToken(properties))
+                        .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler)
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(new SagaJwtAuthenticationConverter()))
-                )
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(deniedHandler)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                                new SagaJwtAuthenticationConverter())))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
