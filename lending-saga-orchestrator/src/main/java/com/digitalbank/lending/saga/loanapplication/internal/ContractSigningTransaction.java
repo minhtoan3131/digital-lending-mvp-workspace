@@ -12,10 +12,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Applies one guarded contract signature and classifies the durable result.
+ * Applies one guarded signature and classifies its durable result.
  *
  * <p>The transaction contains only the database update and one owned reload.
- * OTP verification and the initial business checks happen before this method.</p>
+ * The caller must use the Spring-managed bean so the method commits before
+ * returning to the orchestration service. No success log is written here.</p>
  */
 @Component
 class ContractSigningTransaction {
@@ -27,20 +28,17 @@ class ContractSigningTransaction {
     }
 
     /**
-     * Writes a contract signature using the version observed before OTP verification.
+     * Writes once using the version observed before OTP verification.
      *
-     * <p>When the guarded update loses a race, the method reloads once and
-     * classifies the persisted state. It never retries the write automatically.</p>
+     * <p>A losing update reloads once and either returns the matching signature
+     * or rejects the new durable state. The method never retries the write.</p>
      *
      * @param expected application state read before OTP verification
-     * @param command persistence command created after successful OTP verification;
-     *                it intentionally contains no OTP
-     * @return persisted first-sign or same-version race result
+     * @param command guarded persistence input containing no OTP
+     * @return internal result and replay classification; the public API uses only result
      */
     @Transactional
-    public SignLoanContractResult sign(
-            LoanApplicationData expected,
-            ApplyContractSignatureCommand command) {
+    public Outcome sign(LoanApplicationData expected, ApplyContractSignatureCommand command) {
         if (expected == null || command == null) {
             throw new IllegalArgumentException("expected and command must not be null");
         }
@@ -48,33 +46,28 @@ class ContractSigningTransaction {
             throw new IllegalArgumentException(
                     "expected application version must match the persistence command");
         }
-
         boolean updated = loanApplicationStore.applyContractSignature(command);
-
         LoanApplicationData current = loanApplicationStore.findOwnedById(
-                        command.loanApplicationId(),
-                        command.customerSubject(),
-                        command.cifCode())
+                        command.loanApplicationId(), command.customerSubject(), command.cifCode())
                 .orElseThrow(LoanApplicationNotFoundException::new);
 
         if (current.contractSigned()) {
             if (current.contractVersion().equals(command.contractVersion())) {
-                return SignLoanContractResult.from(current);
+                return new Outcome(SignLoanContractResult.from(current), !updated);
             }
             throw new ApplicationStateConflictException();
         }
-
         if (current.applicationStatus() != LoanApplicationStatus.APPROVED) {
             throw new ApplicationStateConflictException();
         }
-
         if (!updated && current.version() != expected.version()) {
             throw new ConcurrentLoanApplicationUpdateException();
         }
-
-        // A successful guarded update must reload as a complete signed tuple.
-        // A rejected update with unchanged guards indicates an adapter contract defect.
         throw new IllegalStateException(
                 "Contract signature update produced an inconsistent durable state");
+    }
+
+    /** Internal-only metadata; it must not be serialized as a public response. */
+    record Outcome(SignLoanContractResult result, boolean replayed) {
     }
 }

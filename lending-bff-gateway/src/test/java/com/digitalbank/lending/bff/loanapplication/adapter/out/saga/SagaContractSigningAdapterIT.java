@@ -148,7 +148,7 @@ class SagaContractSigningAdapterIT extends SagaLoanApplicationAdapterTestSupport
                         "\"contractSigned\":true,\"contractSigned\":false")));
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @ValueSource(strings = {"missing", "mismatch", "duplicate", "media", "status"})
     void sign_ShouldSignalUnavailable_WhenHeadersOrStatusAreInvalid(String variant) {
         MockResponse response = jsonResponse(200, signBody("1.0").toString());
@@ -166,7 +166,7 @@ class SagaContractSigningAdapterIT extends SagaLoanApplicationAdapterTestSupport
                 .isInstanceOf(ContractSigningUnavailableException.class);
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @CsvSource({
             "400, REQUEST_VALIDATION_FAILED, false",
             "400, REQUEST_UNKNOWN_FIELD, false",
@@ -186,7 +186,7 @@ class SagaContractSigningAdapterIT extends SagaLoanApplicationAdapterTestSupport
                 .hasMessageNotContaining("Raw backend");
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @CsvSource({
             "500, RESOURCE_NOT_FOUND, false",
             "400, APPLICATION_STATE_CONFLICT, false",
@@ -208,7 +208,7 @@ class SagaContractSigningAdapterIT extends SagaLoanApplicationAdapterTestSupport
                 .hasNoCause();
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @ValueSource(strings = {"header", "meta", "retryType", "shape"})
     void sign_ShouldSignalUnavailable_WhenErrorEnvelopeIsInvalid(String variant) {
         ObjectNode body = errorBody("OTP_VERIFICATION_FAILED", false);
@@ -228,7 +228,7 @@ class SagaContractSigningAdapterIT extends SagaLoanApplicationAdapterTestSupport
     }
 
     /** A spare success response makes any hidden retry observable. */
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @ValueSource(strings = {"headers", "body"})
     void sign_ShouldNotRetry_WhenSagaResponseTimesOut(String phase) throws Exception {
         MockResponse response = jsonResponse(200, signBody("1.0").toString());
@@ -247,7 +247,7 @@ class SagaContractSigningAdapterIT extends SagaLoanApplicationAdapterTestSupport
         assertNoSecondRequest();
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @CsvSource({"500, INTERNAL_PROCESSING_ERROR", "503, SERVICE_TEMPORARILY_UNAVAILABLE"})
     void sign_ShouldNotRetry_WhenSagaReturns5xx(int status, String code) throws Exception {
         server.enqueue(errorResponse(status, code, true).setHeader("Retry-After", "0"));
@@ -326,7 +326,7 @@ class SagaContractSigningAdapterIT extends SagaLoanApplicationAdapterTestSupport
         assertThat(server.getRequestCount()).isZero();
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @CsvSource({
             "1, 012345",
             "1.0.0, 012345",

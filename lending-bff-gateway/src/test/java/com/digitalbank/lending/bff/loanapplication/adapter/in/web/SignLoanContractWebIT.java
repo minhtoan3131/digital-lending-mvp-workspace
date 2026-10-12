@@ -42,7 +42,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
 
     /** Valid version text and leading-zero OTP values must reach the port unchanged. */
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @CsvSource({"1.0,123456", "1.00,012345", "01.0,654321", "12345678901234.0,000001"})
     void sign_ShouldPreserveExactInputAndPublicResult_WhenRequestIsValid(
             String version,
@@ -92,7 +92,7 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
         then(loadPort).shouldHaveNoInteractions();
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @MethodSource("invalidBodies")
     void sign_ShouldRejectInvalidBodyBeforeSaga_WhenPublicInputIsMalformed(String body)
             throws Exception {
@@ -135,7 +135,7 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
     }
 
     /** Public requests cannot assign ownership or server-owned application/signature fields. */
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @ValueSource(strings = {"customerSubject", "cifCode", "loanApplicationId", "applicationStatus",
             "approvedAmount", "contractSigned", "contractSignedAt", "extra"})
     void sign_ShouldRejectUnknownFieldBeforeSaga_WhenBodyContainsUnsupportedField(String field)
@@ -151,7 +151,7 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
         then(loadPort).shouldHaveNoInteractions();
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @ValueSource(strings = {"not-a-uuid", "1-1-4-8-1",
             "dc922f8f-e9b8-16e9-99a8-b632058a1c18",
             "dc922f8f-e9b8-46e9-79a8-b632058a1c18",
@@ -168,7 +168,7 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
         then(signingPort).shouldHaveNoInteractions();
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @MethodSource("rejections")
     void sign_ShouldMapExactBusinessError_WhenSagaRejectsSigning(
             LoanApplicationRejectedException.Reason reason,
@@ -223,7 +223,7 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
     }
 
     /** Both invalid and expired token failures must use the scoped Bearer error handler. */
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @ValueSource(strings = {"invalid-token", "expired-token"})
     void sign_ShouldHideTokenFailureDetails_WhenBearerTokenIsRejected(
             String token) throws Exception {
@@ -241,7 +241,7 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
         then(signingPort).shouldHaveNoInteractions();
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @ValueSource(strings = {"lending.application.read", "lending.application.submit",
             "lending.dashboard.read", "lending.document.upload"})
     void sign_ShouldDenyOtherScopesBeforeSaga_WhenSignScopeIsMissing(
@@ -254,7 +254,7 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
     }
 
     /** A read/sign token must not gain submission permission through a broad route rule. */
-    @ParameterizedTest
+    @ParameterizedTest(name = "case {index}")
     @ValueSource(strings = {"lending.application.read", "lending.contract.sign"})
     void submit_ShouldKeepLegacyForbiddenContract_WhenOnlyReadOrSignScopeIsPresent(String scope)
             throws Exception {
