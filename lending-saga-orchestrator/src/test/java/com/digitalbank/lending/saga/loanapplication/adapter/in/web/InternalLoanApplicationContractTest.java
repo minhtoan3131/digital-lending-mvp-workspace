@@ -95,6 +95,23 @@ class InternalLoanApplicationContractTest {
                 .build();
     }
 
+    /**
+     * Protects request input values from accidental exposure when the request
+     * is formatted for a log or diagnostic message.
+     */
+    @Test
+    void toString_ShouldHideInputValues_WhenRequestIsFormatted() {
+        String contractVersion = "1.0";
+        String otpCode = "123456";
+        var request = new InternalContractSignatureRequest(contractVersion, otpCode);
+
+        String text = request.toString();
+        boolean exposesInput = text.contains(contractVersion) || text.contains(otpCode);
+
+        // Check a boolean so a failed assertion does not print the request or OTP.
+        assertThat(exposesInput).as("Request input values must stay hidden").isFalse();
+    }
+
     /** Verifies the exact read field allowlist and trusted query mapping. */
     @Test
     void get_ShouldReturnAllowlistedJson_WhenInputIsValid() throws Exception {
