@@ -20,6 +20,24 @@
 
   "clientScopes": [
     {
+      "name": "lending.application.read",
+      "description": "Allows local customers to read their own loan applications.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "lending.contract.sign",
+      "description": "Allows local customers to sign their own approved contracts.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
       "name": "lending.dashboard.read",
       "protocol": "openid-connect",
       "description": "Read dashboard in local MVP"
@@ -101,7 +119,9 @@
         "email",
         "lending.dashboard.read",
         "lending.document.upload",
-        "lending.application.submit"
+        "lending.application.submit",
+        "lending.application.read",
+        "lending.contract.sign"
       ],
       "protocolMappers": [
         {
@@ -297,6 +317,26 @@
   ],
 
   "users": [
+    {
+      "username": "customer-user-002",
+      "enabled": true,
+      "email": "customer-user-002@local.test",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "Customer B",
+      "requiredActions": [],
+      "attributes": {
+        "cifCode": ["CIF000002"],
+        "primaryAccountRef": ["ACC-000002"]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local_customer_b_password",
+          "temporary": false
+        }
+      ]
+    },
     {
       "username": "customer-user-001",
       "enabled": true,
