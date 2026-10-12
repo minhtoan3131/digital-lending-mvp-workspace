@@ -2,6 +2,7 @@ package com.digitalbank.lending.bff.loanapplication.adapter.in.web;
 
 import com.digitalbank.lending.bff.foundation.context.RequestContext;
 import com.digitalbank.lending.bff.loanapplication.application.GetLoanApplicationQuery;
+import com.digitalbank.lending.bff.loanapplication.application.SignLoanContractCommand;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,18 @@ public final class LoanApplicationRequestMapper {
     /** Creates a read query without accepting identity from public request fields. */
     public GetLoanApplicationQuery toQuery(RequestContext context, String rawApplicationId) {
         return new GetLoanApplicationQuery(context, parseLoanApplicationId(rawApplicationId));
+    }
+
+    /**
+     * Creates one signing command from trusted context and validated public input.
+     * Exact version text and all six OTP digits are preserved without trimming.
+     */
+    public SignLoanContractCommand toCommand(
+            RequestContext context,
+            String rawApplicationId,
+            SignLoanContractRequest request) {
+        return new SignLoanContractCommand(context, parseLoanApplicationId(rawApplicationId),
+                request.contractVersion(), request.otpCode());
     }
 
     /** Rejects non-canonical text, other UUID versions, and other UUID variants. */

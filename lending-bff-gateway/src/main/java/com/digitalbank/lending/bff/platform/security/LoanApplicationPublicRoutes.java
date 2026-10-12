@@ -18,11 +18,15 @@ public final class LoanApplicationPublicRoutes {
     public static final RequestMatcher READ = PathPatternRequestMatcher.withDefaults()
             .matcher(HttpMethod.GET, READ_PATH);
 
+    public static final String SIGN_PATH = READ_PATH + "/contract-signatures";
+    public static final RequestMatcher SIGN = PathPatternRequestMatcher.withDefaults()
+            .matcher(HttpMethod.POST, SIGN_PATH);
+
     private LoanApplicationPublicRoutes() {
     }
 
-    /** Selects only routes that use the new public security and correlation rules. */
+    /** Selects only the exact GET read and POST signing routes. */
     public static boolean matches(HttpServletRequest request) {
-        return READ.matches(request);
+        return READ.matches(request) || SIGN.matches(request);
     }
 }

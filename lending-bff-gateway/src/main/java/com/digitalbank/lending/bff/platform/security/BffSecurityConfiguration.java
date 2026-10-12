@@ -29,16 +29,16 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 /**
  * Configures security for the BFF service.
  *
- * <p>The BFF works as an OAuth2 Resource Server and validates Customer JWT
- * tokens received through the {@code Authorization} header.</p>
+ * <p>The BFF validates Customer JWT tokens received through the Authorization
+ * header. Each customer API requires its own business scope. Application
+ * submission requires lending.application.submit, reads require
+ * lending.application.read, and signing requires lending.contract.sign.</p>
  *
- * <p>Health and info endpoints are public. Customer APIs require their exact
- * business scopes. Loan application submission requires
- * {@code lending.application.submit}. Other methods, child paths, and
- * unmatched endpoints remain denied by default.</p>
+ * <p>The new read/sign rules match exact methods and paths. Unmatched endpoints
+ * remain denied. Existing route rules and the JWT decoder remain unchanged.</p>
  *
- * <p>The configured authentication and access-denied handlers return the BFF
- * error contract and preserve {@code X-Correlation-ID}.</p>
+ * <p>Read/sign use their own security error contract. Other routes retain their
+ * existing error handlers. All handlers preserve X-Correlation-ID.</p>
  */
 @Configuration
 @EnableMethodSecurity
@@ -90,6 +90,8 @@ class BffSecurityConfiguration {
                         .hasAuthority(APPLICATION_SUBMIT_SCOPE)
                         .requestMatchers(LoanApplicationPublicRoutes.READ)
                         .hasAuthority("SCOPE_lending.application.read")
+                        .requestMatchers(LoanApplicationPublicRoutes.SIGN)
+                        .hasAuthority("SCOPE_lending.contract.sign")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .authenticationEntryPoint(entryPoint)

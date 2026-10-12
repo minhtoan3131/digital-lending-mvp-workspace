@@ -1,5 +1,6 @@
 package com.digitalbank.lending.bff.loanapplication.adapter.in.web;
 
+import com.digitalbank.lending.bff.loanapplication.application.ContractSigningUnavailableException;
 import com.digitalbank.lending.bff.loanapplication.application.LoanApplicationQueryTimeoutException;
 import com.digitalbank.lending.bff.loanapplication.application.LoanApplicationQueryUnavailableException;
 import com.digitalbank.lending.bff.loanapplication.application.LoanApplicationRejectedException;
@@ -90,6 +91,17 @@ final class LoanApplicationExceptionHandler {
             LoanApplicationQueryTimeoutException exception,
             HttpServletRequest request) {
         return response(BffErrorCode.UPSTREAM_TIMEOUT, request);
+    }
+
+    /**
+     * Returns safe signing unavailability without assuming whether Saga committed.
+     * This includes the ambiguous transport and timeout outcomes classified by W4.
+     */
+    @ExceptionHandler(ContractSigningUnavailableException.class)
+    ResponseEntity<ApiErrorResponse> handleSigningUnavailable(
+            ContractSigningUnavailableException exception,
+            HttpServletRequest request) {
+        return response(BffErrorCode.SERVICE_TEMPORARILY_UNAVAILABLE, request);
     }
 
     /** BFF programming failures are not reclassified as client validation errors. */
