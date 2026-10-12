@@ -11,13 +11,16 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import com.digitalbank.lending.bff.platform.security.LoanApplicationPublicRoutes;
+
 
 /**
  * Resolves the correlation ID for each HTTP request.
  *
- * <p>This filter reads {@code X-Correlation-ID} from the request.
- * If the value is a valid UUID, the BFF uses it. If it is missing or
- * invalid, the BFF creates a new UUID.
+ * <p>This filter reads {@code X-Correlation-ID} from the request. Public
+ * application read/sign routes accept only UUID v4. Other routes accept a
+ * UUID as before. Missing or unusable values are replaced by a new UUID v4.
+ * Accepted values are returned in canonical form.</p>
  *
  * <p>The resolved correlation ID is put into the request attribute,
  * response header, and MDC. This helps application code and logs use
@@ -49,7 +52,9 @@ final class CorrelationIdFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        String correlationId = resolveCorrelationId(request.getHeader(CorrelationContext.HEADER_NAME));
+        boolean requireVersionFour = LoanApplicationPublicRoutes.matches(request);
+        String correlationId = resolveCorrelationId(
+                request.getHeader(CorrelationContext.HEADER_NAME), requireVersionFour);
 
         request.setAttribute(CorrelationContext.REQUEST_ATTRIBUTE, correlationId);
         response.setHeader(CorrelationContext.HEADER_NAME, correlationId);
@@ -63,23 +68,24 @@ final class CorrelationIdFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Returns a valid correlation ID.
+     * Resolves the public trace ID before security or controller code runs.
      *
-     * <p>If the client sends a valid UUID, this method returns it in
-     * canonical form. If not, this method creates a new UUID.
-     *
-     * @param rawValue the raw header value from the request
-     * @return a valid correlation ID
+     * <p>Read/sign require UUID v4 because their application boundary and Saga
+     * use that contract. Other routes retain the existing UUID behavior.
+     * Missing or unusable client values are replaced, not copied downstream.</p>
      */
-    private static String resolveCorrelationId(String rawValue) {
+    private static String resolveCorrelationId(String rawValue, boolean requireVersionFour) {
         if (rawValue != null && !rawValue.isBlank()) {
             try {
-                return UUID.fromString(rawValue).toString();
+                UUID parsed = UUID.fromString(rawValue);
+                if (!requireVersionFour || (parsed.version() == 4 && parsed.variant() == 2)) {
+                    return parsed.toString();
+                }
             } catch (IllegalArgumentException ignored) {
-                // Invalid client-provided correlation ID is replaced by a new canonical UUID.
+                // Replace an unusable client trace ID with a fresh UUID v4.
             }
         }
-
         return UUID.randomUUID().toString();
     }
+
 }

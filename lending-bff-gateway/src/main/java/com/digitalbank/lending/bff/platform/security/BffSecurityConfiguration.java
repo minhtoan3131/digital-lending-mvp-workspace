@@ -22,6 +22,10 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.web.SecurityFilterChain;
 
+import com.digitalbank.lending.bff.platform.error.LoanApplicationSecurityErrorHandler;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
+
 /**
  * Configures security for the BFF service.
  *
@@ -46,29 +50,32 @@ class BffSecurityConfiguration {
     private static final String APPLICATION_SUBMIT_SCOPE = "SCOPE_lending.application.submit";
 
     /**
-     * Creates the HTTP security rules for BFF.
-     *
-     * <p>The BFF does not use server session, form login, basic login,
-     * or logout. Each request must bring its own Bearer token.
-     *
-     * <p>The configured error handlers make security errors use the same
-     * response format as other BFF errors.
-     *
-     * @param http                               the Spring HTTP security builder
-     * @param customerJwtAuthenticationConverter converter for customer JWT scopes
-     * @param authenticationEntryPoint           handler for authentication failures
-     * @param accessDeniedHandler                handler for access denied errors
-     * @return the security filter chain for BFF
-     * @throws Exception if Spring Security cannot build the filter chain
+     * Opens each customer operation only to its exact scope and HTTP route.
+     * New application routes use their own security error contract.
      */
     @Bean
     SecurityFilterChain bffSecurityFilterChain(
             HttpSecurity http,
             CustomerJwtAuthenticationConverter customerJwtAuthenticationConverter,
             BffAuthenticationEntryPoint authenticationEntryPoint,
-            BffAccessDeniedHandler accessDeniedHandler
-    ) throws Exception {
-        http
+            BffAccessDeniedHandler accessDeniedHandler,
+            LoanApplicationSecurityErrorHandler loanApplicationErrors) throws Exception {
+        AuthenticationEntryPoint entryPoint = (request, response, exception) -> {
+            if (LoanApplicationPublicRoutes.matches(request)) {
+                loanApplicationErrors.commence(request, response, exception);
+            } else {
+                authenticationEntryPoint.commence(request, response, exception);
+            }
+        };
+        AccessDeniedHandler deniedHandler = (request, response, exception) -> {
+            if (LoanApplicationPublicRoutes.matches(request)) {
+                loanApplicationErrors.handle(request, response, exception);
+            } else {
+                accessDeniedHandler.handle(request, response, exception);
+            }
+        };
+
+        return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -81,25 +88,23 @@ class BffSecurityConfiguration {
                         .hasAuthority(DOCUMENT_UPLOAD_SCOPE)
                         .requestMatchers(HttpMethod.POST, "/api/v1/loan-applications")
                         .hasAuthority(APPLICATION_SUBMIT_SCOPE)
-                        .anyRequest().denyAll()
-                )
+                        .requestMatchers(LoanApplicationPublicRoutes.READ)
+                        .hasAuthority("SCOPE_lending.application.read")
+                        .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler)
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(deniedHandler)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(
-                                customerJwtAuthenticationConverter
-                        ))
-                )
-                .exceptionHandling(exceptionHandling -> exceptionHandling
-                        .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler)
-                )
+                                customerJwtAuthenticationConverter)))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(deniedHandler))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
-                .logout(AbstractHttpConfigurer::disable);
-
-        return http.build();
+                .logout(AbstractHttpConfigurer::disable)
+                .build();
     }
+
 
     /**
      * Creates the JWT decoder for Customer JWT tokens.

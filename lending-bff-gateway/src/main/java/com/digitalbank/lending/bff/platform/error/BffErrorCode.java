@@ -77,6 +77,40 @@ public enum BffErrorCode {
      */
     IDEMPOTENCY_PAYLOAD_CONFLICT,
 
+    /**
+     * The caller has no valid customer authentication on the read/sign APIs.
+     */
+    AUTHENTICATION_REQUIRED,
+
+    /**
+     * The caller does not have the required scope on the read/sign APIs.
+     */
+    ACCESS_DENIED,
+
+    /**
+     * The application is missing or belongs to another customer.
+     */
+    RESOURCE_NOT_FOUND,
+
+    /**
+     * The application state or signed version does not allow this operation.
+     */
+    APPLICATION_STATE_CONFLICT,
+
+    /**
+     * Another request changed the application before this update completed.
+     */
+    CONCURRENT_UPDATE_CONFLICT,
+
+    /**
+     * The OTP has a valid format but could not be verified.
+     */
+    OTP_VERIFICATION_FAILED,
+
+    /**
+     * An unexpected BFF failure is returned without private error details.
+     */
+    INTERNAL_PROCESSING_ERROR,
 
 
 }
