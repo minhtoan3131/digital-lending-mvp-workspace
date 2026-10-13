@@ -122,8 +122,8 @@ final class InternalLoanApplicationExceptionHandler {
             SagaErrorCode code,
             HttpServletRequest request) {
         String correlationId = correlationId(request);
+        // The filter already writes the response header. Keep the same ID in error metadata.
         return ResponseEntity.status(status)
-                .header(CorrelationContext.HEADER_NAME, correlationId)
                 .body(responseFactory.create(code, correlationId));
     }
 

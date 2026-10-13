@@ -74,7 +74,7 @@ class InternalLoanApplicationFlowWebIT extends AbstractSagaWebIT {
         assertThat(view.approvedAmount()).isEqualTo(before.approvedAmount());
         assertThat(view.contractSigned()).isFalse();
         assertThat(view.disbursementTransactionId()).isNull();
-        assertThat(response.getHeader("X-Correlation-ID")).isEqualTo(CORRELATION_ID);
+        assertThat(response.getHeaders("X-Correlation-ID")).containsExactly(CORRELATION_ID);
         assertThat(reload()).isEqualTo(before);
     }
 
@@ -84,6 +84,7 @@ class InternalLoanApplicationFlowWebIT extends AbstractSagaWebIT {
         LoanApplicationData before = store.insert(application(LoanApplicationStatus.APPROVED));
         var first = mockMvc.perform(signRequest(APPLICATION_ID, SUBJECT, CIF, "1.0", "123456"))
                 .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(first.getHeaders("X-Correlation-ID")).containsExactly(CORRELATION_ID);
         var firstResult = objectMapper.readValue(
                 first.getContentAsString(), InternalContractSignatureResponse.class);
         LoanApplicationData signed = reload();
@@ -97,6 +98,7 @@ class InternalLoanApplicationFlowWebIT extends AbstractSagaWebIT {
         // Replay is structurally valid but must not verify this different OTP again.
         var replay = mockMvc.perform(signRequest(APPLICATION_ID, SUBJECT, CIF, "1.0", "000000"))
                 .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(replay.getHeaders("X-Correlation-ID")).containsExactly(CORRELATION_ID);
         var replayResult = objectMapper.readValue(
                 replay.getContentAsString(), InternalContractSignatureResponse.class);
         assertThat(replayResult).isEqualTo(firstResult);
@@ -113,6 +115,7 @@ class InternalLoanApplicationFlowWebIT extends AbstractSagaWebIT {
         var conflict = mockMvc.perform(
                         signRequest(APPLICATION_ID, SUBJECT, CIF, "1.00", "123456"))
                 .andExpect(status().isConflict()).andReturn().getResponse();
+        assertThat(conflict.getHeaders("X-Correlation-ID")).containsExactly(CORRELATION_ID);
         assertThat(error(conflict.getContentAsString()).error().code())
                 .isEqualTo("APPLICATION_STATE_CONFLICT");
         assertThat(reload()).isEqualTo(signed);
@@ -167,8 +170,8 @@ class InternalLoanApplicationFlowWebIT extends AbstractSagaWebIT {
                     .andExpect(status().isNotFound()).andReturn().getResponse();
             assertThat(error(read.getContentAsString()).error()).isEqualTo(expected);
             assertThat(error(sign.getContentAsString()).error()).isEqualTo(expected);
-            assertThat(read.getHeader("X-Correlation-ID")).isEqualTo(CORRELATION_ID);
-            assertThat(sign.getHeader("X-Correlation-ID")).isEqualTo(CORRELATION_ID);
+            assertThat(read.getHeaders("X-Correlation-ID")).containsExactly(CORRELATION_ID);
+            assertThat(sign.getHeaders("X-Correlation-ID")).containsExactly(CORRELATION_ID);
         }
         var missingSign = mockMvc.perform(signRequest(MISSING_ID, SUBJECT, CIF, "1.0", "123456"))
                 .andExpect(status().isNotFound()).andReturn().getResponse();

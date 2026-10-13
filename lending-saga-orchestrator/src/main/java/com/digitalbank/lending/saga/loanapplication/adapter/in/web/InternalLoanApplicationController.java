@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
  * validates transport input, and the existing use cases enforce ownership,
  * state, OTP, replay, and transaction rules. This controller does not access
  * a repository or log request data.</p>
+ *
+ * <p>The correlation filter owns the response header. These methods must not
+ * append another correlation header when returning their response bodies.</p>
  */
 @RestController
 @RequestMapping("/internal/v1/loan-applications")
@@ -54,9 +57,7 @@ final class InternalLoanApplicationController {
         var query = requestMapper.toQuery(
                 loanApplicationId, customerSubject, cifCode, correlationId);
         var response = InternalLoanApplicationResponse.from(getUseCase.get(query));
-        return ResponseEntity.ok()
-                .header(CorrelationContext.HEADER_NAME, query.correlationId().toString())
-                .body(response);
+        return ResponseEntity.ok().body(response);
     }
 
     /**
@@ -77,8 +78,6 @@ final class InternalLoanApplicationController {
         var command = requestMapper.toCommand(
                 loanApplicationId, customerSubject, cifCode, correlationId, request);
         var response = InternalContractSignatureResponse.from(signUseCase.sign(command));
-        return ResponseEntity.ok()
-                .header(CorrelationContext.HEADER_NAME, command.correlationId().toString())
-                .body(response);
+        return ResponseEntity.ok().body(response);
     }
 }
