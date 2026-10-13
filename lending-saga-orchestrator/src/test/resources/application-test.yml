@@ -2,6 +2,13 @@ spring:
   application:
     name: lending-saga-orchestrator
 
+  datasource:
+    hikari:
+      # Cached test contexts share one PostgreSQL server. Keep each pool small
+      # while allowing the two-request concurrency tests to use separate connections.
+      maximum-pool-size: 4
+      minimum-idle: 1
+
   jpa:
     open-in-view: false
     hibernate:
