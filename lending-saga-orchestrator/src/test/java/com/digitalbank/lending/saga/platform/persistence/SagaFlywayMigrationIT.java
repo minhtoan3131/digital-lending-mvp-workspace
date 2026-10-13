@@ -155,4 +155,39 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
         assertThat(migrationCount).isEqualTo(1);
     }
 
+    /**
+     * Verifies that a clean database creates the security audit event table.
+     */
+    @Test
+    void flywayMigration_ShouldCreateSecurityAuditEventTable_WhenApplicationStarts() {
+        Integer tableCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name = 'security_audit_event'
+                """,
+                Integer.class);
+
+        assertThat(tableCount).isEqualTo(1);
+    }
+
+    /**
+     * Verifies that Flyway records the V6 audit migration as successful.
+     */
+    @Test
+    void flywayMigration_ShouldRecordSecurityAuditMigration_WhenItSucceeds() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE script = 'V6__create_security_audit_event.sql'
+                  AND success = true
+                """,
+                Integer.class);
+
+        assertThat(migrationCount).isEqualTo(1);
+    }
+
+
 }
