@@ -1,0 +1,4 @@
+scenario=internal-customer-read
+httpStatus=401
+correlationId=acc4ffb5-c4e7-4213-a51d-ffe7dd803fd6
+providerCalls=0

@@ -1,0 +1,11 @@
+{
+  "id": "0b8d6385-a632-40fb-8707-ddb1a148dd32",
+  "signed": true,
+  "status": "APPROVED",
+  "version": 2,
+  "signedAt": "2026-10-13T06:59:05.281501+00:00",
+  "updatedAt": "2026-10-13T06:59:05.281501+00:00",
+  "approvedAmount": 50000000,
+  "contractVersion": "1.0",
+  "requestedAmount": 50000000
+}

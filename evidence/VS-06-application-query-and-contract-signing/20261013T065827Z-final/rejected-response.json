@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "APPLICATION_STATE_CONFLICT",
+    "message": "The application is not in a valid state for this operation.",
+    "retryable": false,
+    "details": []
+  },
+  "meta": {
+    "correlationId": "4d0b0703-c3a3-4fc6-8934-258a8a1825ee",
+    "timestamp": "2026-10-13T06:59:03.993330Z"
+  }
+}

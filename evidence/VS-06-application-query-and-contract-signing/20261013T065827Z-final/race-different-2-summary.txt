@@ -1,0 +1,4 @@
+scenario=race-different-2
+httpStatus=200
+correlationId=f3e4d4c4-575d-4afc-8562-8d63706db482
+providerCalls=0

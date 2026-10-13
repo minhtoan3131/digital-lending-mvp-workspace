@@ -1,0 +1,4 @@
+scenario=first-sign
+httpStatus=200
+correlationId=c47fd98c-85db-4add-b276-d1dd0d9c62d7
+providerCalls=0

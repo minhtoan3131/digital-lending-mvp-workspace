@@ -1,0 +1,20 @@
+{
+  "data": {
+    "loanApplicationId": "0b8d6385-a632-40fb-8707-ddb1a148dd32",
+    "productCode": "CONSUMER_CASH_LOAN_V1",
+    "requestedAmount": 50000000,
+    "approvedAmount": 50000000,
+    "currency": "VND",
+    "termMonths": 24,
+    "loanPurpose": "REDACTED",
+    "applicationStatus": "APPROVED",
+    "contractSigned": true,
+    "submittedAt": "2026-10-13T06:58:36.524434Z",
+    "updatedAt": "2026-10-13T06:59:05.281501Z",
+    "disbursementTransactionId": null
+  },
+  "meta": {
+    "correlationId": "ad874b33-3974-43bf-961a-b526393ed6ea",
+    "timestamp": "2026-10-13T06:59:05.640053Z"
+  }
+}

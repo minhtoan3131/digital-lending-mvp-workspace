@@ -1,0 +1,12 @@
+{
+  "data": {
+    "loanApplicationId": "0b8d6385-a632-40fb-8707-ddb1a148dd32",
+    "contractVersion": "1.0",
+    "contractSigned": true,
+    "contractSignedAt": "2026-10-13T06:59:05.281501Z"
+  },
+  "meta": {
+    "correlationId": "4aae8f83-3e42-4b64-8a41-aabeb069a374",
+    "timestamp": "2026-10-13T06:59:05.986349Z"
+  }
+}

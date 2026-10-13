@@ -1,0 +1,1 @@
+ContractSigningConcurrencyIT successfulRuns=3 requiredRuns=3

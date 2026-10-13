@@ -1,0 +1,4 @@
+scenario=read-after
+httpStatus=200
+correlationId=ad874b33-3974-43bf-961a-b526393ed6ea
+providerCalls=0

@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "AUTHENTICATION_REQUIRED",
+    "message": "Authentication is required.",
+    "retryable": false,
+    "details": []
+  },
+  "meta": {
+    "correlationId": "e26d2a22-b9a9-4fec-bb32-9d81f6c40144",
+    "timestamp": "2026-10-13T06:59:04.641001Z"
+  }
+}
