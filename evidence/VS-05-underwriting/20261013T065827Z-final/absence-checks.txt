@@ -1,0 +1,9 @@
+unexpectedFinancialTableCount=0
+nonterminalExecutionCountBeforeRun=0
+duplicateExecutionCountAcrossScenarios=0
+unexpectedProviderCallsAcrossScenarios=0
+replayProviderCallsAcrossScenarios=0
+contractSignedAcrossScenarios=false
+customerTokenLogMatches=0
+tokenLikeLogMatches=0
+rawRequestDataLogMatches=0

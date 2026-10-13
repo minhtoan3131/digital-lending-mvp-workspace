@@ -1,0 +1,7 @@
+commitSha=334664b95587541b178c63cad5169e37fce384a7
+runtimeProfile=local
+javaVersion=openjdk version "21.0.6" 2025-01-21
+postgresVersion=16.14
+bffBaseUrl=http://127.0.0.1:8080
+sagaBaseUrl=http://127.0.0.1:8081
+simulatorBaseUrl=http://127.0.0.1:8082
