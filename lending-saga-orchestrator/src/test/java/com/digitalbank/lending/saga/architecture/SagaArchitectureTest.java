@@ -8,6 +8,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.digitalbank.lending.saga.audit.api.SecurityAuditEventStorePort;
+import java.util.Arrays;
+import org.junit.jupiter.api.Test;
+
 @AnalyzeClasses(
         packages = "com.digitalbank.lending.saga",
         importOptions = ImportOption.DoNotIncludeTests.class
@@ -62,6 +69,48 @@ class SagaArchitectureTest {
                     .that().resideOutsideOfPackage("..audit..")
                     .should().dependOnClassesThat()
                     .resideInAPackage("..audit.internal..");
+
+    @ArchTest
+    static final ArchRule audit_api_must_not_depend_on_implementation =
+            noClasses()
+                    .that().resideInAPackage("..audit.api..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..audit.internal..",
+                            "..platform.persistence..",
+                            "org.springframework..",
+                            "jakarta.persistence..",
+                            "org.hibernate..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule audit_internal_must_not_depend_on_persistence_implementation =
+            noClasses()
+                    .that().resideInAPackage("..audit.internal..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..platform.persistence.audit..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule audit_persistence_adapter_must_implement_store_port =
+            classes()
+                    .that().haveSimpleName("JpaSecurityAuditEventStoreAdapter")
+                    .should().implement(SecurityAuditEventStorePort.class);
+
+    @ArchTest
+    static final ArchRule loan_application_web_must_not_access_audit_persistence =
+            noClasses()
+                    .that().resideInAPackage("..loanapplication.adapter.in.web..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..platform.persistence.audit..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule audit_must_not_expose_rest_controller =
+            noClasses()
+                    .that().resideInAPackage("..audit..")
+                    .should().beAnnotatedWith(RestController.class)
+                    .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule query_internal_must_not_be_used_by_other_modules =
@@ -334,6 +383,17 @@ class SagaArchitectureTest {
                             "..dlq..",
                             "..fee..")
                     .allowEmptyShould(true);
+
+    /**
+     * Protects the runtime audit boundary from accidental update or delete methods.
+     */
+    @Test
+    void securityAuditStorePort_ShouldExposeAppendOnly_WhenMethodsAreListed() {
+        assertThat(Arrays.stream(SecurityAuditEventStorePort.class.getDeclaredMethods())
+                .map(method -> method.getName())
+                .toList())
+                .containsExactly("append");
+    }
 
 
 }
