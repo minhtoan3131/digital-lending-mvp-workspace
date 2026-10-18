@@ -15,6 +15,11 @@ import com.digitalbank.lending.saga.audit.api.SecurityAuditEventStorePort;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
+import org.springframework.transaction.annotation.Transactional;
+
+
 @AnalyzeClasses(
         packages = "com.digitalbank.lending.saga",
         importOptions = ImportOption.DoNotIncludeTests.class
@@ -395,5 +400,26 @@ class SagaArchitectureTest {
                 .containsExactly("append");
     }
 
+
+    @ArchTest
+    static final ArchRule security_audit_service_must_not_own_transaction =
+            noClasses()
+                    .that().haveSimpleName("RecordSecurityAuditEventService")
+                    .should().beAnnotatedWith(Transactional.class);
+
+    @ArchTest
+    static final ArchRule security_audit_service_methods_must_not_own_transaction =
+            noMethods()
+                    .that().areDeclaredInClassesThat()
+                    .haveSimpleName("RecordSecurityAuditEventService")
+                    .should().beAnnotatedWith(Transactional.class);
+
+    @ArchTest
+    static final ArchRule security_audit_transaction_public_methods_must_be_transactional =
+            methods()
+                    .that().areDeclaredInClassesThat()
+                    .haveSimpleName("SecurityAuditTransaction")
+                    .and().arePublic()
+                    .should().beAnnotatedWith(Transactional.class);
 
 }
