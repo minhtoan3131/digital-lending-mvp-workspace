@@ -128,8 +128,13 @@ class ContractSigningSafetyIT extends AbstractContractSigningIT {
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
                 """, String.class);
-        assertThat(tables).containsExactlyInAnyOrder("persistence_probe", "loan_application",
-                "loan_document_reference", "idempotency_record", "underwriting_execution",
+        assertThat(tables).containsExactlyInAnyOrder(
+                "persistence_probe",
+                "loan_application",
+                "loan_document_reference",
+                "idempotency_record",
+                "underwriting_execution",
+                "security_audit_event",
                 "flyway_schema_history");
         Integer otpColumns = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM information_schema.columns
