@@ -16,6 +16,8 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
+import com.digitalbank.lending.saga.audit.api.RecordSecurityAuditEventUseCase;
+
 
 /** Protects the existing loan application boundaries without reorganizing production packages. */
 @AnalyzeClasses(packages = "com.digitalbank.lending.saga",
@@ -79,10 +81,25 @@ class LoanApplicationArchitectureTest {
             .should().haveNameMatching("(?i).*otp.*");
 
     @ArchTest
-    static final ArchRule signing_must_not_depend_on_future_workflows = noClasses()
-            .that().resideInAnyPackage("..loanapplication.api..", "..loanapplication.internal..")
-            .should().dependOnClassesThat().resideInAnyPackage(
-                    "..disbursement..", "..outbox..", "..dlq..", "..audit..");
+    static final ArchRule loan_application_must_not_depend_on_future_workflows =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..loanapplication.api..",
+                            "..loanapplication.internal..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "..disbursement..",
+                            "..outbox..",
+                            "..dlq..");
+
+    @ArchTest
+    static final ArchRule web_must_not_record_security_audit_directly =
+            noClasses()
+                    .that().resideInAPackage(
+                            "..loanapplication.adapter.in.web..")
+                    .should().dependOnClassesThat()
+                    .haveFullyQualifiedName(
+                            RecordSecurityAuditEventUseCase.class.getName());
+
 
     @Test
     void status_ShouldKeepSigningAsAFlag_WhenCanonicalStatesAreListed() {

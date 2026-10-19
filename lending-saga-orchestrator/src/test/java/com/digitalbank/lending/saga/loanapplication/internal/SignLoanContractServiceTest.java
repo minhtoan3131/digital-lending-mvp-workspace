@@ -3,6 +3,14 @@ package com.digitalbank.lending.saga.loanapplication.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.digitalbank.lending.saga.audit.api.RecordSecurityAuditEventCommand;
+import com.digitalbank.lending.saga.audit.api.RecordSecurityAuditEventUseCase;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditAction;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditEventType;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditOutcome;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditPrincipalType;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditReasonCode;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditResourceType;
 import com.digitalbank.lending.saga.loanapplication.api.ApplyContractSignatureCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ApplyUnderwritingDecisionCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ApplicationStateConflictException;
@@ -22,6 +30,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -36,6 +45,10 @@ class SignLoanContractServiceTest {
 
     private static final UUID APPLICATION_ID =
             UUID.fromString("11111111-1111-4111-8111-111111111111");
+    private static final UUID MISSING_ID =
+            UUID.fromString("99999999-9999-4999-8999-999999999999");
+    private static final String OTHER_SUBJECT = "customer-user-999";
+    private static final String OTHER_CIF = "CIF999999";
     private static final UUID CORRELATION_ID =
             UUID.fromString("22222222-2222-4222-8222-222222222222");
     private static final String CUSTOMER_SUBJECT = "customer-user-001";
@@ -86,43 +99,91 @@ class SignLoanContractServiceTest {
     }
 
     @Test
-    void sign_ShouldRejectWithoutOtpOrWrite_WhenDifferentVersionWasAlreadySigned() {
+    void sign_ShouldAuditWithoutOtpOrWrite_WhenDifferentVersionWasAlreadySigned() {
         FakeLoanApplicationStore store = new FakeLoanApplicationStore(
                 signed(DIFFERENT_CONTRACT_VERSION, OTHER_SIGNED_AT, 4));
-        RecordingOtpVerificationPort otp = new RecordingOtpVerificationPort(true);
+        RecordingOtpVerificationPort otp =
+                new RecordingOtpVerificationPort(true);
+        RecordingAuditUseCase audit = new RecordingAuditUseCase();
 
-        assertThatThrownBy(() -> service(store, otp).sign(
+        assertThatThrownBy(() -> service(store, otp, audit).sign(
                 command(REQUESTED_CONTRACT_VERSION, VALID_OTP)))
                 .isInstanceOf(ApplicationStateConflictException.class);
+
+        assertThat(audit.commands()).containsExactly(expectedAudit(
+                SecurityAuditEventType.APPLICATION_STATE_GUARD_REJECTED,
+                SecurityAuditReasonCode.CONTRACT_VERSION_CONFLICT,
+                CUSTOMER_SUBJECT));
         assertThat(otp.verificationCount()).isZero();
         assertThat(store.signatureUpdateCount()).isZero();
     }
 
     @Test
-    void sign_ShouldRejectWithoutOtpOrWrite_WhenApplicationIsNotApproved() {
-        FakeLoanApplicationStore store = new FakeLoanApplicationStore(pending());
-        RecordingOtpVerificationPort otp = new RecordingOtpVerificationPort(true);
+    void sign_ShouldAuditWithoutOtpOrWrite_WhenApplicationIsNotApproved() {
+        FakeLoanApplicationStore store =
+                new FakeLoanApplicationStore(pending());
+        RecordingOtpVerificationPort otp =
+                new RecordingOtpVerificationPort(true);
+        RecordingAuditUseCase audit = new RecordingAuditUseCase();
 
-        assertThatThrownBy(() -> service(store, otp).sign(
+        assertThatThrownBy(() -> service(store, otp, audit).sign(
                 command(REQUESTED_CONTRACT_VERSION, VALID_OTP)))
                 .isInstanceOf(ApplicationStateConflictException.class);
+
+        assertThat(audit.commands()).containsExactly(expectedAudit(
+                SecurityAuditEventType.APPLICATION_STATE_GUARD_REJECTED,
+                SecurityAuditReasonCode.APPLICATION_NOT_APPROVED,
+                CUSTOMER_SUBJECT));
         assertThat(otp.verificationCount()).isZero();
         assertThat(store.signatureUpdateCount()).isZero();
     }
 
     @Test
-    void sign_ShouldReturnNeutralNotFoundWithoutOtpOrWrite_WhenOwnershipDoesNotMatch() {
-        FakeLoanApplicationStore store = new FakeLoanApplicationStore(unsignedApproved(0));
-        store.hideOwnedApplication();
-        RecordingOtpVerificationPort otp = new RecordingOtpVerificationPort(true);
+    void sign_ShouldAuditAndReturnNeutralNotFound_WhenOwnershipDoesNotMatch() {
+        FakeLoanApplicationStore store =
+                new FakeLoanApplicationStore(unsignedApproved(0));
+        RecordingOtpVerificationPort otp =
+                new RecordingOtpVerificationPort(true);
+        RecordingAuditUseCase audit = new RecordingAuditUseCase();
 
-        assertThatThrownBy(() -> service(store, otp).sign(
-                command(REQUESTED_CONTRACT_VERSION, VALID_OTP)))
+        assertThatThrownBy(() -> service(store, otp, audit).sign(command(
+                APPLICATION_ID,
+                OTHER_SUBJECT,
+                OTHER_CIF,
+                REQUESTED_CONTRACT_VERSION,
+                VALID_OTP)))
                 .isInstanceOf(LoanApplicationNotFoundException.class)
                 .hasMessage("The requested resource was not found.");
+
+        assertThat(audit.commands()).containsExactly(expectedAudit(
+                SecurityAuditEventType.RESOURCE_OWNERSHIP_VIOLATION,
+                SecurityAuditReasonCode.OWNERSHIP_MISMATCH,
+                OTHER_SUBJECT));
         assertThat(otp.verificationCount()).isZero();
         assertThat(store.signatureUpdateCount()).isZero();
     }
+
+    @Test
+    void sign_ShouldReturnNotFoundWithoutAudit_WhenApplicationIsMissing() {
+        FakeLoanApplicationStore store =
+                new FakeLoanApplicationStore(unsignedApproved(0));
+        RecordingOtpVerificationPort otp =
+                new RecordingOtpVerificationPort(true);
+        RecordingAuditUseCase audit = new RecordingAuditUseCase();
+
+        assertThatThrownBy(() -> service(store, otp, audit).sign(command(
+                MISSING_ID,
+                CUSTOMER_SUBJECT,
+                CIF_CODE,
+                REQUESTED_CONTRACT_VERSION,
+                VALID_OTP)))
+                .isInstanceOf(LoanApplicationNotFoundException.class);
+
+        assertThat(audit.commands()).isEmpty();
+        assertThat(otp.verificationCount()).isZero();
+        assertThat(store.signatureUpdateCount()).isZero();
+    }
+
 
     @Test
     void sign_ShouldRejectWithoutWrite_WhenOtpIsInvalid() {
@@ -171,16 +232,23 @@ class SignLoanContractServiceTest {
 
     @Test
     void sign_ShouldReportStateConflict_WhenConcurrentRequestSignedDifferentVersion() {
-        FakeLoanApplicationStore store = new FakeLoanApplicationStore(unsignedApproved(0));
-        store.rejectNextApplyWith(signed(DIFFERENT_CONTRACT_VERSION, OTHER_SIGNED_AT, 1));
-        RecordingOtpVerificationPort otp = new RecordingOtpVerificationPort(true);
+        FakeLoanApplicationStore store =
+                new FakeLoanApplicationStore(unsignedApproved(0));
+        store.rejectNextApplyWith(
+                signed(DIFFERENT_CONTRACT_VERSION, OTHER_SIGNED_AT, 1));
+        RecordingOtpVerificationPort otp =
+                new RecordingOtpVerificationPort(true);
+        RecordingAuditUseCase audit = new RecordingAuditUseCase();
 
-        assertThatThrownBy(() -> service(store, otp).sign(
+        assertThatThrownBy(() -> service(store, otp, audit).sign(
                 command(REQUESTED_CONTRACT_VERSION, VALID_OTP)))
                 .isInstanceOf(ApplicationStateConflictException.class);
+
         assertThat(store.currentApplication().contractVersion())
                 .isEqualTo(DIFFERENT_CONTRACT_VERSION);
+        assertThat(audit.commands()).isEmpty();
     }
+
 
     @Test
     void sign_ShouldReportConcurrentConflict_WhenUnsignedApprovedVersionChanged() {
@@ -199,18 +267,43 @@ class SignLoanContractServiceTest {
     private static SignLoanContractService service(
             FakeLoanApplicationStore store,
             ContractOtpVerificationPort otp) {
+        return service(store, otp, new RecordingAuditUseCase());
+    }
+
+    private static SignLoanContractService service(
+            FakeLoanApplicationStore store,
+            ContractOtpVerificationPort otp,
+            RecordSecurityAuditEventUseCase auditUseCase) {
         return new SignLoanContractService(
                 store,
                 otp,
+                auditUseCase,
                 new ContractSigningTransaction(store),
                 CLOCK);
     }
 
-    private static SignLoanContractCommand command(String contractVersion, String otpCode) {
-        return new SignLoanContractCommand(
+
+    private static SignLoanContractCommand command(
+            String contractVersion,
+            String otpCode) {
+        return command(
                 APPLICATION_ID,
                 CUSTOMER_SUBJECT,
                 CIF_CODE,
+                contractVersion,
+                otpCode);
+    }
+
+    private static SignLoanContractCommand command(
+            UUID applicationId,
+            String customerSubject,
+            String cifCode,
+            String contractVersion,
+            String otpCode) {
+        return new SignLoanContractCommand(
+                applicationId,
+                customerSubject,
+                cifCode,
                 CORRELATION_ID,
                 contractVersion,
                 otpCode);
@@ -313,15 +406,10 @@ class SignLoanContractServiceTest {
 
         private LoanApplicationData current;
         private LoanApplicationData stateAfterRejectedApply;
-        private boolean visibleToOwner = true;
         private int signatureUpdateCount;
 
         private FakeLoanApplicationStore(LoanApplicationData current) {
             this.current = current;
-        }
-
-        void hideOwnedApplication() {
-            visibleToOwner = false;
         }
 
         void rejectNextApplyWith(LoanApplicationData durableState) {
@@ -343,7 +431,11 @@ class SignLoanContractServiceTest {
 
         @Override
         public Optional<LoanApplicationData> findById(UUID loanApplicationId) {
-            return Optional.ofNullable(current);
+            if (current == null
+                    || !current.loanApplicationId().equals(loanApplicationId)) {
+                return Optional.empty();
+            }
+            return Optional.of(current);
         }
 
         @Override
@@ -351,7 +443,7 @@ class SignLoanContractServiceTest {
                 UUID loanApplicationId,
                 String customerSubject,
                 String cifCode) {
-            if (!visibleToOwner || current == null) {
+            if (current == null) {
                 return Optional.empty();
             }
             boolean matches = current.loanApplicationId().equals(loanApplicationId)
@@ -404,4 +496,40 @@ class SignLoanContractServiceTest {
             return true;
         }
     }
+
+    private static RecordSecurityAuditEventCommand expectedAudit(
+            SecurityAuditEventType eventType,
+            SecurityAuditReasonCode reasonCode,
+            String principalId) {
+        return new RecordSecurityAuditEventCommand(
+                eventType,
+                SecurityAuditPrincipalType.CUSTOMER,
+                principalId,
+                SecurityAuditAction.SIGN_CONTRACT,
+                SecurityAuditResourceType.LOAN_APPLICATION,
+                APPLICATION_ID,
+                SecurityAuditOutcome.REJECTED,
+                reasonCode,
+                CORRELATION_ID);
+    }
+
+    /**
+     * Records audit commands so service tests can assert exact classification.
+     */
+    private static final class RecordingAuditUseCase
+            implements RecordSecurityAuditEventUseCase {
+
+        private final List<RecordSecurityAuditEventCommand> commands =
+                new ArrayList<>();
+
+        @Override
+        public void record(RecordSecurityAuditEventCommand command) {
+            commands.add(command);
+        }
+
+        List<RecordSecurityAuditEventCommand> commands() {
+            return List.copyOf(commands);
+        }
+    }
+
 }

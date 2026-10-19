@@ -1,5 +1,13 @@
 package com.digitalbank.lending.saga.loanapplication.internal;
 
+import com.digitalbank.lending.saga.audit.api.RecordSecurityAuditEventCommand;
+import com.digitalbank.lending.saga.audit.api.RecordSecurityAuditEventUseCase;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditAction;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditEventType;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditOutcome;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditPrincipalType;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditReasonCode;
+import com.digitalbank.lending.saga.audit.api.SecurityAuditResourceType;
 import com.digitalbank.lending.saga.loanapplication.api.ApplyContractSignatureCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ApplicationStateConflictException;
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
@@ -20,29 +28,37 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Coordinates signing and records safe outcomes only after the write commits.
+ * Coordinates ownership, replay, state, OTP, and guarded contract signing.
  *
- * <p>Callers must start outside a transaction. OTP verification occurs before
- * the separate short write transaction. Ownership, replay, and state checks
- * remain before OTP. No request data or raw exception is logged.</p>
+ * <p>Callers must start outside a transaction. Required ownership and
+ * initial-state rejection audits commit before their classified exceptions
+ * are thrown. OTP verification and the signature write run only after those
+ * guards pass.</p>
+ *
+ * <p>Conflicts discovered after the write attempt are concurrency outcomes,
+ * not initial state-guard violations, and do not create security audit events.</p>
  */
 @Component
 final class SignLoanContractService implements SignLoanContractUseCase {
 
-    private static final Logger log = LoggerFactory.getLogger(SignLoanContractService.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(SignLoanContractService.class);
 
     private final LoanApplicationStore loanApplicationStore;
     private final ContractOtpVerificationPort otpVerificationPort;
+    private final RecordSecurityAuditEventUseCase auditUseCase;
     private final ContractSigningTransaction transaction;
     private final Clock clock;
 
     SignLoanContractService(
             LoanApplicationStore loanApplicationStore,
             ContractOtpVerificationPort otpVerificationPort,
+            RecordSecurityAuditEventUseCase auditUseCase,
             ContractSigningTransaction transaction,
             Clock clock) {
         this.loanApplicationStore = loanApplicationStore;
         this.otpVerificationPort = otpVerificationPort;
+        this.auditUseCase = auditUseCase;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -52,6 +68,8 @@ final class SignLoanContractService implements SignLoanContractUseCase {
      *
      * @param command validated trusted input whose OTP is transient
      * @return the persisted signature without replay metadata
+     * @throws LoanApplicationNotFoundException when the row is missing or not owned
+     * @throws ApplicationStateConflictException when the initial state rejects signing
      * @throws IllegalStateException when the caller has already opened a transaction
      */
     @Override
@@ -60,29 +78,57 @@ final class SignLoanContractService implements SignLoanContractUseCase {
             throw new IllegalArgumentException("command must not be null");
         }
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("Contract signing must start outside a transaction");
+            throw new IllegalStateException(
+                    "Contract signing must start outside a transaction");
         }
         try {
-            LoanApplicationData application = loanApplicationStore.findOwnedById(
-                            command.loanApplicationId(),
-                            command.customerSubject(), command.cifCode())
+            LoanApplicationData application = loanApplicationStore
+                    .findById(command.loanApplicationId())
                     .orElseThrow(LoanApplicationNotFoundException::new);
+
+            if (!LoanApplicationOwnershipGuard.isOwnedBy(
+                    application,
+                    command.customerSubject(),
+                    command.cifCode())) {
+                recordRejection(
+                        command,
+                        SecurityAuditEventType.RESOURCE_OWNERSHIP_VIOLATION,
+                        SecurityAuditReasonCode.OWNERSHIP_MISMATCH);
+                throw new LoanApplicationNotFoundException();
+            }
+
             if (application.contractSigned()) {
                 if (application.contractVersion().equals(command.contractVersion())) {
                     completed("REPLAY", command);
                     return SignLoanContractResult.from(application);
                 }
+                recordRejection(
+                        command,
+                        SecurityAuditEventType.APPLICATION_STATE_GUARD_REJECTED,
+                        SecurityAuditReasonCode.CONTRACT_VERSION_CONFLICT);
                 throw new ApplicationStateConflictException();
             }
+
             if (application.applicationStatus() != LoanApplicationStatus.APPROVED) {
+                recordRejection(
+                        command,
+                        SecurityAuditEventType.APPLICATION_STATE_GUARD_REJECTED,
+                        SecurityAuditReasonCode.APPLICATION_NOT_APPROVED);
                 throw new ApplicationStateConflictException();
             }
+
             if (!otpVerificationPort.verify(command.otpCode())) {
                 throw new OtpVerificationFailedException();
             }
-            ApplyContractSignatureCommand persistenceCommand = new ApplyContractSignatureCommand(
-                    command.loanApplicationId(), command.customerSubject(), command.cifCode(),
-                    application.version(), command.contractVersion(), clock.instant());
+
+            ApplyContractSignatureCommand persistenceCommand =
+                    new ApplyContractSignatureCommand(
+                            command.loanApplicationId(),
+                            command.customerSubject(),
+                            command.cifCode(),
+                            application.version(),
+                            command.contractVersion(),
+                            clock.instant());
             ContractSigningTransaction.Outcome outcome =
                     transaction.sign(application, persistenceCommand);
 
@@ -110,15 +156,42 @@ final class SignLoanContractService implements SignLoanContractUseCase {
         }
     }
 
-    private static void completed(String outcome, SignLoanContractCommand command) {
-        log.info("Application operation completed. operation=SIGN_CONTRACT "
-                        + "outcome={} correlationId={}",
-                outcome, command.correlationId());
+    /**
+     * Commits one allowlisted rejection event before control returns to the branch.
+     */
+    private void recordRejection(
+            SignLoanContractCommand command,
+            SecurityAuditEventType eventType,
+            SecurityAuditReasonCode reasonCode) {
+        auditUseCase.record(new RecordSecurityAuditEventCommand(
+                eventType,
+                SecurityAuditPrincipalType.CUSTOMER,
+                command.customerSubject(),
+                SecurityAuditAction.SIGN_CONTRACT,
+                SecurityAuditResourceType.LOAN_APPLICATION,
+                command.loanApplicationId(),
+                SecurityAuditOutcome.REJECTED,
+                reasonCode,
+                command.correlationId()));
     }
 
-    private static void rejected(String outcome, SignLoanContractCommand command) {
-        log.warn("Application operation failed. operation=SIGN_CONTRACT "
+    private static void completed(
+            String outcome,
+            SignLoanContractCommand command) {
+        log.info(
+                "Application operation completed. operation=SIGN_CONTRACT "
                         + "outcome={} correlationId={}",
-                outcome, command.correlationId());
+                outcome,
+                command.correlationId());
+    }
+
+    private static void rejected(
+            String outcome,
+            SignLoanContractCommand command) {
+        log.warn(
+                "Application operation failed. operation=SIGN_CONTRACT "
+                        + "outcome={} correlationId={}",
+                outcome,
+                command.correlationId());
     }
 }
