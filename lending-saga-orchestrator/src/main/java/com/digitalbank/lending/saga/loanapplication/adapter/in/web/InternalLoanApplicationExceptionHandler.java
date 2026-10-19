@@ -1,5 +1,6 @@
 package com.digitalbank.lending.saga.loanapplication.adapter.in.web;
 
+import com.digitalbank.lending.saga.audit.api.SecurityAuditPersistenceException;
 import com.digitalbank.lending.saga.loanapplication.api.ApplicationStateConflictException;
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
 import com.digitalbank.lending.saga.loanapplication.api.ContractOtpVerificationUnavailableException;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
 
 /**
  * Maps read/sign failures to the stable internal error contract.
@@ -105,7 +107,22 @@ final class InternalLoanApplicationExceptionHandler {
     }
 
     /**
-     * Stops unexpected failures from reaching the foundation message logger.
+     * Maps required-audit failure without exposing its persistence cause.
+     */
+    @ExceptionHandler(SecurityAuditPersistenceException.class)
+    ResponseEntity<ApiErrorResponse> handleAuditPersistenceFailure(
+            HttpServletRequest request) {
+        log.error(
+                "Required security audit failed. correlationId={}",
+                correlationId(request));
+        return response(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                SagaErrorCode.INTERNAL_PROCESSING_ERROR,
+                request);
+    }
+
+    /**
+     * Stops other unexpected failures from reaching the foundation message logger.
      *
      * <p>Raw persistence and application exceptions may contain private data.
      * They are neither attached to this log statement nor returned as details.</p>

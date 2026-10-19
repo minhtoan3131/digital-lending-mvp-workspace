@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.digitalbank.lending.saga.audit.api.SecurityAuditPersistenceException;
 import com.digitalbank.lending.saga.loanapplication.api.ApplicationStateConflictException;
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
 import com.digitalbank.lending.saga.loanapplication.api.ContractOtpVerificationUnavailableException;
@@ -355,8 +356,17 @@ class InternalLoanApplicationContractTest {
                         422, "OTP_VERIFICATION_FAILED", false),
                 Arguments.of("OTP disabled", new ContractOtpVerificationUnavailableException(),
                         503, "SERVICE_TEMPORARILY_UNAVAILABLE", true),
+                Arguments.of(
+                        "required audit failure",
+                        new SecurityAuditPersistenceException(
+                                new IllegalStateException(
+                                        "private SQL details customer-user-001")),
+                        500,
+                        "INTERNAL_PROCESSING_ERROR",
+                        true),
                 Arguments.of("unexpected failure", new IllegalStateException(
                                 "private SQL details 123456 customer-user-001"),
                         500, "INTERNAL_PROCESSING_ERROR", true));
+
     }
 }
