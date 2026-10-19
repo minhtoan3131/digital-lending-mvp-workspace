@@ -46,6 +46,7 @@ class ContractSigningConcurrencyIT extends AbstractContractSigningIT {
         var replay = signUseCase.sign(command("1.0"));
         assertThat(replay).isEqualTo(outcomes.get(0).result());
         assertThat(reload()).isEqualTo(signed);
+        assertThat(auditCount()).isZero();
     }
 
     @Test
@@ -60,6 +61,7 @@ class ContractSigningConcurrencyIT extends AbstractContractSigningIT {
                 .findFirst().orElseThrow();
         assertThat(winner.result().contractVersion()).isEqualTo(winner.requestedVersion());
         assertSignature(before, reload(), winner.result());
+        assertThat(auditCount()).isZero();
     }
 
     /**
@@ -89,6 +91,7 @@ class ContractSigningConcurrencyIT extends AbstractContractSigningIT {
         assertThat(after.contractSigned()).isFalse();
         assertThat(after.contractVersion()).isNull();
         assertThat(after.contractSignedAt()).isNull();
+        assertThat(auditCount()).isZero();
     }
 
     @Test

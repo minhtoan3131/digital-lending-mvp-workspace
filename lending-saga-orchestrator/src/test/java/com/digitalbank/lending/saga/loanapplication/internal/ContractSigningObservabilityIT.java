@@ -88,7 +88,7 @@ class ContractSigningObservabilityIT extends AbstractContractSigningIT {
         LoanApplicationData signed = reload();
         int start = output.getAll().length();
         willReturn(Optional.of(unsigned)).willCallRealMethod().given(observedStore)
-                .findOwnedById(eq(APPLICATION_ID), eq(SUBJECT), eq(CIF));
+                .findById(eq(APPLICATION_ID));
 
         var result = signUseCase.sign(command("1.0"));
         assertThat(result.contractSignedAt()).isEqualTo(signed.contractSignedAt());
@@ -105,7 +105,7 @@ class ContractSigningObservabilityIT extends AbstractContractSigningIT {
         LoanApplicationData before = seedApproved();
         AtomicInteger reads = new AtomicInteger();
         willAnswer(invocation -> {
-            if (reads.incrementAndGet() == 2) {
+            if (reads.incrementAndGet() == 1) {
                 throw new DataAccessResourceFailureException(
                         PRIVATE_FAILURE + PRESENTED_OTP + SUBJECT + CIF + PRIVATE_TOKEN);
             }
@@ -148,7 +148,7 @@ class ContractSigningObservabilityIT extends AbstractContractSigningIT {
     @Test
     void get_ShouldLogSafeUnavailable_WhenStoreFails(CapturedOutput output) throws Exception {
         willThrow(new DataAccessResourceFailureException(PRIVATE_FAILURE + PRESENTED_OTP))
-                .given(observedStore).findOwnedById(eq(APPLICATION_ID), eq(SUBJECT), eq(CIF));
+                .given(observedStore).findById(eq(APPLICATION_ID));
         var response = mockMvc.perform(readRequest(APPLICATION_ID, SUBJECT, CIF))
                 .andExpect(status().isInternalServerError()).andReturn().getResponse();
         assertThat(output.getAll().contains("operation=READ_APPLICATION outcome=UNAVAILABLE"))

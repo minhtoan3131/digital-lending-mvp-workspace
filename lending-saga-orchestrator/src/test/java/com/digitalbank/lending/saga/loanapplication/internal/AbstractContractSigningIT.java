@@ -31,6 +31,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.time.OffsetDateTime;
 
 /**
  * Shares real Saga persistence and web wiring for contract hardening tests.
@@ -140,4 +141,68 @@ abstract class AbstractContractSigningIT extends AbstractSagaWebIT {
                         .claim("azp", "lending-bff-gateway")
                         .claim("scope", "lending.saga.invoke")));
     }
+
+    /**
+     * Loads committed audit rows in deterministic creation order.
+     */
+    List<SecurityAuditRow> auditRows() {
+        return jdbcTemplate.query(
+                """
+                SELECT event_type,
+                       principal_type,
+                       principal_id,
+                       action,
+                       resource_type,
+                       resource_id,
+                       outcome,
+                       reason_code,
+                       correlation_id,
+                       evidence_reference,
+                       payload::text AS payload,
+                       created_at
+                FROM security_audit_event
+                ORDER BY created_at, security_audit_event_id
+                """,
+                (resultSet, rowNumber) -> new SecurityAuditRow(
+                        resultSet.getString("event_type"),
+                        resultSet.getString("principal_type"),
+                        resultSet.getString("principal_id"),
+                        resultSet.getString("action"),
+                        resultSet.getString("resource_type"),
+                        resultSet.getObject("resource_id", UUID.class),
+                        resultSet.getString("outcome"),
+                        resultSet.getString("reason_code"),
+                        resultSet.getObject("correlation_id", UUID.class),
+                        resultSet.getString("evidence_reference"),
+                        resultSet.getString("payload"),
+                        resultSet.getObject(
+                                "created_at",
+                                OffsetDateTime.class).toInstant()));
+    }
+
+    long auditCount() {
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM security_audit_event",
+                Long.class);
+        return count == null ? 0 : count;
+    }
+
+    /**
+     * Read-only test projection for committed canonical audit evidence.
+     */
+    record SecurityAuditRow(
+            String eventType,
+            String principalType,
+            String principalId,
+            String action,
+            String resourceType,
+            UUID resourceId,
+            String outcome,
+            String reasonCode,
+            UUID correlationId,
+            String evidenceReference,
+            String payload,
+            Instant createdAt) {
+    }
+
 }

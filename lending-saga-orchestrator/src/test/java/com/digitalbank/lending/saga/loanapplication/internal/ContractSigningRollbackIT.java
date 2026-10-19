@@ -55,13 +55,13 @@ class ContractSigningRollbackIT extends AbstractContractSigningIT {
         assertThat(reload()).isEqualTo(before);
     }
 
-    /** The second owned read is the reload inside the short signing transaction. */
+    /** The owned read is the reload inside the short signing transaction. */
     @Test
     void sign_ShouldRollbackWrittenSignature_WhenReloadFailsBeforeCommit() {
         LoanApplicationData before = seedApproved();
         AtomicInteger ownedReads = new AtomicInteger();
         willAnswer(invocation -> {
-            if (ownedReads.incrementAndGet() == 2) {
+            if (ownedReads.incrementAndGet() == 1) {
                 assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
                 Boolean written = jdbcTemplate.queryForObject(
                         "SELECT contract_signed FROM loan_application WHERE id = ?",
