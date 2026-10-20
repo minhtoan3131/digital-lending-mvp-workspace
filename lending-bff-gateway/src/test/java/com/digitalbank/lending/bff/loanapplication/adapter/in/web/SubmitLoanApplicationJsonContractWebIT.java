@@ -44,7 +44,9 @@ class SubmitLoanApplicationJsonContractWebIT extends AbstractBffWebIntegrationTe
     private SagaLoanApplicationSubmissionPort submissionPort;
 
     /**
-     * Verifies that scalar coercion and invalid nested JSON are rejected.
+     * Verifies that ambiguous, coerced, trailing, and invalid nested JSON is rejected.
+     *
+     * <p>These requests must fail before the Saga submission boundary is called.</p>
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidJsonShapeCases")
@@ -152,7 +154,16 @@ class SubmitLoanApplicationJsonContractWebIT extends AbstractBffWebIntegrationTe
                                 "24",
                                 "Purpose",
                                 "ACC-000001",
-                                "null"))
+                                "null")),
+                Arguments.of(
+                        "known root field is duplicated",
+                        validBody().replace(
+                                "\"productCode\": \"CONSUMER_CASH_LOAN_V1\"",
+                                "\"productCode\": \"CONSUMER_CASH_LOAN_V1\", "
+                                        + "\"productCode\": \"CONSUMER_CASH_LOAN_V1\"")),
+                Arguments.of(
+                        "second root JSON value follows the request",
+                        validBody() + " {}")
         );
     }
 
