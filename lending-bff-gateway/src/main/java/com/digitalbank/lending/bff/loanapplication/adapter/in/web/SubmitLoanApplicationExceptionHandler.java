@@ -112,10 +112,12 @@ final class SubmitLoanApplicationExceptionHandler {
                 ? BffErrorCode.REQUEST_UNKNOWN_FIELD
                 : BffErrorCode.REQUEST_VALIDATION_FAILED;
 
+        // Log only stable classification. The JSON field name is attacker-controlled.
         log.warn(
-                "Public submit JSON rejected. correlationId={} reason={}",
-                correlationId(request),
-                code
+                "Public request rejected. operation=SUBMIT_APPLICATION "
+                        + "code={} correlationId={}",
+                code,
+                correlationId(request)
         );
         return response(HttpStatus.BAD_REQUEST, code, false, request);
     }

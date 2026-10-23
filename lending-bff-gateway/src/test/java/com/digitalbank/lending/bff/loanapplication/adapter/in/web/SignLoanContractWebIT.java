@@ -316,24 +316,43 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
         assertThat(captor.getValue().requestContext().correlationId()).isEqualTo(trace);
     }
 
-    /** Neither Bean Validation nor the JSON error path may expose rejected OTP values. */
+    /**
+     * Verifies that validation and JSON failures log only safe classification.
+     */
     @Test
-    void sign_ShouldHideRejectedValues_WhenValidationOrJsonParsingFails(CapturedOutput output)
+    void sign_ShouldLogSafeClassificationWithoutRejectedInput(CapturedOutput output)
             throws Exception {
         String invalidText = "{\"contractVersion\":\"1.0\",\"otpCode\":\"65432A\"}";
         MvcResult validation = mockMvc.perform(authorizedSign(invalidText))
                 .andExpect(status().isBadRequest()).andReturn();
         assertError(validation, "REQUEST_VALIDATION_FAILED", "The request is invalid.", false);
 
-        String unknownField = "{\"contractVersion\":\"1.0\",\"otpCode\":\"654321\",\"extra\":true}";
+        String unknownFieldName = "PRIVATE-UNKNOWN-FIELD-MARKER";
+        String unknownField = """
+            {"contractVersion":"1.0","otpCode":"654321","%s":true}
+            """.formatted(unknownFieldName);
         MvcResult parsing = mockMvc.perform(authorizedSign(unknownField))
                 .andExpect(status().isBadRequest()).andReturn();
         assertError(parsing, "REQUEST_UNKNOWN_FIELD",
                 "The request contains an unsupported field.", false);
-        assertThat(output.getAll()).doesNotContain("65432A", "654321", invalidText, unknownField);
+
+        assertThat(output.getAll())
+                .contains(
+                        "operation=SIGN_CONTRACT",
+                        "code=REQUEST_VALIDATION_FAILED",
+                        "code=REQUEST_UNKNOWN_FIELD",
+                        "correlationId=" + CORRELATION_ID)
+                .doesNotContain(
+                        "65432A",
+                        "654321",
+                        unknownFieldName,
+                        invalidText,
+                        unknownField);
         assertThat(new SignLoanContractRequest("private-input", "654321").toString())
-                .doesNotContain("private-input", "654321").contains("REDACTED");
+                .doesNotContain("private-input", "654321")
+                .contains("REDACTED");
         then(signingPort).shouldHaveNoInteractions();
+        then(loadPort).shouldHaveNoInteractions();
     }
 
     @Test

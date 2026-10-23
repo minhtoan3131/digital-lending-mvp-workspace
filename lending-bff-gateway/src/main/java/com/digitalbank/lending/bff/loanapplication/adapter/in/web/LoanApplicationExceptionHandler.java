@@ -117,14 +117,28 @@ final class LoanApplicationExceptionHandler {
             HttpServletRequest request) {
         PublicError error = errorFor(code);
         String correlationId = CorrelationIdResolver.from(request);
-        // Do not pass the exception or request body to the logger.
-        log.warn("Public application operation failed. code={} correlationId={}",
-                code, correlationId);
+        // Do not pass the exception, URI, or request body to the logger.
+        log.warn(
+                "Public application operation failed. operation={} code={} correlationId={}",
+                operation(request),
+                code,
+                correlationId
+        );
         return ResponseEntity.status(error.status())
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("X-Correlation-ID", correlationId)
                 .body(ApiErrorResponse.of(code.name(), error.message(), error.retryable(),
                         List.of(), correlationId, Instant.now(clock)));
+    }
+
+    /**
+     * Returns a stable operation label without reading request data or the URI.
+     *
+     * <p>This advice is scoped to {@link LoanApplicationController}, where GET
+     * reads an application and POST signs its contract.</p>
+     */
+    private static String operation(HttpServletRequest request) {
+        return "POST".equals(request.getMethod()) ? "SIGN_CONTRACT" : "READ_APPLICATION";
     }
 
     /** Keeps status, message, and retryability in one explicit policy table. */

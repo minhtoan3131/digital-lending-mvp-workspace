@@ -100,39 +100,53 @@ class SubmitLoanApplicationJsonContractWebIT extends AbstractBffWebIntegrationTe
 
 
     /**
-     * Verifies that rejected private input is absent from response and logs.
+     * Verifies that logs expose only stable classification, never rejected input.
      */
     @Test
-    void submit_ShouldNotExposePrivateInput_WhenJsonIsRejected(CapturedOutput output)
+    void submit_ShouldLogSafeClassificationWithoutRejectedInput(CapturedOutput output)
             throws Exception {
         String privatePurpose = "PRIVATE-PURPOSE-MARKER";
         String privateAccount = "PRIVATE-ACCOUNT-MARKER";
         String privateDocument = "PRIVATE-DOCUMENT-MARKER";
-        String requestBody = body(
-                validProductField(),
-                "50000000",
-                "24",
-                privatePurpose,
-                privateAccount,
-                document(privateDocument))
-                .replace(
-                        "\"productCode\"",
-                        "\"applicationStatus\": \"APPROVED\", \"productCode\"");
+        String unknownFieldName = "PRIVATE-UNKNOWN-FIELD-MARKER";
+        String requestBody = addRootField(
+                body(
+                        validProductField(),
+                        "50000000",
+                        "24",
+                        privatePurpose,
+                        privateAccount,
+                        document(privateDocument)),
+                unknownFieldName,
+                "true");
 
-        String response = mockMvc.perform(
-                        authorizedRequest(requestBody, IDEMPOTENCY_KEY))
+        String response = mockMvc.perform(authorizedRequest(requestBody, IDEMPOTENCY_KEY))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("REQUEST_UNKNOWN_FIELD"))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
         assertThat(response)
-                .doesNotContain(privatePurpose, privateAccount, privateDocument)
-                .doesNotContain("applicationStatus");
+                .doesNotContain(
+                        privatePurpose,
+                        privateAccount,
+                        privateDocument,
+                        unknownFieldName);
         assertThat(output.getAll())
-                .doesNotContain(privatePurpose, privateAccount, privateDocument);
+                .contains(
+                        "operation=SUBMIT_APPLICATION",
+                        "code=REQUEST_UNKNOWN_FIELD",
+                        "correlationId=" + CORRELATION_ID)
+                .doesNotContain(
+                        privatePurpose,
+                        privateAccount,
+                        privateDocument,
+                        unknownFieldName,
+                        requestBody);
         then(submissionPort).shouldHaveNoInteractions();
     }
+
 
     private static Stream<Arguments> invalidJsonShapeCases() {
         return Stream.of(
