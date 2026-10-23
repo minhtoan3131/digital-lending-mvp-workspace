@@ -30,6 +30,11 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import static com.digitalbank.lending.bff.loanapplication.adapter.in.web
+        .SubmitLoanApplicationWebTestFixtures.CORRELATION_ID;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import org.junit.jupiter.params.provider.ValueSource;
+
 
 /**
  * Protects the strict public JSON schema and rejected-input privacy boundary.
@@ -62,20 +67,37 @@ class SubmitLoanApplicationJsonContractWebIT extends AbstractBffWebIntegrationTe
     }
 
     /**
-     * Verifies that clients cannot add unsupported or backend-owned fields.
+     * Verifies that clients cannot assign fields owned by backend processing.
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "approvedAmount",
+            "applicationStatus",
+            "contractSigned",
+            "customerSubject",
+            "cifCode",
+            "feeAmount",
+            "feeTransactionId",
+            "coreTraceNo",
+            "operationId",
+            "disbursementTransactionId",
+            "executionStatus"
+    })
+    void submit_ShouldRejectBackendOwnedFieldWithoutCallingSaga(String field) throws Exception {
+        assertUnknownFieldRejected(addRootField(validBody(), field, "\"untrusted\""));
+    }
+
+    /**
+     * Verifies that the strict allowlist also applies to generic and nested fields.
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("unknownFieldCases")
-    void submit_ShouldRejectUnknownOrBackendFieldWithoutCallingSaga(
+    void submit_ShouldRejectUnknownFieldWithoutCallingSaga(
             String caseName,
             String requestBody) throws Exception {
-        mockMvc.perform(authorizedRequest(requestBody, IDEMPOTENCY_KEY))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.code")
-                        .value("REQUEST_UNKNOWN_FIELD"));
-
-        then(submissionPort).shouldHaveNoInteractions();
+        assertUnknownFieldRejected(requestBody);
     }
+
 
     /**
      * Verifies that rejected private input is absent from response and logs.
@@ -171,36 +193,53 @@ class SubmitLoanApplicationJsonContractWebIT extends AbstractBffWebIntegrationTe
         return Stream.of(
                 Arguments.of(
                         "unknown root field",
-                        validBody().replace(
-                                "\"productCode\"",
-                                "\"unexpected\": true, \"productCode\"")),
+                        addRootField(validBody(), "unexpected", "true")),
                 Arguments.of(
                         "unknown nested field",
                         validBody().replace(
                                 "\"documentType\"",
                                 "\"owner\": \"attacker\", \"documentType\"")),
                 Arguments.of(
-                        "customer subject belongs to backend",
-                        validBody().replace(
-                                "\"productCode\"",
-                                "\"customerSubject\": \"attacker\", \"productCode\"")),
-                Arguments.of(
-                        "application status belongs to backend",
-                        validBody().replace(
-                                "\"productCode\"",
-                                "\"applicationStatus\": \"APPROVED\", \"productCode\"")),
-                Arguments.of(
                         "application id belongs to backend",
-                        validBody().replace(
-                                "\"productCode\"",
-                                "\"loanApplicationId\": "
-                                        + "\"33333333-3333-4333-8333-333333333333\", "
-                                        + "\"productCode\"")),
+                        addRootField(
+                                validBody(),
+                                "loanApplicationId",
+                                "\"33333333-3333-4333-8333-333333333333\"")),
                 Arguments.of(
                         "request hash belongs to backend",
-                        validBody().replace(
-                                "\"productCode\"",
-                                "\"requestHash\": \"attacker-hash\", \"productCode\""))
+                        addRootField(validBody(), "requestHash", "\"attacker-hash\""))
         );
     }
+
+
+    /**
+     * Asserts the complete public unknown-field contract and the closed Saga boundary.
+     */
+    private void assertUnknownFieldRejected(String requestBody) throws Exception {
+        mockMvc.perform(authorizedRequest(requestBody, IDEMPOTENCY_KEY))
+                .andExpect(status().isBadRequest())
+                .andExpect(header().string("X-Correlation-ID", CORRELATION_ID))
+                .andExpect(jsonPath("$.error.code").value("REQUEST_UNKNOWN_FIELD"))
+                .andExpect(jsonPath("$.error.message")
+                        .value("The request contains an unsupported field"))
+                .andExpect(jsonPath("$.error.retryable").value(false))
+                .andExpect(jsonPath("$.error.details").isEmpty())
+                .andExpect(jsonPath("$.meta.correlationId").value(CORRELATION_ID))
+                .andExpect(jsonPath("$.meta.timestamp").isNotEmpty());
+
+        then(submissionPort).shouldHaveNoInteractions();
+    }
+
+    /**
+     * Inserts one raw JSON field before the first known root field.
+     *
+     * <p>The field list and values are controlled by the test. This helper must not
+     * be used to build production JSON.</p>
+     */
+    private static String addRootField(String requestBody, String field, String valueJson) {
+        return requestBody.replace(
+                "\"productCode\"",
+                "\"%s\": %s, \"productCode\"".formatted(field, valueJson));
+    }
+
 }

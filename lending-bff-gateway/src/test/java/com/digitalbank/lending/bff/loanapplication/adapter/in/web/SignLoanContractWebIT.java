@@ -134,15 +134,25 @@ class SignLoanContractWebIT extends AbstractLoanApplicationWebIT {
                 validSignBody() + " true");
     }
 
-    /** Public requests cannot assign ownership or server-owned application/signature fields. */
-    @ParameterizedTest(name = "case {index}")
-    @ValueSource(strings = {"customerSubject", "cifCode", "loanApplicationId", "applicationStatus",
-            "approvedAmount", "contractSigned", "contractSignedAt", "extra"})
-    void sign_ShouldRejectUnknownFieldBeforeSaga_WhenBodyContainsUnsupportedField(String field)
-            throws Exception {
+    /** Public requests cannot assign fields owned by backend processing. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "approvedAmount",
+            "applicationStatus",
+            "contractSigned",
+            "customerSubject",
+            "cifCode",
+            "feeAmount",
+            "feeTransactionId",
+            "coreTraceNo",
+            "operationId",
+            "disbursementTransactionId",
+            "executionStatus"
+    })
+    void sign_ShouldRejectBackendOwnedFieldWithoutCallingSaga(String field) throws Exception {
         String body = """
-                {"contractVersion":"1.0","otpCode":"123456","%s":"untrusted"}
-                """.formatted(field);
+            {"contractVersion":"1.0","otpCode":"123456","%s":"untrusted"}
+            """.formatted(field);
         MvcResult result = mockMvc.perform(authorizedSign(body))
                 .andExpect(status().isBadRequest()).andReturn();
         assertError(result, "REQUEST_UNKNOWN_FIELD",
