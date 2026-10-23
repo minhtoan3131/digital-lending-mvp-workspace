@@ -41,6 +41,28 @@ class SagaArchitectureTest {
                     .resideInAPackage("..disbursement.internal..");
 
     @ArchTest
+    static final ArchRule disbursement_confirmation_policy_must_remain_pure =
+            noClasses()
+                    .that().haveNameMatching(
+                            ".*\\.DisbursementConfirmation(Guard|Decision)$")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.springframework..",
+                            "jakarta.persistence..",
+                            "org.hibernate..",
+                            "java.net..",
+                            "okhttp3..",
+                            "io.grpc..",
+                            "..adapter..",
+                            "..repository..",
+                            "..platform.persistence..",
+                            "..audit..",
+                            "..idempotency..",
+                            "..outbox..",
+                            "..fee..");
+
+
+    @ArchTest
     static final ArchRule idempotency_internal_must_not_be_used_by_other_modules =
             noClasses()
                     .that().resideOutsideOfPackage("..idempotency..")
