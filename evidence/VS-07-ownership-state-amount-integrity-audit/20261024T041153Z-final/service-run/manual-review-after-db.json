@@ -1,0 +1,11 @@
+{
+  "id": "60621b6b-851a-4b81-8cc3-9a471f48b185",
+  "signed": false,
+  "status": "MANUAL_REVIEW",
+  "version": 1,
+  "signedAt": null,
+  "updatedAt": "2026-10-24T04:12:20.423534+00:00",
+  "approvedAmount": null,
+  "contractVersion": null,
+  "requestedAmount": 50000000
+}

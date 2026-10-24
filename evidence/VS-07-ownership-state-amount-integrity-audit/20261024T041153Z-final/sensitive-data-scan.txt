@@ -1,0 +1,8 @@
+knownTokenMatches=0
+rawOtpMatches=0
+rawCustomerIdentityFields=0
+privateKeyMatches=0
+rawSqlOrStackTraceMatches=0
+principalExportPolicy=REDACTED
+rawLogsExported=false
+scanScope=entireFinalEvidencePackage

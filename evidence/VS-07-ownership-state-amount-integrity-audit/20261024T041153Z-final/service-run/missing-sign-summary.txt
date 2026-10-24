@@ -1,0 +1,4 @@
+scenario=missing-sign
+httpStatus=404
+correlationId=0ac5e257-b155-4148-a69f-81a10c9b4006
+providerCalls=0

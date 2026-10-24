@@ -1,0 +1,13 @@
+serviceScenarios=PASS
+readNoMutation=PASS
+firstSignSingleVersionIncrement=PASS
+replayNoMutation=PASS
+ownershipAntiEnumeration=PASS
+negativeNoMutation=PASS
+nearSimultaneousHttpSameAndDifferentVersion=PASS
+deterministicBarrier=SEE_W6_TEST_RESULTS
+relatedStateUnchanged=PASS
+readSignSimulatorCalls=0
+unexpectedTables=0
+customerTokenRejectedAtInternalReadSign=PASS
+runDatabaseKnownOtpMatches=0

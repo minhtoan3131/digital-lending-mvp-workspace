@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "RESOURCE_NOT_FOUND",
+    "message": "The requested resource was not found.",
+    "retryable": false,
+    "details": []
+  },
+  "meta": {
+    "correlationId": "d558b356-0b60-4f87-b2c0-35140f72018b",
+    "timestamp": "2026-10-24T04:12:48.062816Z"
+  }
+}
