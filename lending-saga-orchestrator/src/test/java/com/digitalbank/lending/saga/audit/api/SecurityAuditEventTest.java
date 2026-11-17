@@ -67,6 +67,26 @@ class SecurityAuditEventTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
+    /**
+     * Verifies that printing an event never reveals the principal, the resource, or the request
+     * that produced it. These values could otherwise end up in application logs.
+     */
+    @Test
+    void toString_ShouldHideIdentifiers_WhenEventIsPrinted() {
+        String text = validEvent(Map.of("policy", "OWNERSHIP")).toString();
+
+        assertThat(text)
+                .contains(EVENT_ID.toString())
+                .contains("RESOURCE_OWNERSHIP_VIOLATION")
+                .contains("READ_APPLICATION")
+                .contains("OWNERSHIP_MISMATCH")
+                .contains("REJECTED")
+                .doesNotContain("customer-user-001")
+                .doesNotContain(RESOURCE_ID.toString())
+                .doesNotContain(CORRELATION_ID.toString())
+                .doesNotContain("policy");
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", " customer-user-001", "customer-user-001 "})

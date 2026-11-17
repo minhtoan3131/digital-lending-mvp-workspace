@@ -14,7 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
-class HealthEndpointTest extends AbstractSimulatorRandomPortIT{
+class HealthEndpointIT extends AbstractSimulatorRandomPortIT {
 
     @LocalServerPort
     private int port;
