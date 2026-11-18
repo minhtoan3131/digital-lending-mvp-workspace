@@ -13,12 +13,12 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * Coordinates fingerprinting, durable idempotency decisions, and new submit work.
+ * Coordinates fingerprinting, idempotency decisions and new submit work.
  *
- * <p>This bean intentionally has no transaction annotation. The new-command
- * transaction runs in {@link SubmitApplicationTransaction}. If a concurrent
- * insert loses, this service handles the exception only after that transaction
- * has rolled back, then reads the winning record in a fresh transaction.</p>
+ * <p>It has no transaction annotation on purpose. The new-command work runs in
+ * {@link SubmitApplicationTransaction}. If a concurrent insert loses, this service handles the
+ * exception after that transaction rolled back, then reads the winning record in a new
+ * transaction.</p>
  */
 @Component
 final class SubmitApplicationService implements SubmitApplicationUseCase {

@@ -30,23 +30,12 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 
 
 /**
- * Configures HTTP security for the Saga service.
+ * Configures HTTP security for the Saga.
  *
- * <p>Saga works as an OAuth2 Resource Server. It reads JWT tokens from the
- * {@code Authorization} header and checks them before a protected endpoint
- * can be used.
- *
- * <p>Internal endpoints must use a trusted BFF service token.
- * Operations endpoints must use an operator token.
- *
- * <p>Authentication and authorization failures are returned with the
- * standard Saga error response body. The response also contains the
- * {@code X-Correlation-ID} header.
- *
- * <p>Health endpoints are public. All other endpoints are denied by default
- * in this phase.
- *
- * <p>This class does not accept Customer tokens for Saga APIs.
+ * <p>The Saga is an OAuth2 Resource Server. Internal endpoints need a trusted BFF service token.
+ * Operations endpoints need an operator token. Customer tokens are not accepted. Health endpoints
+ * are public. All other endpoints are denied. Failures use the standard error body with the
+ * {@code X-Correlation-ID} header.</p>
  */
 
 @Configuration
@@ -54,10 +43,9 @@ class SagaSecurityConfiguration {
 
 
     /**
-     * Opens only the exact internal read/sign routes to the trusted BFF.
-     *
-     * <p>The same matchers select the new security error contract. Other
-     * methods, child paths, and existing endpoints keep their old rules.</p>
+     * Opens only the exact internal read and sign routes to the trusted BFF. The same matchers
+     * select the security error contract. Other methods, child paths and endpoints keep their
+     * rules.
      */
     @Bean
     SecurityFilterChain sagaSecurityFilterChain(

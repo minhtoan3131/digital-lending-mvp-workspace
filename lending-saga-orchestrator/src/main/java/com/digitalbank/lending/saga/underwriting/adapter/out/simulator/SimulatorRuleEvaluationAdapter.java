@@ -18,12 +18,10 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 /**
- * Outbound gRPC adapter that calls the Rule Engine simulator service.
+ * Calls the Rule Engine simulator over gRPC.
  *
- * Transposes domain underwriting rule facts into Protobuf request messages,
- * attaches required M2M security tokens and correlation metadata, enforces
- * RPC deadlines, and applies Anti-Corruption Layer (Soft ACL) logic to convert
- * gRPC responses and exceptions into canonical domain decisions.
+ * <p>It converts rule facts to protobuf, adds the service token and correlation metadata, sets an
+ * RPC deadline, and maps responses and errors to canonical decisions (soft ACL).</p>
  */
 @Component
 public final class SimulatorRuleEvaluationAdapter implements EvaluateUnderwritingRulePort {
@@ -31,7 +29,6 @@ public final class SimulatorRuleEvaluationAdapter implements EvaluateUnderwritin
     private static final long MIN_AMOUNT = 10_000_000L;
     private static final long MAX_AMOUNT = 100_000_000L;
 
-    // gRPC metadata keys must strictly use lowercase ASCII strings per HTTP/2 header spec.
     private static final Metadata.Key<String> AUTHORIZATION = Metadata.Key.of(
             "authorization",
             Metadata.ASCII_STRING_MARSHALLER);
@@ -53,11 +50,8 @@ public final class SimulatorRuleEvaluationAdapter implements EvaluateUnderwritin
     }
 
     /**
-     * Evaluates underwriting facts against the Rule Engine service over gRPC.
-     *
-     * @param facts canonical underwriting rule facts containing application context
-     * @return canonical underwriting decision
-     * @throws UnderwritingProviderOperationalException if M2M token or client configuration fails
+     * @throws UnderwritingProviderOperationalException if the service token or client configuration
+     *     fails
      */
     @Override
     public UnderwritingDecision evaluate(UnderwritingRuleFacts facts) {
@@ -77,7 +71,6 @@ public final class SimulatorRuleEvaluationAdapter implements EvaluateUnderwritin
         metadata.put(AUTHORIZATION, token.authorizationHeaderValue());
         metadata.put(CORRELATION_ID, facts.context().correlationId().toString());
 
-        // Attach headers via interceptor and enforce deadline per individual RPC call
         DecisionRuleServiceGrpc.DecisionRuleServiceBlockingStub stub =
                 DecisionRuleServiceGrpc.newBlockingStub(channel)
                         .withInterceptors(MetadataUtils.newAttachHeadersInterceptor(metadata))
@@ -95,9 +88,6 @@ public final class SimulatorRuleEvaluationAdapter implements EvaluateUnderwritin
         }
     }
 
-    /**
-     * Constructs the gRPC request Protobuf message from canonical rule facts.
-     */
     private static EvaluateDecisionRequest request(
             UnderwritingRuleFacts facts,
             String operationReference) {
@@ -116,14 +106,10 @@ public final class SimulatorRuleEvaluationAdapter implements EvaluateUnderwritin
                 .build();
     }
 
-    /**
-     * Maps the Protobuf response to a canonical domain decision via Soft ACL.
-     */
     private static UnderwritingDecision map(
             EvaluateDecisionResponse response,
             String operationReference,
             long requestedAmount) {
-        // Guard against unexpected unknown fields or mismatched decision references
         if (!response.getUnknownFields().asMap().isEmpty()
                 || !("RULE-" + operationReference).equals(response.getDecisionReference())) {
             return UnderwritingDecision.manualReview();
@@ -141,7 +127,7 @@ public final class SimulatorRuleEvaluationAdapter implements EvaluateUnderwritin
     }
 
     /**
-     * Validates approval amount limits, currency, and integrity before returning approval.
+     * Checks the approved amount limits, currency and integrity.
      */
     private static UnderwritingDecision mapApproval(
             EvaluateDecisionResponse response,
@@ -160,9 +146,6 @@ public final class SimulatorRuleEvaluationAdapter implements EvaluateUnderwritin
                 : UnderwritingDecision.manualReview();
     }
 
-    /**
-     * Classifies gRPC status exceptions into canonical domain decisions or operational errors.
-     */
     private static UnderwritingDecision classify(StatusRuntimeException exception) {
         Status.Code code = exception.getStatus().getCode();
         return switch (code) {

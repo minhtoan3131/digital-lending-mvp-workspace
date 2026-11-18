@@ -12,10 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
- * Spring Data repository for loan application persistence entities.
- *
- * <p>The entity graph loads document relations before the adapter maps the
- * result. This keeps lazy JPA entities inside the persistence boundary.</p>
+ * Repository for loan application entities. The entity graph loads document relations, so lazy
+ * entities stay inside the persistence boundary.
  */
 interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEntity, UUID> {
 
@@ -24,11 +22,8 @@ interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEnti
     Optional<LoanApplicationEntity> findById(UUID id);
 
     /**
-     * Loads the application graph only for an exact compound ownership match.
-     *
-     * <p>The query intentionally returns empty for both a missing application
-     * and a wrong owner. This prevents callers from building a resource
-     * enumeration response.</p>
+     * Returns empty for both a missing application and a wrong owner, so callers cannot enumerate
+     * resources.
      */
     @EntityGraph(attributePaths = "documents")
     Optional<LoanApplicationEntity> findByIdAndCustomerSubjectAndCifCode(
@@ -36,11 +31,8 @@ interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEnti
             String customerSubject,
             String cifCode);
 
-
     /**
-     * Executes a guarded UPDATE query on the loan application entity.
-     * Increments the version and updates decision fields only if the ID,
-     * status (PENDING_EVALUATION), and version match expected values.
+     * Applies a decision only if the ID, the PENDING_EVALUATION status and the version all match.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -61,14 +53,10 @@ interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEnti
             @Param("approvedAmount") Long approvedAmount,
             @Param("updatedAt") Instant updatedAt);
 
-
     /**
-     * Applies the first contract signature with ownership, state, unsigned, and
-     * optimistic version guards.
-     *
-     * <p>The return value is the affected row count. Zero means at least one
-     * guard no longer matches; the repository does not classify which guard
-     * failed.</p>
+     * Applies the first contract signature with ownership, state, unsigned and version guards.
+     * It returns the affected row count. Zero means a guard no longer matches. It does not say
+     * which one.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

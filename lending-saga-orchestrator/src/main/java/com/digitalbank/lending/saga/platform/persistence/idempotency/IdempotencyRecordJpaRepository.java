@@ -6,10 +6,8 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
- * Spring Data repository for durable idempotency entities.
- *
- * <p>The derived query uses the same three fields protected by the database
- * unique constraint, so lookup and admission share one logical identity.</p>
+ * Repository for idempotency entities. The derived query uses the same three fields as the unique
+ * constraint.
  */
 interface IdempotencyRecordJpaRepository extends JpaRepository<IdempotencyRecordEntity, UUID> {
 

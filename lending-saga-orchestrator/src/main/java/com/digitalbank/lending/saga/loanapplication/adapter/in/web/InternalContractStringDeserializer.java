@@ -9,10 +9,9 @@ import java.io.IOException;
 /**
  * Reads contract input only from a JSON string token.
  *
- * <p>Numbers and booleans must not be converted to strings. In particular,
- * an OTP with a leading zero must keep its exact text. Null values are
- * rejected later by Bean Validation. Rejected values are never included
- * in this reader's error message.</p>
+ * <p>Numbers and booleans are not converted to strings, so an OTP with a leading zero keeps its
+ * exact text. Null is rejected later by Bean Validation. Rejected values are never put in the
+ * error message.</p>
  */
 final class InternalContractStringDeserializer extends JsonDeserializer<String> {
 

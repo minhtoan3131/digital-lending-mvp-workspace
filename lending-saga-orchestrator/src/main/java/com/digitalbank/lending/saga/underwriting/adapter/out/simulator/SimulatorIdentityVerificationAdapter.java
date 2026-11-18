@@ -7,8 +7,7 @@ import com.digitalbank.lending.saga.underwriting.domain.IdentityAssessment;
 import org.springframework.stereotype.Component;
 
 /**
- * Calls the Simulator eKYC endpoint and converts provider verification fields
- * into the canonical identity assessment used by the underwriting core.
+ * Calls the Simulator eKYC endpoint and maps the result to the canonical identity assessment.
  */
 @Component
 public final class SimulatorIdentityVerificationAdapter implements VerifyIdentityPort {

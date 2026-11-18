@@ -8,21 +8,14 @@ import org.springframework.stereotype.Component;
 /**
  * Maps raw path and trusted headers into validated application input.
  *
- * <p>UUID text is checked before parsing can hide a non-canonical value.
- * Customer headers, OTP, and contract version are not normalized. Invalid
- * input produces a safe transport exception without copying its values.</p>
+ * <p>UUID text is checked before parsing. Customer headers, OTP and contract version are not
+ * normalized. Invalid input gives a safe exception without the rejected values.</p>
  */
 @Component
 final class InternalLoanApplicationRequestMapper {
 
     /**
-     * Creates an owned read query from the original HTTP values.
-     *
-     * @param loanApplicationId canonical UUID v4 path value
-     * @param customerSubject trusted subject, already trimmed, at most 128 characters
-     * @param cifCode trusted uppercase alphanumeric CIF code
      * @param correlationId original required UUID v4 header, not a generated fallback
-     * @return validated query for the existing read use case
      * @throws InternalLoanApplicationRequestException when any input is invalid
      */
     GetLoanApplicationQuery toQuery(
@@ -41,12 +34,6 @@ final class InternalLoanApplicationRequestMapper {
         }
     }
 
-    /**
-     * Creates a signing command without changing the version or OTP text.
-     *
-     * <p>The command constructor repeats structural validation. It does
-     * not verify the OTP value or decide ownership and application state.</p>
-     */
     SignLoanContractCommand toCommand(
             String loanApplicationId,
             String customerSubject,

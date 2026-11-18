@@ -21,12 +21,6 @@ public class SagaGlobalExceptionHandler {
     private final SagaApiErrorResponseFactory responseFactory;
     private final SensitiveValueMasker masker;
 
-    /**
-     * Creates the global exception handler.
-     *
-     * @param responseFactory the factory used to create safe API error responses
-     * @param masker the masker used before writing exception text to logs
-     */
     public SagaGlobalExceptionHandler(
             SagaApiErrorResponseFactory responseFactory,
             SensitiveValueMasker masker
@@ -36,15 +30,8 @@ public class SagaGlobalExceptionHandler {
     }
 
     /**
-     * Handles invalid request errors.
-     *
-     * <p>This maps {@link IllegalArgumentException} to HTTP 400. The API
-     * response uses a safe generic message. The raw exception message is
-     * only written to logs after masking.
-     *
-     * @param ex the exception
-     * @param request the current HTTP request
-     * @return the API error response
+     * Maps {@link IllegalArgumentException} to HTTP 400. The raw message is only logged, after
+     * masking.
      */
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<ApiErrorResponse> handleInvalidRequest(
@@ -58,15 +45,6 @@ public class SagaGlobalExceptionHandler {
         return response(HttpStatus.BAD_REQUEST, SagaErrorCode.INVALID_REQUEST, request);
     }
 
-    /**
-     * Handles optimistic locking conflicts.
-     *
-     * <p>This maps stale concurrent updates to HTTP 409.
-     *
-     * @param ex the exception
-     * @param request the current HTTP request
-     * @return the API error response
-     */
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ResponseEntity<ApiErrorResponse> handleConcurrentUpdate(
             ObjectOptimisticLockingFailureException ex,
@@ -80,14 +58,7 @@ public class SagaGlobalExceptionHandler {
     }
 
     /**
-     * Handles database access errors.
-     *
-     * <p>This maps persistence failures to HTTP 500 with a safe error body.
-     * SQL details and database internals are not returned to the caller.
-     *
-     * @param ex the exception
-     * @param request the current HTTP request
-     * @return the API error response
+     * Returns HTTP 500 with no SQL or database detail.
      */
     @ExceptionHandler(DataAccessException.class)
     ResponseEntity<ApiErrorResponse> handlePersistenceError(
@@ -102,14 +73,7 @@ public class SagaGlobalExceptionHandler {
     }
 
     /**
-     * Handles all other unexpected errors.
-     *
-     * <p>This is the last safety net. It returns a safe HTTP 500 response
-     * and does not expose raw internal error details to the caller.
-     *
-     * @param ex the exception
-     * @param request the current HTTP request
-     * @return the API error response
+     * The last safety net. Returns a safe HTTP 500.
      */
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> handleInternalError(
@@ -123,15 +87,6 @@ public class SagaGlobalExceptionHandler {
         return response(HttpStatus.INTERNAL_SERVER_ERROR, SagaErrorCode.INTERNAL_ERROR, request);
     }
 
-    /**
-     * Creates a response entity with the standard error body and correlation
-     * ID header.
-     *
-     * @param status the HTTP status to return
-     * @param code the Saga error code
-     * @param request the current HTTP request
-     * @return the response entity
-     */
     private ResponseEntity<ApiErrorResponse> response(
             HttpStatus status,
             SagaErrorCode code,
@@ -145,14 +100,7 @@ public class SagaGlobalExceptionHandler {
     }
 
     /**
-     * Reads the correlation ID for the current request.
-     *
-     * <p>The request attribute is the main source. The thread-local context
-     * is used as a fallback. If no value is available, this method returns
-     * {@code unknown}.
-     *
-     * @param request the current HTTP request
-     * @return the correlation ID, or {@code unknown}
+     * Uses the request attribute, then the thread-local context, then {@code unknown}.
      */
     private String correlationId(HttpServletRequest request) {
         Object value = request.getAttribute(CorrelationContext.REQUEST_ATTRIBUTE);

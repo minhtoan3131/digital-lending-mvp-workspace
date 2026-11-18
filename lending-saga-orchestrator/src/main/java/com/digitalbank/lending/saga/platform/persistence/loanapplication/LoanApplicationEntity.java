@@ -20,14 +20,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * JPA representation of a loan application.
+ * JPA form of a loan application. Business code uses {@link LoanApplicationData}.
  *
- * <p>The entity is a persistence model. Business code uses
- * {@link LoanApplicationData} and must not depend on this class.</p>
- *
- * <p>Document relations are created together with the application and are
- * persisted by cascade. This mapping does not define submit transaction
- * ownership; the W2 use case will own the outer transaction.</p>
+ * <p>Document relations are saved together with the application by cascade.</p>
  */
 @Entity
 @Table(name = "loan_application")
@@ -122,14 +117,8 @@ class LoanApplicationEntity extends BaseJpaEntity {
     }
 
     /**
-     * Creates a new persistence graph from validated application data.
-     *
-     * <p>A private ID is generated for each document relation. The public
-     * document ID remains the opaque reference supplied in the data model.</p>
-     *
-     * @param data        validated application data with version zero
-     * @param idGenerator generator for private document relation IDs
-     * @return new application entity ready to persist
+     * A private ID is generated for each document relation. The public document ID stays the opaque
+     * reference from the data model.
      */
     static LoanApplicationEntity create(LoanApplicationData data, IdGenerator idGenerator) {
         if (data == null) {
@@ -141,11 +130,6 @@ class LoanApplicationEntity extends BaseJpaEntity {
         return new LoanApplicationEntity(data, idGenerator);
     }
 
-    /**
-     * Maps the loaded persistence graph to the application-facing model.
-     *
-     * @return immutable application data including all loaded documents
-     */
     LoanApplicationData toData() {
         List<LoanDocumentReferenceData> documentData = documents.stream()
                 .map(LoanDocumentReferenceEntity::toData)

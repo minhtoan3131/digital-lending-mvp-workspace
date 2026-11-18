@@ -4,14 +4,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Represents the stable business result of an accepted submit command.
+ * The stable result of an accepted submit command.
  *
- * <p>These fields are safe to store in the replay snapshot. Request-specific
- * metadata such as correlation ID and replay marker does not belong here.</p>
- *
- * @param loanApplicationId accepted loan application ID
- * @param applicationStatus initial application status
- * @param submittedAt original acceptance time
+ * <p>It is safe to store in the replay snapshot. Request metadata such as the correlation ID does
+ * not belong here.</p>
  */
 public record SubmitApplicationAcceptance(
         UUID loanApplicationId,

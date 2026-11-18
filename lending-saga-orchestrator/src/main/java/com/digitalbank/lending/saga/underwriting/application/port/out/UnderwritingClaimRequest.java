@@ -4,15 +4,8 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Represents a request to claim an underwriting task from the database.
- *
- * <p>A worker uses this request to lock a task that is READY or has an expired lease.
- * All fields are validated when the record is created.</p>
- *
- * @param leaseOwner    the ID or name of the worker claiming the task (cannot be blank)
- * @param claimedAt     the time when the claim is made (cannot be null)
- * @param leaseDuration how long the worker can lock the task (must be positive)
- * @param maxAttempts   maxAttempts maximum consecutive claims for the current step
+ * Request to claim a task that is READY or has an expired lease. All fields are checked when
+ * the record is created.
  */
 public record UnderwritingClaimRequest(
         String leaseOwner,

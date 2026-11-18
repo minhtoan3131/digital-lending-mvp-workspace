@@ -5,22 +5,11 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Immutable command carrying parameters required for guarded contract signature updates.
+ * Values for a guarded contract signature update.
  *
- * <p>Transfers trusted customer identity, optimistic concurrency version, exact contract
- * version, and signing timestamp from the application service to the persistence layer.
- * Enforces strict boundary validation at instantiation to guarantee fail-fast behavior
- * before database interaction.</p>
- *
- * <p>This command strictly excludes one-time password (OTP) data. OTP verification is
- * a transient business decision handled entirely prior to entering the persistence boundary.</p>
- *
- * @param loanApplicationId unique identifier of the target loan application
- * @param customerSubject trusted principal subject extracted from the verified customer context
- * @param cifCode trusted Core Banking CIF code extracted from the verified customer context
- * @param expectedVersion optimistic locking version observed when reading the application
- * @param contractVersion exact business contract version requested for signing
- * @param signedAt signing timestamp determined by the application boundary clock
+ * <p>It moves trusted customer identity, the expected version, the contract version and the signing
+ * time from the service to the persistence layer. It has no OTP data. OTP verification is done
+ * before this point.</p>
  */
 public record ApplyContractSignatureCommand(
         UUID loanApplicationId,
@@ -35,12 +24,6 @@ public record ApplyContractSignatureCommand(
     private static final Pattern CONTRACT_VERSION_PATTERN =
             Pattern.compile("^[0-9]+\\.[0-9]+$");
 
-    /**
-     * Compact constructor validating boundary constraints for all parameters.
-     *
-     * @throws IllegalArgumentException if any parameter is null, blank, untrimmed,
-     *                                  exceeds length bounds, or violates format regex
-     */
     public ApplyContractSignatureCommand {
         if (loanApplicationId == null) {
             throw new IllegalArgumentException("loanApplicationId must not be null");
@@ -62,15 +45,6 @@ public record ApplyContractSignatureCommand(
         }
     }
 
-    /**
-     * Validates and returns text ensuring non-null, non-blank, trimmed, and bounded length.
-     *
-     * @param value the string value to validate
-     * @param field the field name used for diagnostic exception messages
-     * @param maxLength the maximum allowable string length
-     * @return the validated string
-     * @throws IllegalArgumentException if validation rules are violated
-     */
     private static String requireText(String value, String field, int maxLength) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(field + " must not be blank");

@@ -14,11 +14,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Encodes and decodes the stable submit application acceptance snapshot.
+ * Encodes and decodes the submit acceptance snapshot.
  *
- * <p>The decoder checks the column schema version, JSON schema version,
- * result type, exact field set, and required values. Invalid durable data is
- * rejected instead of being rebuilt from current application state.</p>
+ * <p>The decoder checks the schema versions, result type, exact field set and required values.
+ * Invalid stored data is rejected, not rebuilt from current application state.</p>
  */
 @Component
 final class JacksonSubmitApplicationSnapshotCodec
@@ -113,19 +112,10 @@ final class JacksonSubmitApplicationSnapshotCodec
     }
 
     /**
-     * Validates the structural contract of a parsed snapshot.
+     * Checks the structure of a parsed snapshot. PostgreSQL JSONB may change whitespace and field
+     * order, so it checks the parsed object, not the stored string.
      *
-     * <p>PostgreSQL JSONB may normalize whitespace and field order. Therefore,
-     * this method validates the parsed JSON object instead of comparing the
-     * stored JSON string.</p>
-     *
-     * <p>The root must be an object containing exactly the expected field names.
-     * Field order does not matter. Field values are validated separately by
-     * {@link #decode(String, int)}.</p>
-     *
-     * @param root parsed snapshot root
-     * @throws IdempotencyReplayUnavailableException when the root structure or
-     *         field set is invalid
+     * @throws IdempotencyReplayUnavailableException when the structure or field set is invalid
      */
     private static void validateRoot(JsonNode root) {
         if (root == null || !root.isObject()) {
@@ -152,9 +142,6 @@ final class JacksonSubmitApplicationSnapshotCodec
     }
 }
 
-/**
- * Defines the stable snapshot boundary used by the submit transaction and replay path.
- */
 interface SubmitApplicationSnapshotCodec {
 
     EncodedSubmitApplicationSnapshot encode(SubmitApplicationAcceptance acceptance);
@@ -162,12 +149,6 @@ interface SubmitApplicationSnapshotCodec {
     SubmitApplicationAcceptance decode(String json, int schemaVersion);
 }
 
-/**
- * Holds JSON and its external schema version for durable persistence.
- *
- * @param json client-safe snapshot JSON
- * @param schemaVersion snapshot schema version
- */
 record EncodedSubmitApplicationSnapshot(String json, int schemaVersion) {
 
     EncodedSubmitApplicationSnapshot {

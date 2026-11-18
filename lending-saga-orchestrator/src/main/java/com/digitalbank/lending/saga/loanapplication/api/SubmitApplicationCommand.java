@@ -5,23 +5,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Carries trusted customer identity and canonical submit application input.
+ * Trusted customer identity and canonical submit input.
  *
- * <p>{@code customerSubject} and {@code cifCode} must come from trusted
- * authentication context. W3 must never populate them from the request body.</p>
- *
- * <p>The constructor normalizes fields whose contract allows normalization.
- * It also sorts documents by ID so downstream behavior is deterministic.</p>
- *
- * @param customerSubject trusted authenticated customer subject
- * @param cifCode trusted customer CIF code
- * @param idempotencyKey client-provided UUID v4
- * @param productCode supported product code
- * @param requestedAmount requested amount in VND
- * @param termMonths requested term
- * @param loanPurpose normalized business purpose
- * @param settlementAccountId normalized settlement account reference
- * @param documents one to five unique document references
+ * <p>{@code customerSubject} and {@code cifCode} must come from trusted authentication, never from
+ * the request body. The constructor normalizes allowed fields and sorts documents by ID.</p>
  */
 public record SubmitApplicationCommand(
         String customerSubject,

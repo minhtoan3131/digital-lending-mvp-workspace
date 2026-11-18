@@ -1,10 +1,7 @@
 package com.digitalbank.lending.saga.disbursement.domain;
 
 /**
- * Technical state of one disbursement transaction.
- *
- * <p>A new transaction starts in {@code INIT}. Later states are used by
- * the background processing that comes after the customer confirms.
+ * Technical state of one disbursement transaction. A new transaction starts in {@code INIT}.
  */
 public enum DisbursementExecutionStatus {
     INIT,

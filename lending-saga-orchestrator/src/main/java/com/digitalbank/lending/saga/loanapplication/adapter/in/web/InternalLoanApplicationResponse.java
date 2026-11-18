@@ -6,11 +6,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Defines the internal read response allowlist.
+ * The internal read response allowlist.
  *
- * <p>Ownership, account, document, persistence version, and underwriting
- * data are excluded. Null fields remain present so the JSON shape stays
- * stable across application states.</p>
+ * <p>Ownership, account, document, version and underwriting data are excluded. Null fields stay
+ * present so the JSON shape is stable.</p>
  */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 record InternalLoanApplicationResponse(
@@ -27,9 +26,6 @@ record InternalLoanApplicationResponse(
         Instant updatedAt,
         UUID disbursementTransactionId) {
 
-    /**
-     * Maps only allowed fields from the owned application result.
-     */
     static InternalLoanApplicationResponse from(GetLoanApplicationResult result) {
         return new InternalLoanApplicationResponse(
                 result.loanApplicationId(),

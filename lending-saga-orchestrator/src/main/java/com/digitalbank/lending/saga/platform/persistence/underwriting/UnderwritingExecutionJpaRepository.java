@@ -11,30 +11,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
- * Spring Data JPA repository for persisting and updating durable underwriting execution entities in PostgreSQL.
- *
- * <p>Provides native and JPQL queries for concurrency-safe worker claiming,
- * optimistic lock checking, and atomic step transitions.</p>
+ * Repository for underwriting executions, with queries for safe worker claims and guarded changes.
  */
 interface UnderwritingExecutionJpaRepository
         extends JpaRepository<UnderwritingExecutionEntity, UUID> {
 
-    /**
-     * Finds the underwriting execution entity associated with a specific loan application.
-     *
-     * @param loanApplicationId the unique ID of the loan application
-     * @return an Optional containing the found execution entity, or empty if not found
-     */
     Optional<UnderwritingExecutionEntity> findByLoanApplicationId(UUID loanApplicationId);
 
     /**
-     * Finds and locks at most one eligible execution ID for worker processing.
-     *
-     * <p>Uses "FOR UPDATE SKIP LOCKED" to select the oldest candidate record that is in READY status
-     * or has an expired PROCESSING lease, avoiding worker lock contention.</p>
-     *
-     * @param now the current time used to check lease expiration
-     * @return an Optional containing the candidate execution ID, or empty if no eligible work is available
+     * Finds and locks the oldest READY execution, or one with an expired PROCESSING lease.
+     * It uses "FOR UPDATE SKIP LOCKED" so workers do not block each other.
      */
     @Query(value = """
             SELECT id
@@ -51,22 +37,8 @@ interface UnderwritingExecutionJpaRepository
     Optional<UUID> findClaimCandidateId(@Param("now") Instant now);
 
     /**
-     * Atomically commits a successful non-terminal step transition and releases the active lease.
-     *
-     * <p>Updates execution status and current step while clearing lease owner and lease time.
-     * Uses a guarded WHERE clause for optimistic locking and lease ownership verification.
-     * Returns 1 if successful, or 0 if the version or lease is stale.</p>
-     *
-     * @param executionId      the unique ID of the execution record to update
-     * @param expectedVersion   the expected database version for optimistic locking
-     * @param expectedStep      the step expected before transition (e.g., AML)
-     * @param leaseOwner        the expected worker ID currently holding the active lease
-     * @param processingStatus  the expected current status (PROCESSING)
-     * @param newStatus         the new execution status after checkpoint (e.g., READY)
-     * @param newStep           the next provider step to execute (e.g., CIC)
-     * @param outcomeCategory   the category string describing the step result (e.g., "AML_CLEAR")
-     * @param updatedAt         the timestamp when the update is recorded
-     * @return the number of updated rows (1 if successful, 0 if stale or taken by another worker)
+     * Moves to the next step, resets the status to READY and releases the lease.
+     * Guarded by version, step, lease owner and status. Returns 1 on success, 0 if stale.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -99,23 +71,8 @@ interface UnderwritingExecutionJpaRepository
             @Param("updatedAt") Instant updatedAt);
 
     /**
-     * Atomically commits a final execution state (COMPLETED or OPERATIONAL_FAILED) and releases the active lease.
-     *
-     * <p>Updates execution status, step, outcome category, and optional error code.
-     * Uses a guarded WHERE clause for optimistic locking and lease ownership verification.
-     * Returns 1 if successful, or 0 if the version or lease is stale.</p>
-     *
-     * @param executionId      the unique ID of the execution record to update
-     * @param expectedVersion   the expected database version for optimistic locking
-     * @param expectedStep      the step expected before transition
-     * @param leaseOwner        the expected worker ID currently holding the active lease
-     * @param processingStatus  the expected current status (PROCESSING)
-     * @param newStatus         the new execution status (COMPLETED or OPERATIONAL_FAILED)
-     * @param newStep           the new step (COMPLETED or the failed step)
-     * @param outcomeCategory   the category string describing the final result or operational issue
-     * @param errorCode         the sanitized internal error code (or null if completing normally)
-     * @param updatedAt         the timestamp when the update is recorded
-     * @return the number of updated rows (1 if successful, 0 if stale or taken by another worker)
+     * Sets the final status (COMPLETED or OPERATIONAL_FAILED) and releases the lease.
+     * Guarded by version, step, lease owner and status. Returns 1 on success, 0 if stale.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

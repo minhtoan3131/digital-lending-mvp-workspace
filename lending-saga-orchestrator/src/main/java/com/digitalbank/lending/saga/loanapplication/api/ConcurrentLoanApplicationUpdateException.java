@@ -1,8 +1,5 @@
 package com.digitalbank.lending.saga.loanapplication.api;
 
-/**
- * Reports that another request changed the application before signing completed.
- */
 public final class ConcurrentLoanApplicationUpdateException extends RuntimeException {
 
     public ConcurrentLoanApplicationUpdateException() {

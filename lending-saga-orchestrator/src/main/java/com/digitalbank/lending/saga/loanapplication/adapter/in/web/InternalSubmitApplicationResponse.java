@@ -6,11 +6,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Defines the internal acceptance returned to the BFF.
+ * The internal acceptance returned to the BFF.
  *
- * <p>The response exposes only stable acceptance fields and the replay
- * decision for the current call. It does not expose customer data, request
- * hash, persistence version, snapshot JSON, or internal record IDs.</p>
+ * <p>It has only stable acceptance fields and the replay decision. It has no customer data, request
+ * hash, version, snapshot JSON or internal record IDs.</p>
  */
 public record InternalSubmitApplicationResponse(
         UUID loanApplicationId,
@@ -19,12 +18,6 @@ public record InternalSubmitApplicationResponse(
         boolean idempotencyReplayed
 ) {
 
-    /**
-     * Maps the application result to the internal wire response.
-     *
-     * @param result submit application result
-     * @return safe internal acceptance
-     */
     static InternalSubmitApplicationResponse from(SubmitApplicationResult result) {
         if (result == null) {
             throw new IllegalArgumentException("result must not be null");

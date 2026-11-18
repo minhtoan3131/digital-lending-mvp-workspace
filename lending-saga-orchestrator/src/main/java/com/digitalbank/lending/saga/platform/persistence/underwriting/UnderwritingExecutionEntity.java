@@ -13,10 +13,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * JPA entity representing a durable underwriting execution in the database.
- *
- * <p>Maps the domain execution state to the "underwriting_execution" database table.
- * It provides factory and mapping methods to convert between domain models and JPA entities.</p>
+ * JPA form of the "underwriting_execution" table. It converts to and from the domain model.
  */
 @Entity
 @Table(name = "underwriting_execution")
@@ -56,11 +53,6 @@ class UnderwritingExecutionEntity extends BaseJpaEntity {
         // Required by JPA.
     }
 
-    /**
-     * Private constructor to create a new JPA entity from a domain execution model.
-     *
-     * @param execution the new domain underwriting execution (version must be 0)
-     */
     private UnderwritingExecutionEntity(UnderwritingExecution execution) {
         super(execution.underwritingExecutionId(), execution.createdAt());
         if (execution.version() != 0) {
@@ -69,12 +61,6 @@ class UnderwritingExecutionEntity extends BaseJpaEntity {
         applyValues(execution);
     }
 
-    /**
-     * Creates a new JPA entity from a new domain underwriting execution.
-     *
-     * @param execution the domain model to persist (cannot be null, initial version must be 0)
-     * @return a new {@link UnderwritingExecutionEntity} ready to be stored in the database
-     */
     static UnderwritingExecutionEntity create(UnderwritingExecution execution) {
         if (execution == null) {
             throw new IllegalArgumentException("execution must not be null");
@@ -83,12 +69,7 @@ class UnderwritingExecutionEntity extends BaseJpaEntity {
     }
 
     /**
-     * Updates this JPA entity with new values from a domain underwriting execution.
-     *
-     * <p>Checks that execution ID, loan application ID, correlation ID, and database version
-     * match before applying changes to prevent stale updates.</p>
-     *
-     * @param execution the updated domain model with matching identity and optimistic version
+     * Checks that the IDs and the version match before applying changes, to prevent stale updates.
      */
     void apply(UnderwritingExecution execution) {
         if (!id().equals(execution.underwritingExecutionId())) {
@@ -104,11 +85,6 @@ class UnderwritingExecutionEntity extends BaseJpaEntity {
         applyValues(execution);
     }
 
-    /**
-     * Converts this JPA entity into a domain underwriting execution model.
-     *
-     * @return a new {@link UnderwritingExecution} domain model containing current entity values
-     */
     UnderwritingExecution toDomain() {
         return new UnderwritingExecution(
                 id(),
@@ -126,11 +102,6 @@ class UnderwritingExecutionEntity extends BaseJpaEntity {
                 updatedAt());
     }
 
-    /**
-     * Copies field values from the domain execution model to this JPA entity and updates the timestamp.
-     *
-     * @param execution the domain model containing updated execution values
-     */
     private void applyValues(UnderwritingExecution execution) {
         loanApplicationId = execution.loanApplicationId();
         executionStatus = execution.executionStatus();

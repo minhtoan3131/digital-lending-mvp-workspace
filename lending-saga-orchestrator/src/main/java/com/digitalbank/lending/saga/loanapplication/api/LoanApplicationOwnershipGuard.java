@@ -2,7 +2,6 @@ package com.digitalbank.lending.saga.loanapplication.api;
 
 /**
  * Checks if a customer owns a loan application: the subject and the CIF code must both match.
- * The caller decides what to do for a missing or foreign application.
  */
 public final class LoanApplicationOwnershipGuard {
 

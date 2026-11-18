@@ -15,11 +15,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * JPA representation of one document relation owned by a loan application.
- *
- * <p>The entity stores metadata only. Its generated ID is private persistence
- * detail; {@code documentId} is the opaque reference understood by the DMS
- * boundary. No document content is stored here.</p>
+ * JPA form of one document relation. It holds metadata only, never document content. The
+ * generated ID is private; {@code documentId} is the opaque DMS reference.
  */
 @Entity
 @Table(name = "loan_document_reference")
@@ -58,14 +55,6 @@ class LoanDocumentReferenceEntity {
         createdAt = data.createdAt();
     }
 
-    /**
-     * Creates one immutable relation owned by the supplied application entity.
-     *
-     * @param id private persistence ID
-     * @param loanApplication owning application
-     * @param data validated document reference data
-     * @return new relation entity ready to persist
-     */
     static LoanDocumentReferenceEntity create(
             UUID id,
             LoanApplicationEntity loanApplication,
@@ -82,11 +71,6 @@ class LoanDocumentReferenceEntity {
         return new LoanDocumentReferenceEntity(id, loanApplication, data);
     }
 
-    /**
-     * Maps persistence fields without exposing the private relation ID.
-     *
-     * @return application-facing document reference
-     */
     LoanDocumentReferenceData toData() {
         return new LoanDocumentReferenceData(documentId, documentType, createdAt);
     }

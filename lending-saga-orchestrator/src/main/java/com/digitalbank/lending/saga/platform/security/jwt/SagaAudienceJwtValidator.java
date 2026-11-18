@@ -7,9 +7,7 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
- * Checks if a JWT is meant for Saga.
- *
- * <p>Service tokens and operator tokens must have a Saga audience.
+ * Checks that a JWT is meant for the Saga. Service and operator tokens must have a Saga audience.
  */
 public final class SagaAudienceJwtValidator implements OAuth2TokenValidator<Jwt> {
 

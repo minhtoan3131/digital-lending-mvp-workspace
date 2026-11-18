@@ -6,13 +6,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Commits one required security audit event in a short transaction.
+ * Commits one security audit event in a short transaction.
  *
- * <p>The public method must be called through the Spring-managed bean.
- * Default REQUIRED propagation starts a transaction because the recording
- * service rejects callers that already have an active transaction.</p>
- *
- * <p>The component performs one append attempt and never retries.</p>
+ * <p>Call it through the Spring bean so the default REQUIRED propagation starts the transaction. It
+ * makes one append attempt and never retries.</p>
  */
 @Component
 class SecurityAuditTransaction {
@@ -23,11 +20,6 @@ class SecurityAuditTransaction {
         this.storePort = storePort;
     }
 
-    /**
-     * Appends and commits one validated event.
-     *
-     * @param event immutable canonical security event
-     */
     @Transactional
     public void append(SecurityAuditEvent event) {
         if (event == null) {

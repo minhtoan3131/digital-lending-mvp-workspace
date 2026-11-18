@@ -7,18 +7,11 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Represents canonical loan application data at the application/persistence boundary.
+ * Canonical loan application data at the application and persistence boundary.
  *
- * <p>This record has no JPA or HTTP annotations. W2 will create it only after
- * trusted customer context and submit input have been validated.</p>
- *
- * <p>The constructor protects stable structural and state invariants. Database
- * constraints repeat the critical rules as a final durable safety boundary.
- * Keeping both checks prevents invalid data from entering through either
- * application code or direct database access.</p>
- *
- * <p>The document list is copied so callers cannot change the application
- * after construction.</p>
+ * <p>It has no JPA or HTTP annotations. The constructor checks structure and state rules. Database
+ * constraints repeat the key rules, so invalid data cannot enter through code or direct database
+ * access. The document list is copied.</p>
  */
 public record LoanApplicationData(
         UUID loanApplicationId,

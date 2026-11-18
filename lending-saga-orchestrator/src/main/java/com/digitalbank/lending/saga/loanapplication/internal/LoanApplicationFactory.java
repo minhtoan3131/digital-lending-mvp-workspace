@@ -10,10 +10,10 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Creates the exact initial business state for an accepted submit command.
+ * Creates the initial business state for an accepted submit command.
  *
- * <p>The factory owns backend-authoritative defaults. Callers cannot choose an
- * application ID, status, approved amount, currency, or contract state.</p>
+ * <p>It owns the backend defaults. Callers cannot choose the ID, status, approved amount, currency
+ * or contract state.</p>
  */
 @Component
 final class LoanApplicationFactory {
@@ -24,13 +24,6 @@ final class LoanApplicationFactory {
         this.idGenerator = idGenerator;
     }
 
-    /**
-     * Creates a new PENDING_EVALUATION application.
-     *
-     * @param command validated canonical command
-     * @param submittedAt time read once from the shared clock
-     * @return new application data with version zero
-     */
     LoanApplicationData create(
             SubmitApplicationCommand command,
             Instant submittedAt) {

@@ -27,11 +27,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 
 /**
- * Maps read/sign failures to the stable internal error contract.
+ * Maps read and sign failures to the stable internal error contract.
  *
- * <p>The advice is limited to the new controller. Error responses contain
- * safe dictionary messages and empty details. Logs contain only an error
- * classification and correlation ID, never exception text or request data.</p>
+ * <p>It applies only to the internal loan application controller. Responses use safe messages and
+ * empty details. Logs hold only an error class and the correlation ID, never exception text or
+ * request data.</p>
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = InternalLoanApplicationController.class)
@@ -55,9 +55,6 @@ final class InternalLoanApplicationExceptionHandler {
         return response(HttpStatus.BAD_REQUEST, SagaErrorCode.REQUEST_VALIDATION_FAILED, request);
     }
 
-    /**
-     * Classifies JSON failures without reading a parser's raw message.
-     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiErrorResponse> handleUnreadableBody(
             HttpMessageNotReadableException exception,
@@ -68,7 +65,6 @@ final class InternalLoanApplicationExceptionHandler {
         return response(HttpStatus.BAD_REQUEST, code, request);
     }
 
-    /** Preserves HTTP 415 when a caller sends a non-JSON body. */
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     ResponseEntity<ApiErrorResponse> handleUnsupportedMedia(HttpServletRequest request) {
         return response(
@@ -106,9 +102,6 @@ final class InternalLoanApplicationExceptionHandler {
                 request);
     }
 
-    /**
-     * Maps required-audit failure without exposing its persistence cause.
-     */
     @ExceptionHandler(SecurityAuditPersistenceException.class)
     ResponseEntity<ApiErrorResponse> handleAuditPersistenceFailure(
             HttpServletRequest request) {
@@ -122,10 +115,8 @@ final class InternalLoanApplicationExceptionHandler {
     }
 
     /**
-     * Stops other unexpected failures from reaching the foundation message logger.
-     *
-     * <p>Raw persistence and application exceptions may contain private data.
-     * They are neither attached to this log statement nor returned as details.</p>
+     * Raw persistence and application exceptions may hold private data. They are not logged or
+     * returned.
      */
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> handleUnexpected(HttpServletRequest request) {
@@ -139,7 +130,6 @@ final class InternalLoanApplicationExceptionHandler {
             SagaErrorCode code,
             HttpServletRequest request) {
         String correlationId = correlationId(request);
-        // The filter already writes the response header. Keep the same ID in error metadata.
         return ResponseEntity.status(status)
                 .body(responseFactory.create(code, correlationId));
     }

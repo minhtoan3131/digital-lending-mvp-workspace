@@ -9,11 +9,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Maps validated HTTP input to the W2 application command.
+ * Maps validated HTTP input to the application command.
  *
- * <p>The mapper validates transport-specific UUID text and delegates final
- * business validation and normalization to {@link SubmitApplicationCommand}.
- * It never reads customer identity from the JSON body.</p>
+ * <p>It checks UUID text and leaves business validation to {@link SubmitApplicationCommand}. It
+ * never reads customer identity from the JSON body.</p>
  */
 @Component
 final class InternalSubmitApplicationRequestMapper {
@@ -25,16 +24,6 @@ final class InternalSubmitApplicationRequestMapper {
         this.correlationIdResolver = correlationIdResolver;
     }
 
-    /**
-     * Creates a command from trusted headers and a strict request DTO.
-     *
-     * @param customerSubject trusted customer subject header
-     * @param cifCode trusted customer CIF header
-     * @param idempotencyKey raw idempotency key header
-     * @param correlationId raw required correlation header
-     * @param request validated request body
-     * @return canonical W2 command
-     */
     SubmitApplicationCommand toCommand(
             String customerSubject,
             String cifCode,

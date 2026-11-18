@@ -1,10 +1,9 @@
 package com.digitalbank.lending.saga.loanapplication.adapter.in.web;
 
 /**
- * Describes a safe internal submit request rejection.
- *
- * <p>The reason is used for error-code mapping. Raw header values and request
- * body data must not be stored in this exception.</p>
+ * A safe rejection of an internal submit request. The reason is mapped to an error code. It must
+ * not
+ * hold raw header values or body data.
  */
 public final class InternalSubmitApplicationRequestException extends RuntimeException {
 

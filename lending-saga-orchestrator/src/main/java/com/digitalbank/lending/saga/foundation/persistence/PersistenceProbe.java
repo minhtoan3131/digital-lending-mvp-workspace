@@ -4,21 +4,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Represents a technical persistence probe in the Saga domain layer.
+ * Technical probe used only by persistence foundation tests.
  *
- * <p>This object is used only by persistence foundation tests.
- * It proves that Saga can keep a domain object separate from the JPA
- * entity used to store the same data.
- *
- * <p>This object has no JPA annotations and must not be used as a business
- * model for loan applications, disbursements, idempotency, outbox, DLQ,
- * or audit records.
- *
- * @param id the probe ID
- * @param name the probe name
- * @param version the optimistic locking version
- * @param createdAt the time when the probe was created
- * @param updatedAt the time when the probe was last updated
+ * <p>It shows that a domain object can stay separate from its JPA entity. It is not a business
+ * model.
  */
 public record PersistenceProbe(
         UUID id,

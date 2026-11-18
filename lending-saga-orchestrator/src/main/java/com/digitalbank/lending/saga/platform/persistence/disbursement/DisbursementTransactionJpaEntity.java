@@ -11,10 +11,8 @@ import jakarta.persistence.Table;
 import java.util.UUID;
 
 /**
- * JPA mapping of the "disbursement_transaction" table.
- *
- * <p>This class stays inside the persistence package. Other code uses the
- * domain type {@link DisbursementTransaction}.
+ * JPA mapping of the "disbursement_transaction" table. Other code uses {@link
+ * DisbursementTransaction}.
  */
 @Entity
 @Table(name = "disbursement_transaction")
@@ -47,10 +45,8 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
     }
 
     /**
-     * Creates an entity for a new transaction.
-     *
-     * @throws IllegalArgumentException when the transaction is not new
-     *         ({@code INIT} state and version 0)
+     * @throws IllegalArgumentException when the transaction is not new ({@code INIT} state and
+     *     version 0)
      */
     static DisbursementTransactionJpaEntity create(DisbursementTransaction transaction) {
         if (transaction == null) {

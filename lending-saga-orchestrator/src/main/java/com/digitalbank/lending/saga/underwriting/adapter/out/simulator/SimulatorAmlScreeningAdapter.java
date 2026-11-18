@@ -7,8 +7,7 @@ import com.digitalbank.lending.saga.underwriting.domain.AmlAssessment;
 import org.springframework.stereotype.Component;
 
 /**
- * Calls the Simulator AML endpoint and converts provider-specific screening
- * fields into the canonical AML assessment used by the underwriting core.
+ * Calls the Simulator AML endpoint and maps the result to the canonical AML assessment.
  */
 @Component
 public final class SimulatorAmlScreeningAdapter implements ScreenAmlPort {

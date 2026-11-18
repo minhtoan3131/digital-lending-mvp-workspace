@@ -6,16 +6,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Appends canonical security audit events through JPA.
+ * Appends security audit events through JPA.
  *
- * <p>The adapter maps the application event to a package-private JPA entity
- * and flushes the insert so mapping and database constraint failures are
- * raised before the method returns.</p>
- *
- * <p>The adapter does not retry. A failed insert may have an uncertain
- * outcome at a wider failure boundary, and blind retry could create duplicate
- * evidence. W2 will translate persistence failures and control the required
- * short transaction.</p>
+ * <p>It flushes the insert, so mapping and constraint failures are raised before it returns. It
+ * does
+ * not retry, because a blind retry could create duplicate evidence.</p>
  */
 @Component
 class JpaSecurityAuditEventStoreAdapter implements SecurityAuditEventStorePort {
@@ -27,11 +22,6 @@ class JpaSecurityAuditEventStoreAdapter implements SecurityAuditEventStorePort {
         this.repository = repository;
     }
 
-    /**
-     * Inserts and flushes exactly one immutable event.
-     *
-     * @param event validated immutable security event
-     */
     @Override
     @Transactional
     public void append(SecurityAuditEvent event) {

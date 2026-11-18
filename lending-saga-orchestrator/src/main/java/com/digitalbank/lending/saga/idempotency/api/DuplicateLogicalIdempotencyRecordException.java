@@ -1,10 +1,10 @@
 package com.digitalbank.lending.saga.idempotency.api;
 
 /**
- * Indicates that another transaction won logical request admission.
+ * Another transaction won admission of the same logical request.
  *
- * <p>This exception is raised only for the named logical-request unique
- * constraint. Other database violations must keep their original meaning.</p>
+ * <p>Raised only for the logical-request unique constraint. Other database violations keep their
+ * own meaning.</p>
  */
 public final class DuplicateLogicalIdempotencyRecordException extends RuntimeException {
 

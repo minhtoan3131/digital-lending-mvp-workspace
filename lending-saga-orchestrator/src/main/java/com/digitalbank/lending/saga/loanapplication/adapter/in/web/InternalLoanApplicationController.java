@@ -17,13 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Exposes owned read and contract signing to the trusted BFF service.
  *
- * <p>Security authorizes the caller before these methods run. The mapper
- * validates transport input, and the existing use cases enforce ownership,
- * state, OTP, replay, and transaction rules. This controller does not access
- * a repository or log request data.</p>
- *
- * <p>The correlation filter owns the response header. These methods must not
- * append another correlation header when returning their response bodies.</p>
+ * <p>Security authorizes the caller first. The use cases enforce ownership, state, OTP, replay and
+ * transaction rules. The correlation filter owns the response header, so these methods must not add
+ * another one.</p>
  */
 @RestController
 @RequestMapping("/internal/v1/loan-applications")
@@ -45,9 +41,6 @@ final class InternalLoanApplicationController {
         this.requestMapper = requestMapper;
     }
 
-    /**
-     * Reads one owned application without changing its state.
-     */
     @GetMapping(value = "/{loanApplicationId}", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<InternalLoanApplicationResponse> get(
             @PathVariable("loanApplicationId") String loanApplicationId,
@@ -61,10 +54,8 @@ final class InternalLoanApplicationController {
     }
 
     /**
-     * Signs or replays one exact contract version through the existing use case.
-     *
-     * <p>Both first signing and same-version replay return HTTP 200. The
-     * returned signing time is the persisted time provided by the use case.</p>
+     * Signs or replays one contract version. First signing and same-version replay both return HTTP
+     * 200.
      */
     @PostMapping(
             value = "/{loanApplicationId}/contract-signatures",

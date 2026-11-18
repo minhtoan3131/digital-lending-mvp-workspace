@@ -24,13 +24,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Maps internal submit failures to safe machine-readable errors.
+ * Maps internal submit failures to safe, machine-readable errors.
  *
- * <p>The advice is limited to {@link InternalSubmitApplicationController}.
- * Existing foundation endpoints keep their current error behavior.</p>
- *
- * <p>Logs contain only safe classifications and correlation IDs. Raw body,
- * trusted header values, SQL details, and exception messages are not logged.</p>
+ * <p>It applies only to {@link InternalSubmitApplicationController}. Logs hold only safe
+ * classifications and correlation IDs, never the body, header values, SQL details or exception
+ * messages.</p>
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = InternalSubmitApplicationController.class)

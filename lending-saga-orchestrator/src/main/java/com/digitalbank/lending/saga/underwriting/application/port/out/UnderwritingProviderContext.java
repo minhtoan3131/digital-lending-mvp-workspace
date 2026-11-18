@@ -3,16 +3,10 @@ package com.digitalbank.lending.saga.underwriting.application.port.out;
 import java.util.UUID;
 
 /**
- * Holds identity and tracing data shared across provider checks (AML, CIC, eKYC, and Rule Engine).
+ * Identity and tracing data shared by all provider checks.
  *
- * <p>This object does not contain the customer's JWT token because provider
- * checks run as a background process. Instead, it identifies the customer using the validated
- * CIF code ({@code customerReference}) linked to the loan application.</p>
- *
- * @param underwritingExecutionId Unique ID for the background underwriting process.
- * @param loanApplicationId Unique ID of the loan application.
- * @param correlationId Tracing ID used to follow logs across all services.
- * @param customerReference Validated customer CIF code (format: 6 to 32 uppercase letters or numbers).
+ * <p>It has no customer JWT, because provider checks run in the background. The customer is
+ * identified by the validated CIF code in {@code customerReference}.</p>
  */
 public record UnderwritingProviderContext(
         UUID underwritingExecutionId,

@@ -14,11 +14,11 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes the W0 security error contract for internal application read/sign.
+ * Writes the security error contract for internal application read and sign.
  *
- * <p>Security configuration selects this handler only for the two exact
- * method/path matchers. Existing endpoints keep their foundation handlers.
- * Authentication exception messages and tokens are never written or logged.</p>
+ * <p>Security configuration uses it only for the two exact method and path matchers. It never
+ * writes
+ * or logs authentication exception messages or tokens.</p>
  */
 @Component
 public final class InternalLoanApplicationSecurityErrorHandler

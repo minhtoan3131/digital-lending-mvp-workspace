@@ -10,11 +10,10 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
- * Defines the strict JSON body accepted from the trusted BFF.
+ * The strict JSON body accepted from the trusted BFF.
  *
- * <p>The body contains business input only. Customer identity, idempotency
- * key, correlation ID, application status, and backend IDs must not appear
- * in this DTO.</p>
+ * <p>It holds business input only. Customer identity, idempotency key, correlation ID, status and
+ * backend IDs must not appear here.</p>
  */
 public record InternalSubmitApplicationRequest(
         @NotBlank
@@ -42,10 +41,7 @@ public record InternalSubmitApplicationRequest(
 ) {
 
     /**
-     * Defines one document reference in the internal request.
-     *
-     * <p>The DTO validates shape only. W3 does not call DMS to check that the
-     * object exists or belongs to the customer.</p>
+     * The DTO checks shape only. It does not call DMS to check that the object exists.
      */
     public record DocumentReference(
             @NotBlank
@@ -57,9 +53,6 @@ public record InternalSubmitApplicationRequest(
     ) {
     }
 
-    /**
-     * Lists document type values allowed on the internal wire contract.
-     */
     public enum DocumentType {
         IDENTITY_DOCUMENT,
         INCOME_PROOF,

@@ -11,10 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Stores disbursement transactions through JPA.
  *
- * <p>Only the "one transaction per application" unique constraint is
- * translated to {@link DuplicateDisbursementTransactionException}. Every
- * other integrity error keeps its original type, because it means a bug or
- * bad data and must not look like a normal conflict.
+ * <p>Only the "one transaction per application" unique constraint becomes
+ * {@link DuplicateDisbursementTransactionException}. Other integrity errors keep their type,
+ * because they mean a bug or bad data.</p>
  */
 @Component
 class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionStorePort {
@@ -43,9 +42,6 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
         }
     }
 
-    /**
-     * Looks through the cause chain for the exact constraint name.
-     */
     private static boolean hasNamedConstraint(Throwable exception, String expectedConstraint) {
         Throwable current = exception;
         while (current != null) {

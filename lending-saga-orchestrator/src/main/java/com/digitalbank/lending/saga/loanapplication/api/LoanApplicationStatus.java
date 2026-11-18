@@ -1,11 +1,8 @@
 package com.digitalbank.lending.saga.loanapplication.api;
 
 /**
- * Lists the canonical business states of a loan application.
- *
- * <p>These values describe the loan business flow. They are different from
- * idempotency processing states. A newly accepted submission starts in
- * {@link #PENDING_EVALUATION}.</p>
+ * Business states of a loan application. They are different from idempotency states. A new
+ * submission starts in {@link #PENDING_EVALUATION}.
  */
 public enum LoanApplicationStatus {
     PENDING_EVALUATION,

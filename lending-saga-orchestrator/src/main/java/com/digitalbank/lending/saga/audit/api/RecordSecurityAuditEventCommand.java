@@ -3,24 +3,11 @@ package com.digitalbank.lending.saga.audit.api;
 import java.util.UUID;
 
 /**
- * Carries trusted canonical values for one required security audit event.
+ * Trusted values for one required security audit event.
  *
- * <p>The command must be created only after authentication and correlation
- * processing have produced trusted values. It must not contain tokens, OTP
- * values, CIF values, raw request data, exception text, or provider data.</p>
- *
- * <p>The audit service owns the event ID, creation time, evidence reference,
- * and sanitized payload. Those values are intentionally not caller input.</p>
- *
- * @param eventType stable security event category
- * @param principalType type of trusted authenticated principal
- * @param principalId trusted principal ID, already trimmed
- * @param action operation that was rejected
- * @param resourceType protected resource type, or null with no resource
- * @param resourceId protected resource ID, or null with no resource
- * @param outcome final security outcome
- * @param reasonCode stable rejection reason
- * @param correlationId canonical UUID v4 for the current request
+ * <p>Create it only after authentication and correlation are done. It must not contain tokens, OTP
+ * values, CIF values, raw request data, exception text or provider data. The audit service owns the
+ * event ID, creation time and payload.</p>
  */
 public record RecordSecurityAuditEventCommand(
         SecurityAuditEventType eventType,
@@ -45,7 +32,7 @@ public record RecordSecurityAuditEventCommand(
     }
 
     /**
-     * Redacts principal and resource values if the command is printed by mistake.
+     * Hides principal and resource values.
      */
     @Override
     public String toString() {

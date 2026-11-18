@@ -9,8 +9,7 @@ import org.springframework.stereotype.Component;
 /**
  * Creates the first state of a disbursement transaction.
  *
- * <p>It makes two new IDs: one for the transaction and one for the fee
- * operation. Both are created here once and never change later.
+ * <p>It creates two IDs once: one for the transaction and one for the fee operation.</p>
  */
 @Component
 public final class DisbursementTransactionFactory {
@@ -21,13 +20,6 @@ public final class DisbursementTransactionFactory {
         this.idGenerator = idGenerator;
     }
 
-    /**
-     * Creates a new transaction in {@code INIT} state.
-     *
-     * @param loanApplicationId the loan application to disburse
-     * @param correlationId     trace ID taken from the confirm request
-     * @param now               time of acceptance, shared with the response
-     */
     public DisbursementTransaction create(
             UUID loanApplicationId,
             UUID correlationId,

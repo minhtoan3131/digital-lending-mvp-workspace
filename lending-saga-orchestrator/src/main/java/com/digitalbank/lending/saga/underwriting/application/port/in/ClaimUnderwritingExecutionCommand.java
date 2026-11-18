@@ -4,12 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Describes one request to claim underwriting work for a worker.
- *
- * @param leaseOwner stable identifier of the worker instance
- * @param claimedAt time when the claim starts
- * @param leaseDuration maximum ownership time for the claimed step
- * @param maxAttempts maximum consecutive claims allowed for the current step
+ * Request to claim underwriting work for a worker.
  */
 public record ClaimUnderwritingExecutionCommand(
         String leaseOwner,

@@ -4,10 +4,8 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Holds bounded network timeouts for underwriting provider calls.
- *
- * <p>The upper bound prevents an invalid configuration from holding a worker
- * for an operationally unsafe amount of time.</p>
+ * Bounded network timeouts for provider calls. The upper bound stops a bad configuration from
+ * holding a worker for too long.
  */
 @ConfigurationProperties(prefix = "digital-lending.saga.underwriting-provider")
 public record UnderwritingProviderProperties(

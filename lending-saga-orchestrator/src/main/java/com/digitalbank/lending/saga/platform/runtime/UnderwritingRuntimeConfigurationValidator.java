@@ -9,11 +9,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Validates safety relations across underwriting runtime property groups.
- *
- * <p>Local validation checks whether one value is valid by itself. This
- * validator checks whether token, provider, and worker timing values are safe
- * when used together.</p>
+ * Checks that token, provider and worker timing values are safe together. Each value is
+ * already checked by itself.
  */
 @Component
 final class UnderwritingRuntimeConfigurationValidator implements ApplicationRunner {
@@ -35,10 +32,7 @@ final class UnderwritingRuntimeConfigurationValidator implements ApplicationRunn
     }
 
     /**
-     * Fails application startup when the combined network budget can outlive
-     * the configured worker lease.
-     *
-     * @param args application startup arguments
+     * Fails startup when the total network time can be longer than the worker lease.
      */
     @Override
     public void run(ApplicationArguments args) {

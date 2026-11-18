@@ -4,13 +4,8 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Holds bounded worker scheduling, lease, and claim-attempt settings.
+ * Worker scheduling, lease and claim-attempt settings.
  *
- * @param enabled whether scheduled polling is enabled
- * @param workerId stable identity of this worker instance
- * @param pollingInterval delay between completed polling runs
- * @param batchSize maximum work items processed by one polling run
- * @param leaseDuration ownership duration for one claimed step
  * @param leaseSafetyMargin time reserved for the guarded database transition
  * @param maxAttempts maximum consecutive claims allowed for one step
  */

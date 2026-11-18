@@ -12,19 +12,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Adds correlation ID support to every HTTP request.
+ * Adds a correlation ID to every HTTP request.
  *
- * <p>This filter reads {@code X-Correlation-ID} from the request. If the
- * value is valid, it reuses the value. If the value is missing or invalid,
- * it creates a new correlation ID.
- *
- * <p>The resolved correlation ID is stored in the request attribute,
- * returned in the response header, stored in {@link CorrelationContext},
- * and added to MDC so log lines can include it.
- *
- * <p>The filter runs with highest precedence so later filters, security
- * handlers, controllers, and exception handlers can use the same
- * correlation ID.
+ * <p>It reuses a valid {@code X-Correlation-ID} header, or creates a new ID. It stores the ID in
+ * the
+ * request attribute, response header, {@link CorrelationContext} and MDC. It runs first, so later
+ * filters, security handlers and controllers use the same ID.</p>
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -32,27 +25,12 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
 
     private final CorrelationIdResolver resolver;
 
-    /**
-     * Creates the filter with the correlation ID resolver.
-     *
-     * @param resolver the resolver used to validate or create correlation IDs
-     */
     public CorrelationIdFilter(CorrelationIdResolver resolver) {
         this.resolver = resolver;
     }
 
     /**
-     * Resolves and stores the correlation ID for the current request.
-     *
-     * <p>The value is available during the whole request processing chain.
-     * It is always cleared at the end to avoid leaking data to another
-     * request that may reuse the same thread.
-     *
-     * @param request the current HTTP request
-     * @param response the current HTTP response
-     * @param filterChain the next filter chain
-     * @throws ServletException when the next filter fails with a servlet error
-     * @throws IOException when the next filter fails with an I/O error
+     * Always clears the context at the end, so data does not leak to another request.
      */
     @Override
     protected void doFilterInternal(

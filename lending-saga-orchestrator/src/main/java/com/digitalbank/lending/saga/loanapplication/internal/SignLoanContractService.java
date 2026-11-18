@@ -29,15 +29,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Coordinates ownership, replay, state, OTP, and guarded contract signing.
+ * Coordinates ownership, replay, state, OTP and guarded contract signing.
  *
- * <p>Callers must start outside a transaction. Required ownership and
- * initial-state rejection audits commit before their classified exceptions
- * are thrown. OTP verification and the signature write run only after those
- * guards pass.</p>
- *
- * <p>Conflicts discovered after the write attempt are concurrency outcomes,
- * not initial state-guard violations, and do not create security audit events.</p>
+ * <p>Callers must start outside a transaction. Ownership and initial-state rejection audits commit
+ * before the exception is thrown. OTP verification and the write run only after those checks.
+ * Conflicts found after the write are concurrency outcomes and create no audit event.</p>
  */
 @Component
 final class SignLoanContractService implements SignLoanContractUseCase {
@@ -65,13 +61,9 @@ final class SignLoanContractService implements SignLoanContractUseCase {
     }
 
     /**
-     * Signs once or returns an existing exact-version signature.
-     *
-     * @param command validated trusted input whose OTP is transient
-     * @return the persisted signature without replay metadata
      * @throws LoanApplicationNotFoundException when the row is missing or not owned
      * @throws ApplicationStateConflictException when the initial state rejects signing
-     * @throws IllegalStateException when the caller has already opened a transaction
+     * @throws IllegalStateException when the caller already has a transaction
      */
     @Override
     public SignLoanContractResult sign(SignLoanContractCommand command) {
@@ -133,7 +125,6 @@ final class SignLoanContractService implements SignLoanContractUseCase {
             ContractSigningTransaction.Outcome outcome =
                     transaction.sign(application, persistenceCommand);
 
-            // The Spring transaction has committed before this service receives the outcome.
             completed(outcome.replayed() ? "REPLAY" : "SUCCESS", command);
             return outcome.result();
         } catch (LoanApplicationNotFoundException exception) {
@@ -157,9 +148,6 @@ final class SignLoanContractService implements SignLoanContractUseCase {
         }
     }
 
-    /**
-     * Commits one allowlisted rejection event before control returns to the branch.
-     */
     private void recordRejection(
             SignLoanContractCommand command,
             SecurityAuditEventType eventType,

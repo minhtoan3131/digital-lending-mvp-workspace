@@ -6,24 +6,14 @@ import com.digitalbank.lending.saga.underwriting.domain.IdentityAssessment;
 import java.util.Set;
 
 /**
- * Holds and validates the canonical loan facts sent to the Rule Engine.
+ * The canonical loan facts sent to the Rule Engine. The constructor checks:
  *
- * <p><b>Validation Rules:</b>
  * <ul>
- *   <li>Only supports product {@code CONSUMER_CASH_LOAN_V1} with currency {@code VND}.</li>
- *   <li>Requested amount must be between 10,000,000 and 100,000,000 VND.</li>
- *   <li>Loan term must be 6, 12, 18, 24, or 36 months.</li>
- *   <li>All prior checks must be successful ({@code AML = CLEAR}, {@code Credit = ACCEPTABLE}, {@code Identity = VERIFIED}).</li>
+ *   <li>product {@code CONSUMER_CASH_LOAN_V1} and currency {@code VND};</li>
+ *   <li>requested amount from 10,000,000 to 100,000,000 VND;</li>
+ *   <li>term of 6, 12, 18, 24 or 36 months;</li>
+ *   <li>AML is {@code CLEAR}, credit is {@code ACCEPTABLE}, identity is {@code VERIFIED}.</li>
  * </ul>
- *
- * @param context Tracing and identity context for the underwriting process.
- * @param productCode Supported loan product code (must be {@code CONSUMER_CASH_LOAN_V1}).
- * @param requestedAmount Requested loan amount in VND (10M to 100M VND).
- * @param currency Loan currency (must be {@code VND}).
- * @param termMonths Loan duration in months (6, 12, 18, 24, or 36).
- * @param amlAssessment Result of the AML screening (must be {@code CLEAR}).
- * @param creditAssessment Result of the CIC credit assessment (must be {@code ACCEPTABLE}).
- * @param identityAssessment Result of the eKYC identity check (must be {@code VERIFIED}).
  */
 public record UnderwritingRuleFacts(
         UnderwritingProviderContext context,

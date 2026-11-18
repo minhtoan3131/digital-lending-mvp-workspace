@@ -3,10 +3,8 @@ package com.digitalbank.lending.saga.underwriting.adapter.out.simulator;
 import java.util.UUID;
 
 /**
- * Utility class to generate a stable, deterministic operation reference for provider calls.
- * <p>
- * The reference format (UW-{executionId}-{step}) remains consistent across task retries or reclaims,
- * allowing the downstream provider to recognize identical logical operations.
+ * Creates a stable operation reference {@code UW-{executionId}-{step}}. It stays the same across
+ * retries or reclaims, so the provider can recognize the same logical operation.
  */
 final class StableProviderOperationReference {
 

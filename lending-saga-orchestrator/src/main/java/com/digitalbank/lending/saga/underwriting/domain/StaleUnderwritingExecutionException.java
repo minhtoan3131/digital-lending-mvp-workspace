@@ -1,11 +1,9 @@
 package com.digitalbank.lending.saga.underwriting.domain;
 
 /**
- * Exception thrown when a background worker tries to update an underwriting execution,
- * but its claim or lease is no longer current.
- *
- * <p>This usually happens when a worker takes too long to process a step,
- * and another worker reclaims the execution after the lease expires.</p>
+ * A worker tried to update an execution, but its claim or lease is no longer current. This
+ * usually happens when a worker is slow and another worker reclaims the execution after the lease
+ * expires.
  */
 public final class StaleUnderwritingExecutionException extends RuntimeException {
 

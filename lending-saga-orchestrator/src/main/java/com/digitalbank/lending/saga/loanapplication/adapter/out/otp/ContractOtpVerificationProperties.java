@@ -4,11 +4,10 @@ import java.util.regex.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Holds the MVP contract OTP verification mode and fixture.
+ * The MVP contract OTP mode and fixed value.
  *
- * <p>The fixture is allowed only in {@link Mode#CONFIGURED_FIXTURE}. The
- * generated record {@code toString()} is overridden so configuration dumps
- * cannot reveal the fixture.</p>
+ * <p>The fixed value is allowed only in {@link Mode#CONFIGURED_FIXTURE}. {@code toString()} hides
+ * it.</p>
  */
 @ConfigurationProperties(prefix = "digital-lending.saga.contract-signing.otp")
 public record ContractOtpVerificationProperties(Mode mode, String fixtureCode) {
@@ -19,9 +18,6 @@ public record ContractOtpVerificationProperties(Mode mode, String fixtureCode) {
         fixtureCode = fixtureCode == null ? "" : fixtureCode;
     }
 
-    /**
-     * Validates the complete mode/fixture pair during application startup.
-     */
     public void validate() {
         if (mode == null) {
             throw new IllegalStateException("contract-signing.otp.mode must be configured");
@@ -42,9 +38,6 @@ public record ContractOtpVerificationProperties(Mode mode, String fixtureCode) {
                 + ", fixtureCode=REDACTED]";
     }
 
-    /**
-     * Selects whether the MVP verifier is available in the current environment.
-     */
     public enum Mode {
         DISABLED,
         CONFIGURED_FIXTURE

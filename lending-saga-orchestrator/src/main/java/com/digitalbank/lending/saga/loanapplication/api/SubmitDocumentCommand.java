@@ -1,13 +1,8 @@
 package com.digitalbank.lending.saga.loanapplication.api;
 
 /**
- * Carries one document reference in a submit application command.
- *
- * <p>The document ID is an opaque DMS reference. This record validates only
- * its shape and declared type. It does not call DMS or prove ownership.</p>
- *
- * @param documentId trimmed opaque document reference
- * @param documentType declared document type
+ * One document reference in a submit command. The ID is an opaque DMS reference. Only its shape is
+ * checked.
  */
 public record SubmitDocumentCommand(String documentId, LoanDocumentType documentType) {
 

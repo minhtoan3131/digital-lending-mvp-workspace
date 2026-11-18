@@ -14,14 +14,11 @@ import java.time.Clock;
 import java.time.Instant;
 
 /**
- * Executes one claimed underwriting step and applies the early-stop policy.
+ * Runs one claimed underwriting step and applies the early-stop policy.
  *
- * <p>This service is intentionally not transactional. It calls an external
- * provider after the claim transaction has committed, then uses a short
- * transaction to checkpoint or finish the execution.</p>
- *
- * <p>Only safe provider outcomes and error codes are stored. Raw provider
- * responses are not part of the underwriting execution state.</p>
+ * <p>It is not transactional on purpose. It calls the provider after the claim has committed, then
+ * uses a short transaction to checkpoint or finish. Only safe outcomes and error codes are stored,
+ * never raw provider responses.</p>
  */
 @Component
 public final class UnderwritingOrchestrationService
@@ -65,15 +62,11 @@ public final class UnderwritingOrchestrationService
 
 
     /**
-     * Executes the current provider step for one active claim.
+     * A business result may checkpoint the next step or complete the application. An operational
+     * failure is stored without changing the pending application.
      *
-     * <p>A business result may checkpoint the next step or complete the
-     * application. A provider operational failure is stored without changing
-     * the pending application.</p>
-     *
-     * @param execution processing execution owned by the current worker
-     * @throws StaleUnderwritingExecutionException when the claim is missing,
-     *         completed, or no longer active
+     * @throws StaleUnderwritingExecutionException when the claim is missing, completed or no longer
+     * active
      */
     @Override
     public void execute(UnderwritingExecution execution) {
@@ -213,8 +206,6 @@ public final class UnderwritingOrchestrationService
             LoanApplicationData application,
             UnderwritingExecution execution,
             UnderwritingProviderContext context) {
-        // Reaching RULE proves that AML, CIC, and eKYC checkpoints completed.
-        // The rule input therefore uses their canonical successful outcomes.
         UnderwritingRuleFacts facts = new UnderwritingRuleFacts(
                 context,
                 application.productCode(),
@@ -251,17 +242,8 @@ public final class UnderwritingOrchestrationService
 
 
     /**
-     * Atomically persists the terminal underwriting state and emits a structured completion trace log.
-     *
-     * <p>Enforces the persistence-first invariant: trace logging occurs strictly after the guarded database
-     * transaction commits. Differentiates operational attention requirements by emitting WARN for MANUAL_REVIEW
-     * and INFO for definitive business outcomes (APPROVED or REJECTED).</p>
-     *
-     * @param application the target loan application data record
-     * @param execution the current underwriting execution tracking entity
-     * @param status the final canonical status to assign to the loan application
-     * @param approvedAmount the canonical approved credit amount, or null for non-approved states
-     * @param outcomeCategory the canonical assessment outcome category of the terminal step
+     * Saves the final state, then writes the completion log. The log is written only after the
+     * transaction commits. It uses WARN for MANUAL_REVIEW and INFO for APPROVED or REJECTED.
      */
     private void complete(
             LoanApplicationData application,

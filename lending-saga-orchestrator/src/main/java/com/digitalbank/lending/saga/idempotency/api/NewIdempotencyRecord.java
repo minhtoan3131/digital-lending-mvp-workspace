@@ -3,16 +3,8 @@ package com.digitalbank.lending.saga.idempotency.api;
 import java.time.Instant;
 
 /**
- * Carries data required to admit a new logical request as PROCESSING.
- *
- * <p>A new record has no resource or response snapshot yet. Those fields are
- * added only after the business operation completes successfully.</p>
- *
- * @param logicalKey trusted logical request identity
- * @param requestHash lowercase SHA-256 of the canonical request
- * @param fingerprintVersion canonical fingerprint version
- * @param createdAt admission time
- * @param expiresAt optional retention marker
+ * Data to admit a new logical request as PROCESSING. It has no resource or response snapshot
+ * yet.
  */
 public record NewIdempotencyRecord(
         LogicalIdempotencyKey logicalKey,

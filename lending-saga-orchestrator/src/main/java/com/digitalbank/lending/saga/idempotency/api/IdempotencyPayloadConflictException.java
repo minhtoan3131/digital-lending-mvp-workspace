@@ -1,8 +1,5 @@
 package com.digitalbank.lending.saga.idempotency.api;
 
-/**
- * Indicates that an idempotency key was reused with a different payload.
- */
 public final class IdempotencyPayloadConflictException extends RuntimeException {
 
     public IdempotencyPayloadConflictException() {

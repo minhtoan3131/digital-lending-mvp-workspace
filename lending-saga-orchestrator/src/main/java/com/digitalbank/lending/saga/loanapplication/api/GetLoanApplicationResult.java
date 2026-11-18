@@ -4,13 +4,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Provides the public-safe view of one owned loan application.
+ * The public-safe view of one owned loan application.
  *
- * <p>The result intentionally excludes customer identity, account details,
- * documents, persistence version, contract details, and underwriting data.</p>
- *
- * @param disbursementTransactionId always {@code null} in VS-06 because no
- *                                  disbursement transaction exists yet
+ * <p>It excludes customer identity, account details, documents, version, contract details and
+ * underwriting data.</p>
  */
 public record GetLoanApplicationResult(
         UUID loanApplicationId,

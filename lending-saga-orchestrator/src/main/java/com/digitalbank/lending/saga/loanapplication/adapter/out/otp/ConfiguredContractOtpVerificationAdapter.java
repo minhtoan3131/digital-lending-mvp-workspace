@@ -8,11 +8,10 @@ import java.util.Arrays;
 import org.springframework.stereotype.Component;
 
 /**
- * Verifies contract OTP values against a deterministic environment fixture.
+ * Verifies contract OTP values against a fixed value from the environment.
  *
- * <p>This MVP adapter performs no network call and stores no verification
- * attempt. Production must keep the default mode disabled until a real OTP
- * provider and its security controls are designed.</p>
+ * <p>This MVP adapter makes no network call. Production must keep the default mode disabled until
+ * a real OTP provider is designed.</p>
  */
 @Component
 final class ConfiguredContractOtpVerificationAdapter implements ContractOtpVerificationPort {
@@ -26,10 +25,8 @@ final class ConfiguredContractOtpVerificationAdapter implements ContractOtpVerif
     }
 
     /**
-     * Compares the presented value without returning early on the first different byte.
-     *
-     * <p>The request bytes are cleared after comparison. The configured bytes
-     * stay private for the lifetime of the application and are never logged.</p>
+     * Compares without returning early on the first different byte. The request bytes are cleared
+     * after the comparison.
      */
     @Override
     public boolean verify(String otpCode) {

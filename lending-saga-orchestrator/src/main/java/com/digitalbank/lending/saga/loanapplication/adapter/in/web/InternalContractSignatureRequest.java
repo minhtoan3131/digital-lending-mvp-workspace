@@ -6,11 +6,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Carries the two allowed fields for an internal contract signing request.
+ * The two allowed fields of an internal contract signing request.
  *
- * <p>Customer identity comes from trusted headers, not from this body.
- * The OTP is used only during the request and must not be logged or stored.
- * The custom string representation hides all input values.</p>
+ * <p>Customer identity comes from trusted headers, not from this body. The OTP must not be logged
+ * or stored. {@code toString()} hides all values.</p>
  */
 record InternalContractSignatureRequest(
         @NotBlank(message = "contractVersion must not be blank")

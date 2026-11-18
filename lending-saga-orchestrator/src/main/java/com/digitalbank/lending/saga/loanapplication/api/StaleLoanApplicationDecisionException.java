@@ -1,8 +1,8 @@
 package com.digitalbank.lending.saga.loanapplication.api;
 
 /**
- * Signals that an underwriting decision lost its application state/version guard.
- * Indicates optimistic locking conflict or invalid initial application state.
+ * An underwriting decision lost its version or state guard (optimistic lock conflict or wrong
+ * initial state).
  */
 public final class StaleLoanApplicationDecisionException extends RuntimeException {
 

@@ -4,15 +4,11 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Represents a durable idempotency record outside the JPA persistence model.
+ * A durable idempotency record outside the JPA model.
  *
- * <p>State-dependent fields follow a strict contract. PROCESSING has no stable
- * result. COMPLETED has both a resource reference and a replay snapshot.
- * FAILED has a replay snapshot and may have a resource only when both resource
- * fields are present.</p>
- *
- * <p>The constructor repeats the database state constraint so invalid records
- * fail close when data is created or mapped from persistence.</p>
+ * <p>PROCESSING has no stable result. COMPLETED has a resource reference and a replay snapshot.
+ * FAILED has a replay snapshot and may have a resource only when both resource fields are present.
+ * The constructor repeats the database state constraint, so invalid data fails early.</p>
  */
 public record IdempotencyRecordData(
         UUID idempotencyRecordId,

@@ -4,9 +4,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-/**
- * Fails application startup when the contract OTP configuration is unsafe.
- */
 @Component
 final class ContractOtpVerificationConfigurationValidator implements ApplicationRunner {
 

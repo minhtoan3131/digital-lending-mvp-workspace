@@ -7,8 +7,7 @@ import com.digitalbank.lending.saga.underwriting.domain.CreditAssessment;
 import org.springframework.stereotype.Component;
 
 /**
- * Calls the Simulator CIC endpoint and converts provider report fields into
- * the canonical credit assessment used by the underwriting core.
+ * Calls the Simulator CIC endpoint and maps the result to the canonical credit assessment.
  */
 @Component
 public final class SimulatorCreditAssessmentAdapter implements LoadCreditAssessmentPort {

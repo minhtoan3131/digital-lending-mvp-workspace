@@ -13,14 +13,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Builds and records required security evidence from trusted canonical input.
+ * Builds and records required security evidence from trusted input.
  *
- * <p>The service must start outside a transaction. It creates an immutable
- * event, calls a separate short transaction, and writes a safe success log
- * only after that transaction has committed.</p>
- *
- * <p>VS-07 stores no evidence reference and uses an empty sanitized payload.
- * The service performs one append attempt and does not log raw failures.</p>
+ * <p>It must start outside a transaction. It creates an immutable event, commits it in a separate
+ * short transaction, and logs success only after the commit. It makes one append attempt and does
+ * not log raw failures.</p>
  */
 @Component
 final class RecordSecurityAuditEventService
@@ -42,13 +39,6 @@ final class RecordSecurityAuditEventService
         this.clock = clock;
     }
 
-    /**
-     * Records one event and returns only after its transaction commits.
-     *
-     * @param command trusted canonical values with no raw request data
-     * @throws SecurityAuditPersistenceException when append or commit fails
-     * @throws IllegalStateException when the caller already has an active transaction
-     */
     @Override
     public void record(RecordSecurityAuditEventCommand command) {
         if (command == null) {
@@ -80,7 +70,6 @@ final class RecordSecurityAuditEventService
             throw new SecurityAuditPersistenceException(exception);
         }
 
-        // The proxied transaction call has committed before execution reaches this line.
         log.info(
                 "Security audit recorded. operation=SECURITY_AUDIT "
                         + "outcome=RECORDED eventType={} correlationId={}",

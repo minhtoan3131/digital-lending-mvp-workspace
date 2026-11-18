@@ -1,10 +1,10 @@
 package com.digitalbank.lending.saga.audit.api;
 
 /**
- * Identifies the stable reason for rejecting a security-sensitive operation.
+ * Stable reason for rejecting a security-sensitive operation.
  *
- * <p>The reason is intentionally an allowlisted code. It must never contain
- * exception text, request data, tokens, OTP values, or customer CIF values.</p>
+ * <p>It is an allowed code and must never hold exception text, request data, tokens, OTP values or
+ * CIF values.</p>
  */
 public enum SecurityAuditReasonCode {
     OWNERSHIP_MISMATCH,

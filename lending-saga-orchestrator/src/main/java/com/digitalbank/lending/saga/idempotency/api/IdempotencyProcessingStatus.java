@@ -1,10 +1,8 @@
 package com.digitalbank.lending.saga.idempotency.api;
 
 /**
- * Describes the durable processing state of one logical client command.
- *
- * <p>This state belongs to request admission and replay. It must not be used
- * as the business status of a loan application.</p>
+ * Processing state of one logical client command. It is not the business status of a loan
+ * application.
  */
 public enum IdempotencyProcessingStatus {
     PROCESSING,

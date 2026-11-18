@@ -12,16 +12,10 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes the standard Saga error response when authentication fails.
+ * Writes the standard error response when authentication fails (HTTP 401).
  *
- * <p>This entry point is used by Spring Security when a protected endpoint
- * is called without a valid token.
- *
- * <p>It returns HTTP 401 with the standard {@link ApiErrorResponse} body and
- * the {@code X-Correlation-ID} response header.
- *
- * <p>This class does not expose the authentication exception message to the
- * caller.
+ * <p>It never exposes the exception message. It writes the response directly, because Spring
+ * Security handles this before the request reaches a controller.</p>
  */
 @Component
 public class SagaAuthenticationEntryPoint implements AuthenticationEntryPoint {
@@ -29,12 +23,6 @@ public class SagaAuthenticationEntryPoint implements AuthenticationEntryPoint {
     private final ObjectMapper objectMapper;
     private final SagaApiErrorResponseFactory responseFactory;
 
-    /**
-     * Creates the authentication entry point.
-     *
-     * @param objectMapper the object mapper used to write the JSON response
-     * @param responseFactory the factory used to create safe error responses
-     */
     public SagaAuthenticationEntryPoint(
             ObjectMapper objectMapper,
             SagaApiErrorResponseFactory responseFactory
@@ -43,18 +31,6 @@ public class SagaAuthenticationEntryPoint implements AuthenticationEntryPoint {
         this.responseFactory = responseFactory;
     }
 
-    /**
-     * Handles an authentication failure.
-     *
-     * <p>This method writes the response directly because Spring Security
-     * handles authentication failures before the request reaches a
-     * controller.
-     *
-     * @param request the current HTTP request
-     * @param response the current HTTP response
-     * @param authException the authentication exception
-     * @throws IOException when the response body cannot be written
-     */
     @Override
     public void commence(
             HttpServletRequest request,
@@ -74,14 +50,7 @@ public class SagaAuthenticationEntryPoint implements AuthenticationEntryPoint {
     }
 
     /**
-     * Reads the correlation ID from the current request.
-     *
-     * <p>The correlation filter stores the resolved value as a request
-     * attribute before Spring Security handles the request. If the value is
-     * not available, this method returns {@code unknown}.
-     *
-     * @param request the current HTTP request
-     * @return the correlation ID, or {@code unknown}
+     * Returns the correlation ID set by the filter, or {@code unknown}.
      */
     private String correlationId(HttpServletRequest request) {
         Object value = request.getAttribute(CorrelationContext.REQUEST_ATTRIBUTE);

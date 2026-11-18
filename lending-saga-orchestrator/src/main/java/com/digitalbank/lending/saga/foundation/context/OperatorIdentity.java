@@ -3,10 +3,7 @@ package com.digitalbank.lending.saga.foundation.context;
 import java.util.Set;
 
 /**
- * Represents an operations user that calls Saga.
- *
- * <p>For this MVP, an operator can use protected operations endpoints.
- * Real manual resolution is not added in this work.
+ * An operations user that calls the Saga. In this MVP it can use protected operations endpoints.
  */
 public record OperatorIdentity(
         String subject,
@@ -22,12 +19,6 @@ public record OperatorIdentity(
         scopes = scopes == null ? Set.of() : Set.copyOf(scopes);
     }
 
-    /**
-     * Checks if the operator has one role.
-     *
-     * @param role the role to check
-     * @return true when the role exists
-     */
     public boolean hasRole(String role) {
         return roles.contains(role);
     }

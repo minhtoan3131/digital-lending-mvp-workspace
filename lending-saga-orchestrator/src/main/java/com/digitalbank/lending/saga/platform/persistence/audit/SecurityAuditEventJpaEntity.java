@@ -22,14 +22,10 @@ import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
 
 /**
- * JPA representation of one immutable security audit event.
+ * JPA form of one immutable security audit event.
  *
- * <p>Every mapped column is non-updatable because the runtime contract is
- * append-only. The entity is package-private so application code cannot use
- * it as a domain or API type.</p>
- *
- * <p>This entity deliberately does not extend {@code BaseJpaEntity}. Audit
- * events have no optimistic version, update time, or state transition.</p>
+ * <p>All columns are non-updatable because audit is append-only. It does not extend
+ * {@code BaseJpaEntity}, because audit events have no version or update time.</p>
  */
 @Entity
 @Table(name = "security_audit_event")
@@ -106,12 +102,6 @@ class SecurityAuditEventJpaEntity implements Persistable<UUID> {
         createdAt = event.createdAt();
     }
 
-    /**
-     * Maps a validated application event to a new persistence entity.
-     *
-     * @param event validated immutable security event
-     * @return new entity that has not been persisted yet
-     */
     static SecurityAuditEventJpaEntity from(SecurityAuditEvent event) {
         if (event == null) {
             throw new IllegalArgumentException("event must not be null");
@@ -119,24 +109,14 @@ class SecurityAuditEventJpaEntity implements Persistable<UUID> {
         return new SecurityAuditEventJpaEntity(event);
     }
 
-    /**
-     * Returns the assigned canonical event ID used as the JPA identity.
-     *
-     * @return canonical security audit event ID
-     */
     @Override
     public UUID getId() {
         return securityAuditEventId;
     }
 
     /**
-     * Marks this append-only entity as new for every repository save call.
-     *
-     * <p>The repository never loads and re-saves audit entities. Returning
-     * {@code true} makes Spring Data use {@code EntityManager.persist} for the
-     * assigned UUID instead of merging it as a possible update.</p>
-     *
-     * @return always {@code true} for the append-only insert path
+     * Always {@code true}, so Spring Data uses {@code persist} for the assigned UUID instead of
+     * merge.
      */
     @Override
     public boolean isNew() {

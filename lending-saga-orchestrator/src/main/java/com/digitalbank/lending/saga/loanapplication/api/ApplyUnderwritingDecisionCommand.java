@@ -4,21 +4,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Represents a command to apply a final underwriting decision to a loan application.
+ * A final underwriting decision to apply to a loan application.
  *
- * <p>Uses optimistic locking to prevent concurrent updates and enforces key business rules:
- * <ul>
- *   <li>The application status must strictly be APPROVED, REJECTED, or MANUAL_REVIEW.</li>
- *   <li>An APPROVED status requires an approved amount within product limits (10,000,000 VND to 100,000,000 VND).</li>
- *   <li>A REJECTED or MANUAL_REVIEW status must not include an approved amount.</li>
- * </ul>
- * </p>
- *
- * @param loanApplicationId the unique ID of the target loan application (cannot be null)
- * @param expectedVersion   the expected database version for optimistic locking (must not be negative)
- * @param applicationStatus the terminal decision status (must be APPROVED, REJECTED, or MANUAL_REVIEW)
- * @param approvedAmount    the backend-approved credit amount in VND (required for APPROVED; must be null for REJECTED or MANUAL_REVIEW)
- * @param decidedAt         the timestamp when the underwriting decision was made (cannot be null)
+ * <p>The status must be APPROVED, REJECTED or MANUAL_REVIEW. APPROVED needs an approved amount
+ * within the product limits. The other two must not have an amount.</p>
  */
 public record ApplyUnderwritingDecisionCommand(
         UUID loanApplicationId,
@@ -46,19 +35,16 @@ public record ApplyUnderwritingDecisionCommand(
         boolean nonApproved = applicationStatus == LoanApplicationStatus.REJECTED
                 || applicationStatus == LoanApplicationStatus.MANUAL_REVIEW;
 
-        // Underwriting decision status must strictly be APPROVED, REJECTED, or MANUAL_REVIEW
         if (!approved && !nonApproved) {
             throw new IllegalArgumentException("Underwriting decision status is invalid");
         }
 
-        // Rule 1: APPROVED status strictly requires a non-null amount within legal product limits
         if (approved && (approvedAmount == null
                 || approvedAmount < MIN_AMOUNT
                 || approvedAmount > MAX_AMOUNT)) {
             throw new IllegalArgumentException("APPROVED requires a valid approvedAmount");
         }
 
-        // Rule 2: REJECTED or MANUAL_REVIEW status MUST NOT contain an approved amount
         if (nonApproved && approvedAmount != null) {
             throw new IllegalArgumentException(
                     "REJECTED or MANUAL_REVIEW must not have approvedAmount");

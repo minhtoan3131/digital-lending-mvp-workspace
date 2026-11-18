@@ -10,11 +10,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Stores canonical loan application data through JPA.
+ * Stores loan application data through JPA.
  *
- * <p>The adapter converts between the application model and JPA entities. It
- * does not choose business defaults or catch persistence conflicts. Each
- * method joins an existing transaction or opens one when called alone.</p>
+ * <p>It maps between the application model and entities. It does not choose business defaults or
+ * catch persistence conflicts.</p>
  */
 @Component
 class JpaLoanApplicationStore implements LoanApplicationStore {
@@ -71,7 +70,6 @@ class JpaLoanApplicationStore implements LoanApplicationStore {
     @Transactional
     public LoanApplicationData applyUnderwritingDecision(
             ApplyUnderwritingDecisionCommand command) {
-        // Step 1: Execute guarded update query in PostgreSQL
         int updated = repository.applyUnderwritingDecision(
                 command.loanApplicationId(),
                 command.expectedVersion(),
@@ -80,12 +78,10 @@ class JpaLoanApplicationStore implements LoanApplicationStore {
                 command.approvedAmount(),
                 command.decidedAt());
 
-        // Step 2: If 0 rows were updated, optimistic locking or status guard failed
         if (updated != 1) {
             throw new StaleLoanApplicationDecisionException();
         }
 
-        // Step 3: Reload and return the newly updated domain data
         return repository.findById(command.loanApplicationId())
                 .map(LoanApplicationEntity::toData)
                 .orElseThrow(() -> new IllegalStateException(

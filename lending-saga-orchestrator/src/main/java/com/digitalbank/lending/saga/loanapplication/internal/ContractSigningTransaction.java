@@ -12,11 +12,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Applies one guarded signature and classifies its durable result.
+ * Applies one guarded signature and classifies its result.
  *
- * <p>The transaction contains only the database update and one owned reload.
- * The caller must use the Spring-managed bean so the method commits before
- * returning to the orchestration service. No success log is written here.</p>
+ * <p>It holds only the database update and one reload. Call it through the Spring bean so it
+ * commits before returning to the service.</p>
  */
 @Component
 class ContractSigningTransaction {
@@ -28,14 +27,10 @@ class ContractSigningTransaction {
     }
 
     /**
-     * Writes once using the version observed before OTP verification.
+     * Writes once using the version read before OTP verification.
      *
-     * <p>A losing update reloads once and either returns the matching signature
-     * or rejects the new durable state. The method never retries the write.</p>
-     *
-     * @param expected application state read before OTP verification
-     * @param command guarded persistence input containing no OTP
-     * @return internal result and replay classification; the public API uses only result
+     * <p>If the update loses, it reloads once and returns the matching signature or rejects the new
+     * state. It never retries the write.</p>
      */
     @Transactional
     public Outcome sign(LoanApplicationData expected, ApplyContractSignatureCommand command) {
@@ -67,7 +62,6 @@ class ContractSigningTransaction {
                 "Contract signature update produced an inconsistent durable state");
     }
 
-    /** Internal-only metadata; it must not be serialized as a public response. */
     record Outcome(SignLoanContractResult result, boolean replayed) {
     }
 }

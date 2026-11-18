@@ -6,20 +6,9 @@ import java.util.UUID;
 /**
  * One disbursement ticket for one loan application.
  *
- * <p>The ticket has no amount. The amount to pay out is always the approved
- * amount stored on the loan application.
- *
- * <p>The fee operation ID is created once with the ticket and never changes.
- * It is not the idempotency key sent by the customer.
- *
- * @param disbursementTransactionId ID of this ticket (UUID v4)
- * @param loanApplicationId         the loan application this ticket belongs to (UUID v4)
- * @param executionStatus           technical state of the ticket
- * @param feeOperationId            fixed ID for the fee step (UUID v4)
- * @param correlationId             trace ID used by later background calls (UUID v4)
- * @param version                   optimistic locking version
- * @param createdAt                 creation time
- * @param updatedAt                 last update time
+ * <p>The ticket has no amount. The amount to pay out is the approved amount on the loan
+ * application. The fee operation ID is created once and never changes. It is not the customer's
+ * idempotency key.</p>
  */
 public record DisbursementTransaction(
         UUID disbursementTransactionId,
@@ -47,9 +36,6 @@ public record DisbursementTransaction(
         }
     }
 
-    /**
-     * Creates a new ticket in {@code INIT} state with version 0.
-     */
     public static DisbursementTransaction initial(
             UUID disbursementTransactionId,
             UUID loanApplicationId,

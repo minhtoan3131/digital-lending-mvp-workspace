@@ -4,10 +4,10 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Carries canonical contract signing input and trusted customer identity.
+ * Contract signing input and trusted customer identity.
  *
- * <p>The OTP is transient sensitive data. Callers must not log this command,
- * and the custom {@link #toString()} always redacts the OTP and customer identity.</p>
+ * <p>The OTP is sensitive. Do not log this command. {@link #toString()} hides the OTP and customer
+ * identity.</p>
  */
 public record SignLoanContractCommand(
         UUID loanApplicationId,

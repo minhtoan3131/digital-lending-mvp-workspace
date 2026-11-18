@@ -4,7 +4,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Holds timeout, cache and exact-scope settings for Saga service tokens.
+ * Timeout, cache and exact-scope settings for Saga service tokens.
  */
 @ConfigurationProperties(prefix = "digital-lending.saga.service-token")
 public record SagaServiceTokenProperties(
@@ -16,10 +16,6 @@ public record SagaServiceTokenProperties(
     static final Duration MAX_NETWORK_TIMEOUT = Duration.ofSeconds(30);
     static final long MAX_REFRESH_SKEW_SECONDS = 300;
 
-    /**
-     * Validates that network timeouts, cache skew window, and security scopes
-     * adhere to runtime safety bounds and exact security contracts.
-     */
     public void validate() {
         requirePositiveAndBounded(connectTimeout, "connect-timeout");
         requirePositiveAndBounded(responseTimeout, "response-timeout");
@@ -40,13 +36,6 @@ public record SagaServiceTokenProperties(
     }
 
 
-    /**
-     * Enforces that a duration property is strictly positive and does not exceed
-     * the maximum allowable network timeout.
-     *
-     * @param value the configured duration value
-     * @param property the configuration property name used in error messages
-     */
     private static void requirePositiveAndBounded(Duration value, String property) {
         if (value == null || value.isZero() || value.isNegative()) {
             throw new IllegalStateException("service-token." + property + " must be positive");

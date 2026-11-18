@@ -3,16 +3,10 @@ package com.digitalbank.lending.saga.idempotency.api;
 import java.util.UUID;
 
 /**
- * Carries the stable result used to complete an idempotency record.
+ * The stable result used to complete an idempotency record.
  *
- * <p>The snapshot contains only the client-safe response needed for replay.
- * It must not contain authentication data, provider secrets, or the full
- * incoming request.</p>
- *
- * @param resourceType type of accepted durable resource
- * @param resourceId accepted resource ID
- * @param responseSnapshot client-safe JSON object used for replay
- * @param snapshotSchemaVersion snapshot contract version
+ * <p>The snapshot holds only the client-safe response needed for replay. It must not contain
+ * authentication data, provider secrets or the full request.</p>
  */
 public record IdempotencyCompletion(
         IdempotencyResourceType resourceType,

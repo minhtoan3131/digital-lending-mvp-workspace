@@ -5,10 +5,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Returns the persisted signature result without exposing the OTP.
+ * The persisted signature result. It never contains the OTP.
  *
- * <p>The signing time comes from the application result. A replay must
- * return that same persisted time, not a new controller timestamp.</p>
+ * <p>A replay must return the same persisted signing time, not a new timestamp.</p>
  */
 record InternalContractSignatureResponse(
         UUID loanApplicationId,

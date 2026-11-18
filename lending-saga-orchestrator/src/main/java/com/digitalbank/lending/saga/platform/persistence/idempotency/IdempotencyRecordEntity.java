@@ -19,14 +19,11 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * JPA representation of one durable logical idempotency request.
+ * JPA form of one durable idempotency request.
  *
- * <p>The logical identity, request hash, and fingerprint version never change
- * after insertion. Only controlled processing-state transitions may add a
- * resource reference and replay snapshot.</p>
- *
- * <p>{@code responseSnapshot} is mapped as PostgreSQL JSONB. It stores a
- * client-safe replay result, not a JPA entity or the original request.</p>
+ * <p>The logical identity, request hash and fingerprint version never change after insert. Only
+ * controlled state changes add a resource reference and a replay snapshot. The snapshot is a
+ * client-safe PostgreSQL JSONB value.</p>
  */
 @Entity
 @Table(name = "idempotency_record")
@@ -85,13 +82,6 @@ class IdempotencyRecordEntity extends BaseJpaEntity {
         expiresAt = newRecord.expiresAt();
     }
 
-    /**
-     * Creates a PROCESSING entity for a newly admitted logical request.
-     *
-     * @param id generated persistence ID
-     * @param newRecord validated admission data
-     * @return new PROCESSING entity with no stable result
-     */
     static IdempotencyRecordEntity create(UUID id, NewIdempotencyRecord newRecord) {
         if (id == null) {
             throw new IllegalArgumentException("id must not be null");
@@ -103,13 +93,7 @@ class IdempotencyRecordEntity extends BaseJpaEntity {
     }
 
     /**
-     * Records the stable resource and replay result for a successful command.
-     *
-     * <p>The transition is allowed only once and only from PROCESSING.
-     * Optimistic locking protects concurrent updates at persistence time.</p>
-
-     * @param completion client-safe stable result
-     * @param completedAt time when processing completed
+     * Allowed once, and only from PROCESSING.
      */
     void complete(IdempotencyCompletion completion, Instant completedAt) {
         if (processingStatus != IdempotencyProcessingStatus.PROCESSING) {
@@ -132,11 +116,6 @@ class IdempotencyRecordEntity extends BaseJpaEntity {
         touch(completedAt);
     }
 
-    /**
-     * Maps the entity to a persistence-independent record.
-     *
-     * @return durable idempotency data
-     */
     IdempotencyRecordData toData() {
         return new IdempotencyRecordData(
                 id(),

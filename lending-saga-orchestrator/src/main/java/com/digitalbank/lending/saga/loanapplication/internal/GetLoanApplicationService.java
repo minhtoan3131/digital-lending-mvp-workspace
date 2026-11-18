@@ -20,14 +20,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads the allowlisted owned application view without changing business state.
+ * Reads the allowed view of an owned application without changing state.
  *
- * <p>A missing row and an ownership mismatch share the same not-found result.
- * An ownership mismatch first commits one required security audit event.
- * Missing and successful reads do not create rejection audit events.</p>
- *
- * <p>Logs contain only the operation, safe outcome, and correlation ID.
- * They never contain customer ownership values or response data.</p>
+ * <p>A missing row and an ownership mismatch give the same not-found result. An ownership mismatch
+ * first commits one security audit event. Logs never hold ownership values or response data.</p>
  */
 @Component
 public class GetLoanApplicationService implements GetLoanApplicationUseCase {
@@ -45,13 +41,6 @@ public class GetLoanApplicationService implements GetLoanApplicationUseCase {
         this.auditUseCase = auditUseCase;
     }
 
-    /**
-     * Reads one application using validated trusted customer context.
-     *
-     * @param query canonical resource ID, trusted ownership values, and correlation ID
-     * @return the public allowlist projection
-     * @throws LoanApplicationNotFoundException when the row is missing or not owned
-     */
     @Override
     public GetLoanApplicationResult get(GetLoanApplicationQuery query) {
         if (query == null) {
@@ -103,9 +92,6 @@ public class GetLoanApplicationService implements GetLoanApplicationUseCase {
         }
     }
 
-    /**
-     * Commits required ownership evidence before the neutral rejection is thrown.
-     */
     private void recordOwnershipRejection(GetLoanApplicationQuery query) {
         auditUseCase.record(new RecordSecurityAuditEventCommand(
                 SecurityAuditEventType.RESOURCE_OWNERSHIP_VIOLATION,

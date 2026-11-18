@@ -13,11 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Exposes the BFF-only internal submit application endpoint.
+ * Exposes the BFF-only internal submit endpoint.
  *
- * <p>Spring Security authorizes the BFF service token before this controller
- * receives trusted customer headers. The controller maps transport data and
- * delegates all business and idempotency behavior to the W2 use case.</p>
+ * <p>Security authorizes the BFF service token first. The controller maps transport data and
+ * delegates business and idempotency behavior to the use case.</p>
  */
 @RestController
 @RequestMapping("/internal/v1/loan-applications")
@@ -39,14 +38,7 @@ final class InternalSubmitApplicationController {
     }
 
     /**
-     * Accepts one new or replayed submit application command.
-     *
-     * @param customerSubject trusted customer subject
-     * @param cifCode trusted customer CIF code
-     * @param idempotencyKey client idempotency key propagated by BFF
-     * @param correlationId current correlation ID propagated by BFF
-     * @param request strict business request body
-     * @return HTTP 202 with canonical internal acceptance
+     * Accepts one new or replayed submit command. Returns HTTP 202.
      */
     @PostMapping(
             consumes = MediaType.APPLICATION_JSON_VALUE,

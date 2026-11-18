@@ -5,13 +5,8 @@ import java.util.UUID;
 /**
  * Identifies one logical idempotent client command.
  *
- * <p>The principal comes from trusted authentication context, not from a
- * request body. The request hash is intentionally not part of this key:
- * W2 uses the hash to detect a reused key with a different payload.</p>
- *
- * @param principalId trusted authenticated principal
- * @param operationType command type
- * @param idempotencyKey client-provided UUID v4
+ * <p>The principal comes from trusted authentication, not from the request body. The request hash
+ * is not part of the key. It is used to detect a reused key with a different payload.</p>
  */
 public record LogicalIdempotencyKey(
         String principalId,

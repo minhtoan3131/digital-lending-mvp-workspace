@@ -4,10 +4,8 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
- * Internal Spring Data repository for security audit event inserts.
- *
- * <p>The interface is package-private. Application code must use
- * {@code SecurityAuditEventStorePort}, which exposes append only.</p>
+ * Internal repository for audit inserts. Application code must use {@code
+ * SecurityAuditEventStorePort}.
  */
 interface SpringDataSecurityAuditEventRepository
         extends JpaRepository<SecurityAuditEventJpaEntity, UUID> {

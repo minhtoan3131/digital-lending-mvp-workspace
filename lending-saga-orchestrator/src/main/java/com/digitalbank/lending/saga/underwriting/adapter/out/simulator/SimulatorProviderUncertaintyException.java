@@ -1,10 +1,8 @@
 package com.digitalbank.lending.saga.underwriting.adapter.out.simulator;
 
 /**
- * Internal adapter exception indicating an uncertain outcome during provider communication.
- * <p>
- * Encapsulates network timeouts, 5xx server errors, and malformed responses within the adapter layer,
- * allowing the Soft ACL to safely convert them into canonical uncertainty outcomes.
+ * Adapter-internal signal for an uncertain provider outcome: timeout, 5xx or malformed response.
+ * The soft ACL converts it into a canonical uncertain result.
  */
 final class SimulatorProviderUncertaintyException extends RuntimeException {
 

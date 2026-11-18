@@ -15,10 +15,10 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Creates the version 1 fingerprint for submit application commands.
+ * Creates the version 1 fingerprint of a submit command.
  *
- * <p>The component writes fields in a fixed order and sorts documents by ID.
- * It does not hash identity, idempotency key, correlation, token, or time.</p>
+ * <p>It writes fields in a fixed order and sorts documents by ID. It does not hash identity,
+ * idempotency key, correlation ID, token or time.</p>
  */
 @Component
 final class SubmitApplicationFingerprint {
@@ -32,10 +32,7 @@ final class SubmitApplicationFingerprint {
     }
 
     /**
-     * Hashes the canonical UTF-8 representation with SHA-256.
-     *
-     * @param command canonical submit command
-     * @return fingerprint version and lowercase hexadecimal hash
+     * Hashes the canonical UTF-8 form with SHA-256.
      */
     RequestFingerprint create(SubmitApplicationCommand command) {
         if (command == null) {
@@ -53,10 +50,7 @@ final class SubmitApplicationFingerprint {
     }
 
     /**
-     * Returns canonical JSON for a golden test in this package.
-     *
-     * <p>Production code must use {@link #create(SubmitApplicationCommand)}
-     * and must not log this JSON because it contains business input.</p>
+     * For the golden test only. Do not log it. It contains business input.
      */
     String canonicalJson(SubmitApplicationCommand command) {
         return new String(canonicalBytes(command), StandardCharsets.UTF_8);
@@ -95,12 +89,6 @@ final class SubmitApplicationFingerprint {
     }
 }
 
-/**
- * Holds the durable fingerprint identity stored with an idempotency record.
- *
- * @param version canonical representation version
- * @param hash lowercase SHA-256 value
- */
 record RequestFingerprint(int version, String hash) {
 
     RequestFingerprint {

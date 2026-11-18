@@ -11,11 +11,10 @@ import com.digitalbank.lending.saga.loanapplication.api.SubmitApplicationResult;
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves an existing durable idempotency record for submit application.
+ * Resolves an existing idempotency record for submit.
  *
- * <p>Hash comparison happens before status handling. A reused key with a
- * different payload is always a conflict, even when the old request is still
- * PROCESSING.</p>
+ * <p>The hash is compared before the status. A reused key with a different payload is always a
+ * conflict, even when the old request is still PROCESSING.</p>
  */
 @Component
 final class SubmitApplicationIdempotencyResolver {
@@ -28,11 +27,7 @@ final class SubmitApplicationIdempotencyResolver {
     }
 
     /**
-     * Resolves replay, in-progress, conflict, or unusable terminal state.
-     *
-     * @param record existing durable record
-     * @param fingerprint fingerprint of the current canonical command
-     * @return replayed stable acceptance for a valid COMPLETED record
+     * Resolves replay, in-progress, conflict or unusable terminal state.
      */
     SubmitApplicationResult resolve(
             IdempotencyRecordData record,

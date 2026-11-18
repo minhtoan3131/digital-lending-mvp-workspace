@@ -3,17 +3,10 @@ package com.digitalbank.lending.saga.loanapplication.api;
 import java.time.Instant;
 
 /**
- * Holds one document reference linked to a loan application.
+ * One document reference linked to a loan application.
  *
- * <p>The record stores only the opaque DMS reference and its declared type.
- * It does not prove that the DMS object exists or belongs to the customer.</p>
- *
- * <p>A later workflow must use an explicit
- * operation if document replacement becomes a supported business action.</p>
- *
- * @param documentId opaque DMS document reference
- * @param documentType canonical document type
- * @param createdAt time when the relation was created
+ * <p>It holds only the opaque DMS reference and its declared type. It does not prove that the
+ * document exists or belongs to the customer.</p>
  */
 public record LoanDocumentReferenceData(
         String documentId,

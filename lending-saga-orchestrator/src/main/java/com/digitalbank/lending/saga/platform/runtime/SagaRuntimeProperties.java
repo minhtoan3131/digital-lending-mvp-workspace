@@ -5,10 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.net.URI;
 
 /**
- * Holds runtime settings for the Saga app.
- *
- * <p>The app reads these values from application config or environment variables.
- * The app must fail fast when a required value is missing.
+ * Runtime settings for the Saga app. The app must fail fast when a required value is missing.
  */
 @ConfigurationProperties(prefix = "digital-lending.saga")
 public record SagaRuntimeProperties(
@@ -18,11 +15,6 @@ public record SagaRuntimeProperties(
         Downstream downstream
 ) {
 
-    /**
-     * Checks required runtime settings.
-     *
-     * <p>This method is called when the app starts.
-     */
     public void validate() {
         requireHttpUrl(
                 keycloak.issuerUri(),
@@ -102,9 +94,6 @@ public record SagaRuntimeProperties(
     }
 
 
-    /**
-     * Holds Keycloak settings for Saga.
-     */
     public record Keycloak(
             String issuerUri,
             String tokenEndpoint,
@@ -114,18 +103,12 @@ public record SagaRuntimeProperties(
     ) {
     }
 
-    /**
-     * Holds Saga service client settings.
-     */
     public record ServiceClient(
             String clientId,
             String clientSecret
     ) {
     }
 
-    /**
-     * Holds Saga database settings.
-     */
     public record Database(
             String url,
             String username,
@@ -133,9 +116,6 @@ public record SagaRuntimeProperties(
     ) {
     }
 
-    /**
-     * Holds downstream service settings.
-     */
     public record Downstream(
             String simulatorBaseUrl,
             String simulatorGrpcHost,

@@ -5,12 +5,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Configuration class responsible for enabling Spring's task scheduling capabilities.
- *
- * <p>Scheduling is conditionally activated only when the underwriting worker
- * property {@code digital-lending.saga.underwriting-worker.enabled} is set to {@code true}.
- * This prevents background polling workers from running during testing or in environments
- * where background task execution is not desired.</p>
+ * Enables Spring scheduling only when {@code digital-lending.saga.underwriting-worker.enabled} is
+ * {@code true}. This keeps background polling off in tests and other environments.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling

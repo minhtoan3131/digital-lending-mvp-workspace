@@ -1,10 +1,10 @@
 package com.digitalbank.lending.saga.idempotency.api;
 
 /**
- * Lists client commands that require durable idempotency.
+ * Client commands that need durable idempotency.
  *
- * <p>The operation type is part of the logical key. Therefore, the same client
- * UUID may be used for two different operations without creating a conflict.</p>
+ * <p>The type is part of the logical key, so one client UUID can be used for two different
+ * operations.</p>
  */
 public enum IdempotencyOperationType {
     SUBMIT_APPLICATION,

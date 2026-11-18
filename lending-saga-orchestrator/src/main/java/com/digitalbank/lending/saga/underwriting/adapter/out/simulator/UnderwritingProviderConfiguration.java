@@ -11,28 +11,13 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Sets up network connections used to call underwriting provider services.
- *
- * <p>This class creates two separate clients:
- * <ul>
- *   <li><b>REST Client:</b> Used for HTTP calls to AML, CIC, and eKYC services.</li>
- *   <li><b>gRPC Channel:</b> Used for fast binary calls to the Rule Engine service.</li>
- * </ul>
- *
- * <p><b>Why this is important:</b> Setting custom timeouts and addresses keeps network
- * calls safe and prevents the application from waiting too long when a service is slow.</p>
+ * Creates the clients for provider calls: a REST client for AML, CIC and eKYC, and a gRPC
+ * channel for the Rule Engine. Custom timeouts keep the app from waiting too long on a slow
+ * service.
  */
 @Configuration(proxyBeanMethods = false)
 class UnderwritingProviderConfiguration {
 
-    /**
-     * Creates a dedicated REST client for HTTP calls to external provider simulators.
-     *
-     * @param builder The Spring RestClient builder.
-     * @param runtimeProperties Contains the base URL for the simulator.
-     * @param providerProperties Contains connection and read timeout values.
-     * @return A configured {@link RestClient} named {@code underwritingSimulatorRestClient}.
-     */
     @Bean
     @Qualifier("underwritingSimulatorRestClient")
     RestClient underwritingSimulatorRestClient(
@@ -53,12 +38,7 @@ class UnderwritingProviderConfiguration {
     }
 
     /**
-     * Creates a gRPC channel for sending facts to the Rule Engine service.
-     *
-     * <p>This channel closes automatically when the application stops.</p>
-     *
-     * @param runtimeProperties Contains the gRPC host, port, and plaintext mode setting.
-     * @return A configured {@link ManagedChannel} named {@code underwritingRuleChannel}.
+     * The channel closes when the application stops.
      */
     @Bean(destroyMethod = "shutdownNow")
     @Qualifier("underwritingRuleChannel")

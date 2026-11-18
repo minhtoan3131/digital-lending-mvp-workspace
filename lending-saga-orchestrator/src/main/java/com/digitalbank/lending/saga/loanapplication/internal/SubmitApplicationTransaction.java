@@ -21,13 +21,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Executes the atomic new-command path for submit application.
+ * Runs the atomic new-command path for submit.
  *
- * <p>The idempotency record, loan application, document references,
- * underwriting intent, and stable snapshot commit in one PostgreSQL
- * transaction. Any runtime failure rolls back every write.</p>
- *
- * <p>This component performs no provider network call.</p>
+ * <p>The idempotency record, application, documents, underwriting intent and snapshot commit in one
+ * transaction. Any runtime failure rolls back all writes. It makes no provider call.</p>
  */
 @Component
 class SubmitApplicationTransaction {
@@ -57,14 +54,6 @@ class SubmitApplicationTransaction {
         this.underwritingExecutionIntentFactory = underwritingExecutionIntentFactory;
     }
 
-    /**
-     * Persists one new logical request and completes its stable result.
-     *
-     * @param command canonical submit command
-     * @param logicalKey trusted logical request identity
-     * @param fingerprint canonical request fingerprint
-     * @return non-replayed acceptance
-     */
     @Transactional
     public SubmitApplicationResult execute(
             SubmitApplicationCommand command,

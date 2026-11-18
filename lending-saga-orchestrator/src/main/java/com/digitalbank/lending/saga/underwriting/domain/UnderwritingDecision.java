@@ -1,10 +1,7 @@
 package com.digitalbank.lending.saga.underwriting.domain;
 
 /**
- * Represents the final canonical underwriting decision.
- *
- * <p>An approval always has an integer VND amount. Rejected and
- * manual-review decisions never carry an amount.</p>
+ * An approval has an integer VND amount. Rejected and manual-review decisions have no amount.
  */
 public record UnderwritingDecision(Type type, Long approvedAmount) {
 

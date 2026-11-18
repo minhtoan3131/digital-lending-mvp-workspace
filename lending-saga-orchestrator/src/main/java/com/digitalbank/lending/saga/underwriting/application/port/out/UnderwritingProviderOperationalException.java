@@ -1,27 +1,17 @@
 package com.digitalbank.lending.saga.underwriting.application.port.out;
 
 /**
- * Signals an internal technical failure during an underwriting provider integration call.
+ * An internal technical failure in a provider call, such as a token, authentication, bad request
+ * or configuration error. It marks the execution as an operational failure, not a credit decision.
  *
- * <p><b>Operational Guardrail:</b> This exception represents system-level issues (such as
- * token acquisition failures, authentication errors, bad requests, or local configuration errors).
- * It marks the execution as an operational failure rather than fabricating a customer credit decision
- * (such as {@code REJECTED} or {@code MANUAL_REVIEW}).</p>
- *
- * <p><b>Security Protection:</b> The error message is fixed and safe. Raw provider response
- * bodies, tokens, secrets, or credentials must never be copied into this exception to prevent
- * sensitive data leaks in logs.</p>
+ * <p>The message is fixed and safe. Never copy raw provider bodies, tokens or secrets into it.</p>
  */
 public final class UnderwritingProviderOperationalException extends RuntimeException {
 
     private final UnderwritingProviderErrorCode errorCode;
 
     /**
-     * Constructs a new operational exception with a safe error code and an underlying cause.
-     *
-     * @param errorCode The categorized operational error code (must not be {@code null}).
-     * @param cause The underlying cause of the integration failure.
-     * @throws IllegalArgumentException if {@code errorCode} is {@code null}.
+     * @throws IllegalArgumentException if {@code errorCode} is {@code null}
      */
     public UnderwritingProviderOperationalException(
             UnderwritingProviderErrorCode errorCode,
@@ -33,11 +23,6 @@ public final class UnderwritingProviderOperationalException extends RuntimeExcep
         this.errorCode = errorCode;
     }
 
-    /**
-     * Returns the safe operational error code associated with this failure.
-     *
-     * @return The {@link UnderwritingProviderErrorCode} representing the failure type.
-     */
     public UnderwritingProviderErrorCode errorCode() {
         return errorCode;
     }

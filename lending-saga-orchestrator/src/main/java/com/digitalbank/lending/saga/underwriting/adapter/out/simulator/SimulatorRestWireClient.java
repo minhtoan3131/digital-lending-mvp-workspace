@@ -15,10 +15,8 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Low-level REST client that executes HTTP calls and handles header propagation and error mapping.
- * <p>
- * Manages service token retrieval, correlation ID forwarding, and translates HTTP transport
- * failures into operational exceptions or canonical provider uncertainties.
+ * Low-level REST client for the Simulator. It gets the service token, forwards the correlation ID
+ * and maps HTTP failures to operational errors or provider uncertainty.
  */
 @Component
 final class SimulatorRestWireClient {

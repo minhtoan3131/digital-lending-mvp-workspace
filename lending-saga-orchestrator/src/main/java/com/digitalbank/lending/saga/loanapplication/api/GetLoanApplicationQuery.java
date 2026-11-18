@@ -4,10 +4,9 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Carries the canonical identity required to read one owned loan application.
+ * Identity needed to read one owned loan application.
  *
- * <p>The customer identity comes from trusted headers created after token
- * validation. It must never be copied from an untrusted request body.</p>
+ * <p>Customer identity comes from trusted headers, never from an untrusted request body.</p>
  */
 public record GetLoanApplicationQuery(
         UUID loanApplicationId,

@@ -15,9 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Stores durable idempotency records through JPA.
  *
- * <p>The adapter performs explicit PROCESSING insertion, completion, and
- * lookup. It deliberately propagates unique-key and optimistic-lock failures
- * so the W2 use case can resolve concurrency with the correct response.</p>
+ * <p>It passes unique-key and optimistic-lock failures up, so the use case can resolve concurrency
+ * correctly.</p>
  */
 @Component
 class JpaIdempotencyRecordStore implements IdempotencyRecordStore {
@@ -35,11 +34,8 @@ class JpaIdempotencyRecordStore implements IdempotencyRecordStore {
     }
 
     /**
-     * Inserts and flushes one PROCESSING record.
-     *
-     * <p>Only the named logical-request unique constraint is translated.
-     * Other integrity failures are propagated unchanged because they indicate
-     * invalid state, a mapping problem, or another persistence error.</p>
+     * Only the named logical-request unique constraint is translated. Other integrity failures are
+     * passed up unchanged.
      */
     @Override
     @Transactional
@@ -59,9 +55,6 @@ class JpaIdempotencyRecordStore implements IdempotencyRecordStore {
         }
     }
 
-    /**
-     * Searches the cause chain for the exact Hibernate constraint name.
-     */
     private static boolean hasNamedConstraint(
             Throwable exception,
             String expectedConstraint) {
