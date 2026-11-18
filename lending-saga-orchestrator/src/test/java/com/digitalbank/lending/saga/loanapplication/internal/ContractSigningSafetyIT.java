@@ -135,6 +135,7 @@ class ContractSigningSafetyIT extends AbstractContractSigningIT {
                 "idempotency_record",
                 "underwriting_execution",
                 "security_audit_event",
+                "disbursement_transaction",
                 "flyway_schema_history");
         Integer otpColumns = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM information_schema.columns

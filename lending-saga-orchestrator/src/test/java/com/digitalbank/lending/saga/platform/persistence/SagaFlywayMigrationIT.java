@@ -189,5 +189,39 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
         assertThat(migrationCount).isEqualTo(1);
     }
 
+    /**
+     * Verifies that Flyway creates the disbursement transaction table.
+     */
+    @Test
+    void flywayMigration_ShouldCreateDisbursementTransactionTable_WhenApplicationStarts() {
+        Integer tableCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name = 'disbursement_transaction'
+                """,
+                Integer.class);
+
+        assertThat(tableCount).isEqualTo(1);
+    }
+
+    /**
+     * Verifies that Flyway records the V7 migration as successful.
+     */
+    @Test
+    void flywayMigration_ShouldRecordDisbursementTransactionMigration_WhenItSucceeds() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE script = 'V7__create_disbursement_transaction.sql'
+                  AND success = true
+                """,
+                Integer.class);
+
+        assertThat(migrationCount).isEqualTo(1);
+    }
+
 
 }

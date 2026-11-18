@@ -31,6 +31,7 @@ public abstract class AbstractSagaPostgresTestcontainersBase {
 
     private static final List<String> TABLES_TO_CLEAN = List.of(
             "security_audit_event",
+            "disbursement_transaction",
             "underwriting_execution",
             "loan_document_reference",
             "loan_application",
