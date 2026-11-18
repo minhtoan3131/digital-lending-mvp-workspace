@@ -15,6 +15,7 @@ import com.digitalbank.lending.saga.loanapplication.api.ContractOtpVerificationP
 import com.digitalbank.lending.saga.loanapplication.api.ContractOtpVerificationUnavailableException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationNotFoundException;
+import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationOwnershipGuard;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
 import com.digitalbank.lending.saga.loanapplication.api.OtpVerificationFailedException;

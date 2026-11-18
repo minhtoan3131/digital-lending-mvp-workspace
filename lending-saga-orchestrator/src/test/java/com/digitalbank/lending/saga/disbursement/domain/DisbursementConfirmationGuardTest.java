@@ -1,4 +1,4 @@
-package com.digitalbank.lending.saga.disbursement.internal;
+package com.digitalbank.lending.saga.disbursement.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

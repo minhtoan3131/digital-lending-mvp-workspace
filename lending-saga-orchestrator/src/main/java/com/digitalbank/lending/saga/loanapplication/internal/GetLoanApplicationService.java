@@ -13,6 +13,7 @@ import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationResult
 import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationUseCase;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationNotFoundException;
+import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationOwnershipGuard;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

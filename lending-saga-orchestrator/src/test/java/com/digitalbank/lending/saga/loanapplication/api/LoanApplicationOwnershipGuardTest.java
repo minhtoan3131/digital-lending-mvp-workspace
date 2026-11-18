@@ -1,11 +1,7 @@
-package com.digitalbank.lending.saga.loanapplication.internal;
+package com.digitalbank.lending.saga.loanapplication.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
-import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
-import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentReferenceData;
-import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentType;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

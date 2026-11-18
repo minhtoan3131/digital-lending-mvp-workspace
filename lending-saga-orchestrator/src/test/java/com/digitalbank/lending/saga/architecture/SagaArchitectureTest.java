@@ -33,12 +33,24 @@ class SagaArchitectureTest {
                     .should().dependOnClassesThat()
                     .resideInAPackage("..loanapplication.internal..");
 
+    /** Other modules may use only the disbursement domain and inbound ports. */
     @ArchTest
-    static final ArchRule disbursement_internal_must_not_be_used_by_other_modules =
+    static final ArchRule disbursement_implementation_must_not_be_used_by_other_modules =
             noClasses()
                     .that().resideOutsideOfPackage("..disbursement..")
                     .should().dependOnClassesThat()
-                    .resideInAPackage("..disbursement.internal..");
+                    .resideInAnyPackage(
+                            "..disbursement.application.service..",
+                            "..disbursement.application.port.out..",
+                            "..disbursement.adapter..");
+
+    /** The dependency goes one way: the loan application module must not use disbursement. */
+    @ArchTest
+    static final ArchRule loanapplication_must_not_depend_on_disbursement =
+            noClasses()
+                    .that().resideInAPackage("..loanapplication..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..disbursement..");
 
     @ArchTest
     static final ArchRule disbursement_confirmation_policy_must_remain_pure =
@@ -211,7 +223,7 @@ class SagaArchitectureTest {
                     .should().dependOnClassesThat()
                     .resideInAnyPackage(
                             "..loanapplication.internal.persistence..",
-                            "..disbursement.internal.persistence..",
+                            "..platform.persistence.disbursement..",
                             "..idempotency.internal.persistence.."
                     )
                     .allowEmptyShould(true);
