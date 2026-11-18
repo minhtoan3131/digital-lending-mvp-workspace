@@ -41,7 +41,15 @@ final class SagaLoanApplicationResponseReader {
     }
 
     JsonNode success(ResponseEntity<byte[]> response, Set<String> fields, String correlationId) {
-        require(response.getStatusCode().value() == 200);
+        return success(response, 200, fields, correlationId);
+    }
+
+    JsonNode success(
+            ResponseEntity<byte[]> response,
+            int expectedStatus,
+            Set<String> fields,
+            String correlationId) {
+        require(response.getStatusCode().value() == expectedStatus);
         JsonNode body = read(response.getHeaders(), response.getBody(), correlationId);
         exactFields(body, fields);
         return body;
@@ -168,8 +176,12 @@ final class SagaLoanApplicationResponseReader {
     enum Failure {
         REQUEST_VALIDATION_FAILED(400, false),
         REQUEST_UNKNOWN_FIELD(400, false),
+        IDEMPOTENCY_KEY_REQUIRED(400, false),
+        IDEMPOTENCY_KEY_INVALID(400, false),
         RESOURCE_NOT_FOUND(404, false),
+        IDEMPOTENCY_PAYLOAD_CONFLICT(409, false),
         APPLICATION_STATE_CONFLICT(409, false),
+        DISBURSEMENT_CONFIRMATION_INVALID(409, false),
         CONCURRENT_UPDATE_CONFLICT(409, true),
         OTP_VERIFICATION_FAILED(422, false),
         SERVICE_TEMPORARILY_UNAVAILABLE(503, true),

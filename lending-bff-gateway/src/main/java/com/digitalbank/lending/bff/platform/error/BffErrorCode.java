@@ -70,6 +70,11 @@ public enum BffErrorCode {
     OTP_VERIFICATION_FAILED,
 
     /**
+     * The confirmed amount is not the approved amount.
+     */
+    DISBURSEMENT_CONFIRMATION_INVALID,
+
+    /**
      * An unexpected failure. The response has no private error details.
      */
     INTERNAL_PROCESSING_ERROR,

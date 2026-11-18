@@ -24,8 +24,12 @@ public final class LoanApplicationRejectedException extends RuntimeException {
     public enum Reason {
         REQUEST_VALIDATION_FAILED,
         REQUEST_UNKNOWN_FIELD,
+        IDEMPOTENCY_KEY_REQUIRED,
+        IDEMPOTENCY_KEY_INVALID,
         RESOURCE_NOT_FOUND,
+        IDEMPOTENCY_PAYLOAD_CONFLICT,
         APPLICATION_STATE_CONFLICT,
+        DISBURSEMENT_CONFIRMATION_INVALID,
         CONCURRENT_UPDATE_CONFLICT,
         OTP_VERIFICATION_FAILED
     }

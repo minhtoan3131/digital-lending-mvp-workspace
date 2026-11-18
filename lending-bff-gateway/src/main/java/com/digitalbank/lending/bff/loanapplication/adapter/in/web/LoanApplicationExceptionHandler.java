@@ -1,6 +1,8 @@
 package com.digitalbank.lending.bff.loanapplication.adapter.in.web;
 
 import com.digitalbank.lending.bff.loanapplication.application.ContractSigningUnavailableException;
+import com.digitalbank.lending.bff.loanapplication.application
+        .DisbursementConfirmationUnavailableException;
 import com.digitalbank.lending.bff.loanapplication.application.LoanApplicationQueryTimeoutException;
 import com.digitalbank.lending.bff.loanapplication.application.LoanApplicationQueryUnavailableException;
 import com.digitalbank.lending.bff.loanapplication.application.LoanApplicationRejectedException;
@@ -25,8 +27,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Maps read and sign failures to stable, safe HTTP errors. It applies only to
- * {@link LoanApplicationController}. Responses and logs never include submitted values, rejected
+ * Maps read, sign and disbursement confirmation failures to stable, safe HTTP errors. It applies
+ * only to {@link LoanApplicationController}. Responses and logs never include submitted values, rejected
  * values, raw exceptions or downstream bodies.
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -71,8 +73,13 @@ final class LoanApplicationExceptionHandler {
         BffErrorCode code = switch (exception.reason()) {
             case REQUEST_VALIDATION_FAILED -> BffErrorCode.REQUEST_VALIDATION_FAILED;
             case REQUEST_UNKNOWN_FIELD -> BffErrorCode.REQUEST_UNKNOWN_FIELD;
+            case IDEMPOTENCY_KEY_REQUIRED -> BffErrorCode.IDEMPOTENCY_KEY_REQUIRED;
+            case IDEMPOTENCY_KEY_INVALID -> BffErrorCode.IDEMPOTENCY_KEY_INVALID;
             case RESOURCE_NOT_FOUND -> BffErrorCode.RESOURCE_NOT_FOUND;
+            case IDEMPOTENCY_PAYLOAD_CONFLICT -> BffErrorCode.IDEMPOTENCY_PAYLOAD_CONFLICT;
             case APPLICATION_STATE_CONFLICT -> BffErrorCode.APPLICATION_STATE_CONFLICT;
+            case DISBURSEMENT_CONFIRMATION_INVALID ->
+                    BffErrorCode.DISBURSEMENT_CONFIRMATION_INVALID;
             case CONCURRENT_UPDATE_CONFLICT -> BffErrorCode.CONCURRENT_UPDATE_CONFLICT;
             case OTP_VERIFICATION_FAILED -> BffErrorCode.OTP_VERIFICATION_FAILED;
         };
@@ -94,12 +101,15 @@ final class LoanApplicationExceptionHandler {
     }
 
     /**
-     * Returns safe signing unavailability without assuming whether Saga committed.
+     * Returns safe unavailability for a write without assuming whether Saga committed.
      * This includes the ambiguous transport and timeout outcomes.
      */
-    @ExceptionHandler(ContractSigningUnavailableException.class)
-    ResponseEntity<ApiErrorResponse> handleSigningUnavailable(
-            ContractSigningUnavailableException exception,
+    @ExceptionHandler({
+            ContractSigningUnavailableException.class,
+            DisbursementConfirmationUnavailableException.class
+    })
+    ResponseEntity<ApiErrorResponse> handleWriteUnavailable(
+            Exception exception,
             HttpServletRequest request) {
         return response(BffErrorCode.SERVICE_TEMPORARILY_UNAVAILABLE, request);
     }
@@ -151,6 +161,14 @@ final class LoanApplicationExceptionHandler {
                     "The application is not in a valid state for this operation.", false);
             case CONCURRENT_UPDATE_CONFLICT -> new PublicError(
                     HttpStatus.CONFLICT, "The application was updated by another request.", true);
+            case IDEMPOTENCY_KEY_REQUIRED -> new PublicError(
+                    HttpStatus.BAD_REQUEST, "The idempotency key is required.", false);
+            case IDEMPOTENCY_KEY_INVALID -> new PublicError(
+                    HttpStatus.BAD_REQUEST, "The idempotency key is invalid.", false);
+            case IDEMPOTENCY_PAYLOAD_CONFLICT -> new PublicError(HttpStatus.CONFLICT,
+                    "The idempotency key was already used with different data.", false);
+            case DISBURSEMENT_CONFIRMATION_INVALID -> new PublicError(
+                    HttpStatus.CONFLICT, "The disbursement confirmation is not valid.", false);
             case OTP_VERIFICATION_FAILED -> new PublicError(
                     HttpStatus.UNPROCESSABLE_ENTITY, "The OTP could not be verified.", false);
             case SERVICE_TEMPORARILY_UNAVAILABLE -> new PublicError(

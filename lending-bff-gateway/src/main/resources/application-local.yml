@@ -35,6 +35,9 @@ digital-lending:
     saga-contract-signing:
       connect-timeout: ${BFF_SAGA_SIGN_CONNECT_TIMEOUT:2s}
       read-timeout: ${BFF_SAGA_SIGN_READ_TIMEOUT:5s}
+    saga-disbursement-confirmation:
+      connect-timeout: ${BFF_SAGA_DISBURSEMENT_CONFIRM_CONNECT_TIMEOUT:2s}
+      read-timeout: ${BFF_SAGA_DISBURSEMENT_CONFIRM_READ_TIMEOUT:5s}
 
 
 
