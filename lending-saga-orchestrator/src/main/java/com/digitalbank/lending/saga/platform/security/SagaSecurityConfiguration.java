@@ -43,9 +43,9 @@ class SagaSecurityConfiguration {
 
 
     /**
-     * Opens only the exact internal read and sign routes to the trusted BFF. The same matchers
-     * select the security error contract. Other methods, child paths and endpoints keep their
-     * rules.
+     * Opens only the exact internal application routes to the trusted BFF: read, sign and
+     * confirm disbursement. The same matchers select the security error contract. Other methods,
+     * child paths and endpoints keep their rules.
      */
     @Bean
     SecurityFilterChain sagaSecurityFilterChain(
@@ -55,21 +55,23 @@ class SagaSecurityConfiguration {
             SagaAccessDeniedHandler accessDeniedHandler,
             InternalLoanApplicationSecurityErrorHandler loanApplicationErrors) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
-        RequestMatcher readOrSign = new OrRequestMatcher(
+        RequestMatcher applicationRoutes = new OrRequestMatcher(
                 paths.matcher(HttpMethod.GET,
                         "/internal/v1/loan-applications/{loanApplicationId}"),
                 paths.matcher(HttpMethod.POST,
-                        "/internal/v1/loan-applications/{loanApplicationId}/contract-signatures"));
+                        "/internal/v1/loan-applications/{loanApplicationId}/contract-signatures"),
+                paths.matcher(HttpMethod.POST,
+                        "/internal/v1/loan-applications/{loanApplicationId}/disbursements"));
 
         AuthenticationEntryPoint entryPoint = (request, response, exception) -> {
-            if (readOrSign.matches(request)) {
+            if (applicationRoutes.matches(request)) {
                 loanApplicationErrors.commence(request, response, exception);
             } else {
                 authenticationEntryPoint.commence(request, response, exception);
             }
         };
         AccessDeniedHandler deniedHandler = (request, response, exception) -> {
-            if (readOrSign.matches(request)) {
+            if (applicationRoutes.matches(request)) {
                 loanApplicationErrors.handle(request, response, exception);
             } else {
                 accessDeniedHandler.handle(request, response, exception);
@@ -91,7 +93,7 @@ class SagaSecurityConfiguration {
                         .access(SagaTokenAuthorizationManagers.operatorToken(properties))
                         .requestMatchers(HttpMethod.POST, "/internal/v1/loan-applications")
                         .access(SagaTokenAuthorizationManagers.bffServiceToken(properties))
-                        .requestMatchers(readOrSign)
+                        .requestMatchers(applicationRoutes)
                         .access(SagaTokenAuthorizationManagers.bffServiceToken(properties))
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2

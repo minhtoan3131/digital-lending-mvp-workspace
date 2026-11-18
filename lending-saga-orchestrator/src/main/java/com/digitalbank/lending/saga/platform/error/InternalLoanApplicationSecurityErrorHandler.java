@@ -14,11 +14,11 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes the security error contract for internal application read and sign.
+ * Writes the security error contract for the internal loan application routes: read, sign and
+ * confirm disbursement.
  *
- * <p>Security configuration uses it only for the two exact method and path matchers. It never
- * writes
- * or logs authentication exception messages or tokens.</p>
+ * <p>Security configuration uses it only for the exact method and path matchers of those routes.
+ * It never writes or logs authentication exception messages or tokens.</p>
  */
 @Component
 public final class InternalLoanApplicationSecurityErrorHandler

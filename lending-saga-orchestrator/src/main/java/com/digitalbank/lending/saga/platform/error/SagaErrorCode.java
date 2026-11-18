@@ -60,6 +60,11 @@ public enum SagaErrorCode {
             "The application is not in a valid state for this operation.", false),
 
     /**
+     * The confirmed amount is not the approved amount.
+     */
+    DISBURSEMENT_CONFIRMATION_INVALID("The disbursement confirmation is not valid.", false),
+
+    /**
      * The caller may reload the state and try again.
      */
     CONCURRENT_UPDATE_CONFLICT("The application was updated by another request.", true),
