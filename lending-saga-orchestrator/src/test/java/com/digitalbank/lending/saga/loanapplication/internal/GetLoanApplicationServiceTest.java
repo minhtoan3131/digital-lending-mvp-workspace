@@ -21,6 +21,7 @@ import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
 import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentReferenceData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentType;
+import com.digitalbank.lending.saga.loanapplication.api.StartDisbursementCommand;
 import java.time.Instant;
 import java.util.List;
 import java.util.ArrayList;
@@ -219,6 +220,12 @@ class GetLoanApplicationServiceTest {
             signatureUpdateCount++;
             throw new UnsupportedOperationException(
                     "applyContractSignature is not used by this test");
+        }
+
+        @Override
+        public boolean startDisbursement(StartDisbursementCommand command) {
+            throw new UnsupportedOperationException(
+                    "startDisbursement is not used by this test");
         }
     }
     /**

@@ -51,4 +51,13 @@ public interface LoanApplicationStore {
      */
     boolean applyContractSignature(ApplyContractSignatureCommand command);
 
+    /**
+     * Moves an APPROVED and signed application to DISBURSING, only if its version is still the
+     * expected one.
+     *
+     * <p>{@code false} means no row changed. It does not say why. The caller treats it as a
+     * concurrent change and rolls back its own transaction.</p>
+     */
+    boolean startDisbursement(StartDisbursementCommand command);
+
 }

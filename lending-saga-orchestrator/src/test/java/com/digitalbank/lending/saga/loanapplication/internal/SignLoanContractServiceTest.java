@@ -26,6 +26,7 @@ import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentType;
 import com.digitalbank.lending.saga.loanapplication.api.OtpVerificationFailedException;
 import com.digitalbank.lending.saga.loanapplication.api.SignLoanContractCommand;
 import com.digitalbank.lending.saga.loanapplication.api.SignLoanContractResult;
+import com.digitalbank.lending.saga.loanapplication.api.StartDisbursementCommand;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -494,6 +495,12 @@ class SignLoanContractServiceTest {
                     command.signedAt(),
                     current.documents());
             return true;
+        }
+
+        @Override
+        public boolean startDisbursement(StartDisbursementCommand command) {
+            throw new UnsupportedOperationException(
+                    "startDisbursement is not used by this test");
         }
     }
 

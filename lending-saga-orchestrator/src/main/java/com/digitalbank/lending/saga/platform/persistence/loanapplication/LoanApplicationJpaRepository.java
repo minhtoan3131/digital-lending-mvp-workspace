@@ -82,6 +82,28 @@ interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEnti
             @Param("contractVersion") String contractVersion,
             @Param("signedAt") Instant signedAt);
 
+    /**
+     * Starts disbursement with ID, version, APPROVED status and signed contract guards. It returns
+     * the affected row count. Zero means a guard no longer matches. It does not say which one.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE LoanApplicationEntity application
+        SET application.applicationStatus = :disbursingStatus,
+            application.updatedAt = :startedAt,
+            application.version = application.version + 1
+        WHERE application.id = :applicationId
+          AND application.applicationStatus = :approvedStatus
+          AND application.contractSigned = true
+          AND application.version = :expectedVersion
+        """)
+    int startDisbursement(
+            @Param("applicationId") UUID applicationId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("approvedStatus") LoanApplicationStatus approvedStatus,
+            @Param("disbursingStatus") LoanApplicationStatus disbursingStatus,
+            @Param("startedAt") Instant startedAt);
+
 
 }
 
