@@ -9,14 +9,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * JPA entity for the Simulator active fault profile.
- *
- * <p>This entity maps the technical table {@code simulator_fault_profile}.
- * The table stores one durable active fault profile for the whole Simulator.
- *
- * <p>In the foundation phase, the entity only persists the selected profile.
- * It does not execute provider behavior and does not make any provider return
- * errors by itself.
+ * JPA entity of table {@code simulator_fault_profile}: one durable active profile for the
+ * whole Simulator.
  */
 @Entity
 @Table(name = "simulator_fault_profile")
@@ -46,16 +40,10 @@ class SimulatorFaultProfileEntity {
     }
 
     /**
-     * Changes the active fault profile.
+     * Always refreshes name, description and time. Returns true only when the profile value
+     * changed.
      *
-     * <p>The method always refreshes the stored profile name, description, and
-     * update time. The returned value only indicates whether the requested
-     * profile is different from the previously active profile.
-     *
-     * @param profile the new active fault profile
-     * @param changedAt the update time
-     * @return {@code true} when the profile value changed, otherwise {@code false}
-     * @throws IllegalArgumentException when {@code profile} or {@code changedAt} is null
+     * @throws IllegalArgumentException when an argument is null
      */
     boolean changeTo(SimulatorFaultProfile profile, Instant changedAt) {
         if (profile == null) {
@@ -74,11 +62,6 @@ class SimulatorFaultProfileEntity {
         return changed;
     }
 
-    /**
-     * Converts this entity to the fault profile state read model.
-     *
-     * @return the current fault profile state
-     */
     SimulatorFaultProfileState toState() {
         return new SimulatorFaultProfileState(
                 SimulatorFaultProfile.valueOf(activeProfile),

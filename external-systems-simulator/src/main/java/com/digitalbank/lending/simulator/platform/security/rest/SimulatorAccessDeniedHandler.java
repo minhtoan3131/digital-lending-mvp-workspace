@@ -9,39 +9,18 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 /**
- * Handles requests that are authenticated but not allowed.
- *
- * <p>This class is used when a request has a valid token, but the token does
- * not have the needed permission for the Simulator endpoint.
- *
- * <p>It returns a simple 403 response. The response tells the caller that
- * access is denied.
- *
- * <p>This class must not return the raw token, Authorization header, JWT
- * claims, or internal error detail.
+ * Returns a simple 403 for a valid token without permission. It never returns tokens, claims
+ * or internal details.
  */
 @Component
 class SimulatorAccessDeniedHandler implements AccessDeniedHandler {
 
     private final SimulatorSecurityErrorWriter errorWriter;
 
-    /**
-     * Creates the access denied handler.
-     *
-     * @param errorWriter the writer for safe security error responses
-     */
     SimulatorAccessDeniedHandler(SimulatorSecurityErrorWriter errorWriter) {
         this.errorWriter = errorWriter;
     }
 
-    /**
-     * Writes the forbidden response.
-     *
-     * @param request the HTTP request
-     * @param response the HTTP response
-     * @param accessDeniedException the access denied error
-     * @throws IOException when the response cannot be written
-     */
     @Override
     public void handle(
             HttpServletRequest request,

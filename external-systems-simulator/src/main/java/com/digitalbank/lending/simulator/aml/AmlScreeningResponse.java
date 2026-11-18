@@ -1,7 +1,7 @@
 package com.digitalbank.lending.simulator.aml;
 
 /**
- * Provider-owned AML response. It does not expose a lending application state.
+ * AML provider response. It has no lending application state.
  */
 public record AmlScreeningResponse(
         String screeningCaseId,

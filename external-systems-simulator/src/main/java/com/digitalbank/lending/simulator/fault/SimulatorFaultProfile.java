@@ -1,12 +1,8 @@
 package com.digitalbank.lending.simulator.fault;
 
 /**
- * Supported Simulator scenario and fault profiles.
- *
- * <p>The active profile is stored durably and selected through the Simulator
- * admin command. A provider applies only the profiles that belong to its own
- * capability. Profiles without an implemented effect remain controlled state
- * until their work package is completed.</p>
+ * Scenario and fault profiles. The active profile is stored durably and set by the admin
+ * command. A provider applies only the profiles of its own capability.
  */
 public enum SimulatorFaultProfile {
 
@@ -32,13 +28,8 @@ public enum SimulatorFaultProfile {
     }
 
     /**
-     * Parses a fault profile name from command or persisted input.
+     * Parses a profile name, ignoring case and surrounding spaces.
      *
-     * <p>The parsing is case-insensitive and trims surrounding whitespace.
-     * Blank values and unsupported profile names are rejected.
-     *
-     * @param value the input profile name
-     * @return the matching fault profile
      * @throws IllegalArgumentException when the value is blank or unsupported
      */
     public static SimulatorFaultProfile fromName(String value) {

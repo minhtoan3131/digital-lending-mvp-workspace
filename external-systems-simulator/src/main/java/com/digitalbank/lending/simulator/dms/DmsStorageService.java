@@ -8,20 +8,14 @@ import java.time.Instant;
 import org.springframework.stereotype.Service;
 
 /**
- * Coordinates binary storage, metadata persistence, and success journaling for
- * DMS document uploads.
+ * Coordinates binary storage, metadata and the success journal for an upload.
  *
- * <p>The service first stages the document content, verifies its actual size,
- * and promotes the binary to its final location. It then asks
- * {@link DmsStoredOutcomeWriter} to commit metadata and the success journal
- * entry in one database transaction.</p>
+ * <p>It stages the content, checks the real size and promotes the binary to its final place.
+ * Then {@link DmsStoredOutcomeWriter} commits metadata and the journal entry in one
+ * transaction.</p>
  *
- * <p>A database transaction cannot roll back a filesystem change. If metadata
- * or journal persistence fails after promotion, this service therefore deletes
- * the final binary on a best-effort basis before reporting failure.</p>
- *
- * <p>A successful result means that the final binary exists and the metadata
- * and {@code DMS_UPLOAD/SUCCESS} journal entry have committed.</p>
+ * <p>A database rollback cannot undo a file move. If the commit fails after promotion, this
+ * service deletes the final binary on a best-effort basis.</p>
  */
 @Service
 public class DmsStorageService {
@@ -44,19 +38,11 @@ public class DmsStorageService {
     }
 
     /**
-     * Stores one document and returns its authoritative provider result.
+     * Stores one document. The declared size must equal the bytes read. It does not retry,
+     * because repeating an uncertain upload could create a second object.
      *
-     * <p>The declared multipart size must equal the number of bytes read from the
-     * content stream. The method calculates the actual size and SHA-256 checksum
-     * while streaming the content to temporary storage.</p>
-     *
-     * <p>The method does not retry. Repeating an upload after an uncertain outcome
-     * could create a second provider object.</p>
-     *
-     * @param command validated document metadata, content source, and correlation ID
-     * @return the stored reference, actual size, checksum, and storage time
-     * @throws DmsStorageException when streaming, promotion, size validation,
-     *         metadata persistence, or journaling fails
+     * @throws DmsStorageException when streaming, promotion, size check, metadata or journaling
+     * fails
      */
     public DmsStoredObject store(DmsStoreCommand command) {
         String documentReference = referenceGenerator.nextReference();

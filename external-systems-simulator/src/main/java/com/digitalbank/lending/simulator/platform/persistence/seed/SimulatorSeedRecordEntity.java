@@ -7,17 +7,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * JPA entity for a Simulator seed record.
- *
- * <p>This entity maps to {@code simulator_seed_record}. The table works as a
- * small seed ledger. It records which technical seed has already been applied.
- *
- * <p>The primary key is {@code seedName}. Because of that, the same seed can
- * be run many times without creating duplicate records.
- *
- * <p>This entity does not store provider fixture data. It is not CRM data,
- * Core data, DMS metadata, fault profile, call journal, loan application data,
- * or Saga state.
+ * JPA entity of {@code simulator_seed_record}, a ledger of applied technical seeds. The seed
+ * name is the primary key, so one seed never creates duplicates.
  */
 @Entity
 @Table(name = "simulator_seed_record")
@@ -33,20 +24,10 @@ class SimulatorSeedRecordEntity {
     @Column(name = "applied_at", nullable = false)
     private Instant appliedAt;
 
-    /**
-     * Creates an empty entity for JPA.
-     */
     protected SimulatorSeedRecordEntity() {
         // Required by JPA.
     }
 
-    /**
-     * Creates a seed record entity.
-     *
-     * @param seedName the unique seed name
-     * @param description a short seed description
-     * @param appliedAt the time when the seed was applied
-     */
     private SimulatorSeedRecordEntity(String seedName, String description, Instant appliedAt) {
         if (seedName == null || seedName.isBlank()) {
             throw new IllegalArgumentException("seedName must not be blank");
@@ -69,14 +50,6 @@ class SimulatorSeedRecordEntity {
         this.appliedAt = appliedAt;
     }
 
-    /**
-     * Creates a new seed record entity.
-     *
-     * @param seedName the unique seed name
-     * @param description a short seed description
-     * @param appliedAt the time when the seed was applied
-     * @return the created seed record entity
-     */
     static SimulatorSeedRecordEntity create(String seedName, String description, Instant appliedAt) {
         return new SimulatorSeedRecordEntity(seedName, description, appliedAt);
     }

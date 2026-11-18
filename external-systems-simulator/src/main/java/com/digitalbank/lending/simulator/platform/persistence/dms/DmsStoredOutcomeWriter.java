@@ -8,17 +8,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Commits DMS metadata and its success journal entry as one database outcome.
+ * Commits DMS metadata and its success journal entry in one transaction. If a write or the
+ * commit fails, both roll back, and the caller can delete the promoted binary.
  *
- * <p>If either database write or the transaction commit fails, both database
- * changes are rolled back. The calling storage coordinator can then delete the
- * already promoted final binary before reporting failure.</p>
- *
- * <p>This operation intentionally belongs to a separate Spring bean. Calls
- * must pass through the Spring transaction proxy so the transaction commit
- * completes before {@link #write(DmsObjectMetadata, UUID)} returns to the
- * storage coordinator. Moving the method into the coordinator and invoking it
- * through {@code this} would bypass that proxy boundary.</p>
+ * <p>It is a separate bean on purpose. Calls must go through the Spring proxy, so the commit
+ * finishes before {@link #write(DmsObjectMetadata, UUID)} returns. A call through {@code this}
+ * would skip the proxy.</p>
  */
 @Service
 public class DmsStoredOutcomeWriter {
@@ -34,14 +29,6 @@ public class DmsStoredOutcomeWriter {
         this.journalWriter = journalWriter;
     }
 
-    /**
-     * Persists metadata and one {@code DMS_UPLOAD/SUCCESS} journal entry in the
-     * same transaction.
-     *
-     * @param metadata authoritative metadata for the stored binary
-     * @param correlationId correlation ID propagated from the provider request
-     * @throws RuntimeException when either write or transaction commit fails
-     */
     @Transactional
     public void write(
             DmsObjectMetadata metadata,

@@ -8,18 +8,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * JPA entity for the Simulator persistence probe table.
- *
- * <p>This entity maps to {@code simulator_persistence_probe}. The table is
- * used only to prove that Simulator can use PostgreSQL, Flyway, JPA, and
- * transaction boundaries.
- *
- * <p>This entity is not a provider fixture, fault profile, call journal,
- * DMS metadata record, Fee transaction, Core transaction, or Saga business
- * state.
- *
- * <p>The entity keeps basic validation close to the persistence probe data
- * so invalid probe records are rejected before they are saved.
+ * JPA entity of {@code simulator_persistence_probe}. It validates the data before saving.
  */
 @Entity
 @Table(name = "simulator_persistence_probe")

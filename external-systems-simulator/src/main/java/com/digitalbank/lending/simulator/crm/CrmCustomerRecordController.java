@@ -14,14 +14,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Provides the CRM customer-record contract used by the BFF Dashboard.
- *
- * <p>The controller returns deterministic, read-only fixtures. It also applies
- * the {@code CRM_UNAVAILABLE} fault profile and records each provider call in
- * the Simulator journal.
- *
- * <p>Journal records contain safe operation details and the correlation ID.
- * They do not contain raw authorization headers or customer records.
+ * CRM customer-record provider endpoint used by the BFF Dashboard. It returns read-only
+ * fixtures, applies the {@code CRM_UNAVAILABLE} profile and journals each call. Journal records
+ * hold no authorization header or customer record.
  */
 @RestController
 public final class CrmCustomerRecordController {
@@ -41,12 +36,6 @@ public final class CrmCustomerRecordController {
     private final SimulatorCallJournalWriter journalWriter;
     private final SimulatorFaultProfileService faultProfileService;
 
-    /**
-     * Creates the CRM Simulator controller.
-     *
-     * @param journalWriter the writer used to record provider calls
-     * @param faultProfileService the service used to read the active fault profile
-     */
     public CrmCustomerRecordController(
             SimulatorCallJournalWriter journalWriter,
             SimulatorFaultProfileService faultProfileService
@@ -56,15 +45,8 @@ public final class CrmCustomerRecordController {
     }
 
     /**
-     * Returns one CRM customer record fixture.
-     *
-     * <p>The endpoint returns {@code 503} when the CRM-unavailable profile is
-     * active, {@code 404} when the fixture does not exist, and {@code 200}
-     * with the active fixture otherwise.
-     *
-     * @param customerNo the customer number requested by the BFF
-     * @param correlationId the correlation ID received from the BFF
-     * @return the provider response for the selected scenario
+     * Returns 503 when the CRM-unavailable profile is active, 404 when the fixture is missing,
+     * and 200 with the fixture otherwise.
      */
     @GetMapping("/simulator/v1/crm/customer-records/{customerNo}")
     public ResponseEntity<CrmCustomerRecordResponse> getCustomerRecord(
@@ -86,23 +68,11 @@ public final class CrmCustomerRecordController {
         return ResponseEntity.ok(fixture);
     }
 
-    /**
-     * Checks whether the CRM-unavailable fault profile is active.
-     *
-     * @return {@code true} when CRM calls must return service unavailable
-     */
     private boolean isCrmUnavailable() {
         return faultProfileService.show().activeProfile()
                 == SimulatorFaultProfile.CRM_UNAVAILABLE;
     }
 
-    /**
-     * Records one safe CRM provider-call result.
-     *
-     * @param correlationId the correlation ID received from the BFF
-     * @param resultStatus the safe provider result category
-     * @param detail the safe journal detail
-     */
     private void record(UUID correlationId, String resultStatus, String detail) {
         journalWriter.record(new SimulatorCallJournalWriteCommand(
                 "CRM_GET",

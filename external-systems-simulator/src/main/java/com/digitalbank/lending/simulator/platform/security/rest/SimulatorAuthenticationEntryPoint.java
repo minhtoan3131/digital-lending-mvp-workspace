@@ -9,38 +9,18 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
 /**
- * Handles requests that are not authenticated.
- *
- * <p>This class is used when a request has no token or has an invalid token.
- *
- * <p>It returns a simple 401 response. The response tells the caller that
- * authentication is required.
- *
- * <p>This class must not return the raw token, Authorization header, JWT
- * claims, or internal error detail.
+ * Returns a simple 401 for a missing or invalid token. It never returns tokens, claims or
+ * internal details.
  */
 @Component
 class SimulatorAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     private final SimulatorSecurityErrorWriter errorWriter;
 
-    /**
-     * Creates the authentication entry point.
-     *
-     * @param errorWriter the writer for safe security error responses
-     */
     SimulatorAuthenticationEntryPoint(SimulatorSecurityErrorWriter errorWriter) {
         this.errorWriter = errorWriter;
     }
 
-    /**
-     * Writes the unauthenticated response.
-     *
-     * @param request the HTTP request
-     * @param response the HTTP response
-     * @param authException the authentication error
-     * @throws IOException when the response cannot be written
-     */
     @Override
     public void commence(
             HttpServletRequest request,

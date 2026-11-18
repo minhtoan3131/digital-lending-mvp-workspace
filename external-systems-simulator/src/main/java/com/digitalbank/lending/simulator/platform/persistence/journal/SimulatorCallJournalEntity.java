@@ -10,18 +10,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * JPA entity for one Simulator call journal record.
- *
- * <p>This entity maps the {@code simulator_call_journal} table. Each row
- * represents one logical provider call recorded by the Simulator.
- *
- * <p>The entity stores only safe journal metadata, such as call name,
- * correlation ID, operation ID, result status, sanitized detail, and recorded
- * time.
- *
- * <p>This entity must not store raw request bodies, raw response bodies,
- * Authorization headers, JWTs, client secrets, passwords, document binary,
- * provider raw payloads, or raw PII.
+ * JPA entity of table {@code simulator_call_journal}. It stores safe metadata only: no raw
+ * bodies, headers, JWTs, secrets, passwords, document binary or raw PII.
  */
 @Entity
 @Table(name = "simulator_call_journal")
@@ -49,24 +39,10 @@ class SimulatorCallJournalEntity {
     @Column(name = "recorded_at", nullable = false, updatable = false)
     private Instant recordedAt;
 
-    /**
-     * Required by JPA.
-     */
     protected SimulatorCallJournalEntity() {
         // Required by JPA.
     }
 
-    /**
-     * Creates a journal entity with validated values.
-     *
-     * @param id the unique journal entry ID
-     * @param callName the logical provider call name
-     * @param correlationId the correlation ID linked to the call, when available
-     * @param operationId the provider operation ID, when available
-     * @param resultStatus the logical result status of the call
-     * @param detail the sanitized detail, when available
-     * @param recordedAt the time when the journal entry was recorded
-     */
     private SimulatorCallJournalEntity(
             UUID id,
             String callName,
@@ -111,16 +87,8 @@ class SimulatorCallJournalEntity {
     }
 
     /**
-     * Creates a journal entity from a write command.
-     *
-     * <p>The caller must pass a sanitized detail value. This keeps sanitization
-     * explicit and prevents raw command detail from being persisted by mistake.
-     *
-     * @param id the generated journal entry ID
-     * @param command the journal write command
-     * @param sanitizedDetail the sanitized detail value
-     * @param recordedAt the time when the journal entry was recorded
-     * @return the journal entity to persist
+     * The caller must pass an already sanitized detail, so raw detail is never saved by
+     * mistake.
      */
     static SimulatorCallJournalEntity create(
             UUID id,
@@ -139,11 +107,6 @@ class SimulatorCallJournalEntity {
         );
     }
 
-    /**
-     * Converts this entity to the journal read model.
-     *
-     * @return the journal entry read model
-     */
     SimulatorCallJournalEntry toEntry() {
         return new SimulatorCallJournalEntry(
                 id,

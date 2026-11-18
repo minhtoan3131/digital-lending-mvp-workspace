@@ -5,11 +5,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * Provides persistence operations for canonical DMS object metadata.
- *
- * <p>This store converts between the DMS model and the internal JPA entity.
- * It stores metadata only; document binary content remains on the configured
- * filesystem.</p>
+ * Saves DMS metadata through JPA. The binary stays on the filesystem.
  */
 @Component
 public class DmsObjectMetadataStore {
@@ -21,10 +17,7 @@ public class DmsObjectMetadataStore {
     }
 
     /**
-     * Saves metadata and flushes it so database constraint failures are detected
-     * inside the current storage outcome transaction.
-     *
-     * @param metadata canonical metadata to persist
+     * Flushes so constraint failures show inside the current storage transaction.
      */
     public void saveAndFlush(DmsObjectMetadata metadata) {
         repository.saveAndFlush(DmsObjectMetadataEntity.from(metadata));

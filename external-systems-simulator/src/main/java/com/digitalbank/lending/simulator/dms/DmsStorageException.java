@@ -1,8 +1,7 @@
 package com.digitalbank.lending.simulator.dms;
 
 /**
- * Signals that the DMS storage workflow could not produce a complete durable
- * outcome.
+ * The storage workflow could not give a complete, durable result.
  */
 public class DmsStorageException extends RuntimeException {
 

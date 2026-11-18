@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Exposes the provider-facing eKYC verification endpoint.
+ * Provider endpoint for eKYC verification.
  */
 @RestController
 public final class EkycVerificationController {

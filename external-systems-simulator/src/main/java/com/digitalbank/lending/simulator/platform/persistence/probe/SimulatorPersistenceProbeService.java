@@ -7,18 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Service used to prove Simulator persistence and transaction behavior.
- *
- * <p>This service creates records in the technical table
- * {@code simulator_persistence_probe}. It is used only by persistence
- * foundation tests.
- *
- * <p>The service proves that Simulator can create records through JPA, use
- * the shared {@link Clock}, flush data to PostgreSQL, read data through a
- * repository query, and roll back a transaction when an error happens.
- *
- * <p>This is not a provider service, seed service, fault profile service,
- * call journal service, DMS service, Fee service, or Core Banking service.
+ * Creates probe records for persistence foundation tests, including a rollback case.
  */
 @Service
 class SimulatorPersistenceProbeService {

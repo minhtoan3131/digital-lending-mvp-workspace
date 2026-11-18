@@ -41,17 +41,7 @@ import org.springframework.security.web.SecurityFilterChain;
 class SimulatorSecurityConfiguration {
 
     /**
-     * Defines the REST security rules for the Simulator.
-     *
-     * <p>The Simulator is stateless. It does not use HTTP sessions, and it does
-     * not accept unsafe public access to protected Simulator paths.
-     *
-     * @param http the Spring Security HTTP builder
-     * @param properties the Simulator security configuration
-     * @param authenticationEntryPoint the handler for unauthenticated requests
-     * @param accessDeniedHandler the handler for forbidden requests
-     * @return the Simulator security filter chain
-     * @throws Exception when the security filter chain cannot be built
+     * Stateless: no HTTP session and no public access to protected paths.
      */
     @Bean
     SecurityFilterChain simulatorSecurityFilterChain(
@@ -127,16 +117,8 @@ class SimulatorSecurityConfiguration {
     }
 
     /**
-     * Creates the JWT decoder used by the Simulator.
-     *
-     * <p>The decoder validates the issuer through the default Spring validator
-     * and adds a Simulator audience check.
-     *
-     * <p>The bean is only created when no other {@link JwtDecoder} is already
-     * provided. This keeps tests free to replace the decoder when needed.
-     *
-     * @param properties the Simulator security configuration
-     * @return the JWT decoder
+     * Validates the issuer with the default validator and adds the Simulator audience check.
+     * It is created only when no other {@link JwtDecoder} exists, so tests can replace it.
      */
     @Bean
     @ConditionalOnMissingBean(JwtDecoder.class)
@@ -152,14 +134,6 @@ class SimulatorSecurityConfiguration {
         return decoder;
     }
 
-    /**
-     * Creates the JWT authentication converter for Simulator REST security.
-     *
-     * <p>The converter maps token scopes and authorized party into Spring
-     * Security authorities.
-     *
-     * @return the JWT authentication converter
-     */
     private JwtAuthenticationConverter simulatorJwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(new SimulatorJwtGrantedAuthoritiesConverter());

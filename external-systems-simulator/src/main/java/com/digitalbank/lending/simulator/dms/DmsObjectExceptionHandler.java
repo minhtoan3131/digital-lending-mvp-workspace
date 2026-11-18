@@ -14,10 +14,8 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 
 /**
- * Maps DMS upload failures to the provider error contract.
- *
- * <p>The handler returns stable error codes and safe messages without exposing
- * exception details, storage paths, multipart content, or database information.</p>
+ * Maps DMS upload failures to stable error codes and safe messages. It never exposes
+ * exception details, paths, content or database information.
  */
 @RestControllerAdvice(assignableTypes = DmsObjectController.class)
 public class DmsObjectExceptionHandler {

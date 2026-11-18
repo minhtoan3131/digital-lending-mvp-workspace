@@ -7,44 +7,19 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
 /**
- * Creates a Simulator service identity from a validated JWT.
- *
- * <p>This factory is used after the token has passed the basic JWT checks, such
- * as signature, issuer, audience, and expiration.
- *
- * <p>Its role is to apply Simulator-specific rules:
- *
- * <ul>
- *     <li>the caller must be a trusted service client</li>
- *     <li>the token must contain at least one supported simulator scope</li>
- * </ul>
- *
- * <p>If the token belongs to an unknown client or has no supported simulator
- * scope, the request is denied.
- *
- * <p>The returned identity is safe for application code to use. It contains only
- * the service client ID and scopes. It does not contain the raw token or any
- * customer identity data.
+ * Builds a {@link SimulatorServiceIdentity} from a validated JWT. The caller must be a trusted
+ * service client and have at least one supported simulator scope. Otherwise access is denied.
  */
 @Component
 public class SimulatorServiceIdentityFactory {
 
     private final SimulatorSecurityProperties properties;
 
-    /**
-     * Creates the service identity factory.
-     *
-     * @param properties the Simulator security configuration
-     */
     public SimulatorServiceIdentityFactory(SimulatorSecurityProperties properties) {
         this.properties = properties;
     }
 
     /**
-     * Builds the service identity for the current Simulator caller.
-     *
-     * @param jwt the validated JWT
-     * @return the Simulator service identity
      * @throws AccessDeniedException when the caller is not trusted or has no supported scope
      */
     public SimulatorServiceIdentity from(Jwt jwt) {

@@ -1,7 +1,7 @@
 package com.digitalbank.lending.simulator.cic;
 
 /**
- * Provider-owned CIC response. It contains no Saga application status.
+ * CIC provider response. It has no Saga application status.
  */
 public record CicCreditReportResponse(
         String creditReportId,

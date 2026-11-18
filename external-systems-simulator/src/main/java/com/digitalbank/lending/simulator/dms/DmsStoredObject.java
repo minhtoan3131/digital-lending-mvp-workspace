@@ -4,10 +4,8 @@ import java.time.Instant;
 
 
 /**
- * Represents the authoritative result of a completed DMS storage operation.
- *
- * <p>The result is returned only after the final binary exists and the
- * metadata and success journal transaction has committed.</p>
+ * Result of a completed upload. It is returned only after the binary exists and the
+ * metadata and journal have committed.
  */
 public record DmsStoredObject(
         String documentReference,

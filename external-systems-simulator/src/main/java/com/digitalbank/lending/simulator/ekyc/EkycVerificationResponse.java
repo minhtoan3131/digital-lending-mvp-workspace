@@ -1,7 +1,7 @@
 package com.digitalbank.lending.simulator.ekyc;
 
 /**
- * Provider-owned eKYC response. It contains no lending decision.
+ * eKYC provider response. It has no lending decision.
  */
 public record EkycVerificationResponse(
         String verificationCaseId,

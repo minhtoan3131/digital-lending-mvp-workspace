@@ -3,7 +3,7 @@ package com.digitalbank.lending.simulator.aml;
 import com.digitalbank.lending.simulator.underwriting.adapter.in.web.UnderwritingProviderRequestValidator;
 
 /**
- * Exact request contract accepted by the AML screening provider.
+ * Exact request contract of the AML provider.
  */
 public record AmlScreeningRequest(
         String screeningRequestId,

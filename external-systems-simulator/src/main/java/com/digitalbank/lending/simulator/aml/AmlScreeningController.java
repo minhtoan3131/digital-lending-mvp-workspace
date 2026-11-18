@@ -10,10 +10,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Exposes the provider-facing AML screening endpoint.
- *
- * <p>Authentication, trusted Saga caller, and AML scope are enforced by the
- * security filter chain before this controller runs.</p>
+ * Provider endpoint for AML screening. The security filter chain checks the caller and the AML
+ * scope before this controller runs.
  */
 @RestController
 public final class AmlScreeningController {

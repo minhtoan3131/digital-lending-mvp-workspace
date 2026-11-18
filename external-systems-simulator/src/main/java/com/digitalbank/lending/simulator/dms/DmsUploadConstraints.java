@@ -4,8 +4,7 @@ import java.util.Set;
 
 
 /**
- * Defines the file size and declared content types accepted by the Simulator
- * DMS provider contract.
+ * Accepted file size and content types of the DMS provider contract.
  */
 public final class DmsUploadConstraints {
 

@@ -3,12 +3,8 @@ package com.digitalbank.lending.simulator.dms;
 import java.time.Instant;
 
 /**
- * Represents the canonical DMS metadata stored in the Simulator database.
- *
- * <p>The binary content is not stored in this record or in the database.
- * {@code storageKey} identifies the final binary under the configured DMS
- * storage root. Size and checksum are calculated from the bytes actually
- * written by the filesystem storage component.</p>
+ * Canonical DMS metadata stored in the database. The binary is not stored here.
+ * {@code storageKey} points to it under the storage root.
  */
 public record DmsObjectMetadata(
         String documentReference,

@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Exposes the provider-facing CIC credit report endpoint.
+ * Provider endpoint for the CIC credit report.
  */
 @RestController
 public final class CicCreditReportController {

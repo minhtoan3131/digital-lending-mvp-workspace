@@ -15,14 +15,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Provides the Core Balance contract used by the BFF Dashboard.
- *
- * <p>The controller returns deterministic, read-only account fixtures. It also
- * applies the {@code CORE_BALANCE_UNAVAILABLE} fault profile and records each
- * provider call in the Simulator journal.
- *
- * <p>Journal records contain safe operation details and the correlation ID.
- * They do not contain raw authorization headers or account data.
+ * Core Balance provider endpoint used by the BFF Dashboard. It returns read-only fixtures,
+ * applies the {@code CORE_BALANCE_UNAVAILABLE} profile and journals each call. Journal records
+ * hold no authorization header or account data.
  */
 @RestController
 public final class CoreBalanceController {
@@ -43,12 +38,6 @@ public final class CoreBalanceController {
     private final SimulatorCallJournalWriter journalWriter;
     private final SimulatorFaultProfileService faultProfileService;
 
-    /**
-     * Creates the Core Balance Simulator controller.
-     *
-     * @param journalWriter the writer used to record provider calls
-     * @param faultProfileService the service used to read the active fault profile
-     */
     public CoreBalanceController(
             SimulatorCallJournalWriter journalWriter,
             SimulatorFaultProfileService faultProfileService
@@ -57,13 +46,6 @@ public final class CoreBalanceController {
         this.faultProfileService = faultProfileService;
     }
 
-    /**
-     * Returns one account-balance fixture or a deterministic unavailable fault.
-     *
-     * @param accountRef the account reference requested by the BFF
-     * @param correlationId the correlation ID received from the BFF
-     * @return the provider response for the selected scenario
-     */
     @GetMapping("/simulator/v1/core/accounts/{accountRef}/balances")
     public ResponseEntity<CoreBalanceResponse> getBalance(
             @PathVariable String accountRef,
@@ -88,11 +70,6 @@ public final class CoreBalanceController {
         return ResponseEntity.ok(fixture);
     }
 
-    /**
-     * Checks whether the Core Balance unavailable profile is active.
-     *
-     * @return {@code true} when Core Balance calls must return service unavailable
-     */
     private boolean isCoreBalanceUnavailable() {
         return faultProfileService.show().activeProfile()
                 == SimulatorFaultProfile.CORE_BALANCE_UNAVAILABLE;

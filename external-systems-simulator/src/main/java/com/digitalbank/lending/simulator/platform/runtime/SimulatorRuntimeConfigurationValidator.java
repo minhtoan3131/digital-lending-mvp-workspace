@@ -8,12 +8,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Validates required Simulator runtime settings during application startup.
- *
- * <p>The validator prepares the configured DMS storage root and stops startup
- * when the path cannot be created, is not a directory, or is not writable.
- * This prevents the upload endpoint from accepting traffic with unusable
- * binary storage.</p>
+ * Checks the DMS storage root at startup. It stops the application if the path cannot be
+ * created, is not a directory or is not writable.
  */
 @Component
 final class SimulatorRuntimeConfigurationValidator implements ApplicationRunner {

@@ -10,11 +10,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Applies the CIC baseline or deterministic timeout simulation.
+ * Applies the CIC baseline or the CIC_TIMEOUT simulation.
  *
- * <p>For CIC_TIMEOUT, the journal is committed before the delay. The caller
- * may close the connection at its deadline, but that must not remove or
- * duplicate the evidence that CIC accepted the logical call.</p>
+ * <p>For CIC_TIMEOUT the journal is committed before the delay. The caller may close the
+ * connection at its deadline, but the evidence of the accepted call stays.</p>
  */
 @Service
 public class CicCreditReportFixtureService {

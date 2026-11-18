@@ -8,10 +8,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Applies deterministic AML fixtures and records one accepted provider call.
- *
- * <p>The service reads only technical Simulator state. It never reads Saga
- * data and never stores the customer reference in the journal.</p>
+ * Applies deterministic AML fixtures and records one accepted provider call. It never reads
+ * Saga data and never stores the customer reference in the journal.
  */
 @Service
 public class AmlScreeningFixtureService {

@@ -3,7 +3,7 @@ package com.digitalbank.lending.simulator.ekyc;
 import com.digitalbank.lending.simulator.underwriting.adapter.in.web.UnderwritingProviderRequestValidator;
 
 /**
- * Exact request contract accepted by the eKYC verification provider.
+ * Exact request contract of the eKYC provider.
  */
 public record EkycVerificationRequest(
         String verificationRequestId,
