@@ -8,7 +8,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-/** Creates dedicated query clients without changing the existing submit client. */
+/**
+ * Creates the HTTP clients for application queries.
+ */
 @Configuration(proxyBeanMethods = false)
 public class SagaLoanApplicationQueryConfiguration {
 

@@ -15,17 +15,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 
 /**
- * Creates a request context for a customer request.
- *
- * <p>This class reads the checked Customer JWT from Spring Security.
- * It creates a {@link CustomerIdentity} from the JWT subject, CIF code,
- * and scopes.
- *
- * <p>It also reads the correlation ID from the request attribute.
- * That attribute is set by the correlation filter before this class is used.
- *
- * <p>This class does not validate the JWT again. The JWT is already checked
- * by Spring Security before the request reaches application code.
+ * Creates the request context from the checked Customer JWT and the correlation ID attribute.
+ * It does not validate the JWT again. Spring Security already did that.
  */
 @Component
 public final class CustomerRequestContextFactory {
@@ -36,16 +27,6 @@ public final class CustomerRequestContextFactory {
         this.clock = clock;
     }
 
-    /**
-     * Creates a request context from the current authentication and request.
-     *
-     * <p>The authentication must already be checked by Spring Security.
-     * This method only maps token data and request data to a BFF context.
-     *
-     * @param authentication the checked customer authentication
-     * @param request the current HTTP request
-     * @return the request context for application code
-     */
     public RequestContext create(JwtAuthenticationToken authentication, HttpServletRequest request) {
         Jwt jwt = authentication.getToken();
 
@@ -63,15 +44,6 @@ public final class CustomerRequestContextFactory {
         );
     }
 
-    /**
-     * Reads customer scopes from the JWT.
-     *
-     * <p>The {@code scope} claim is a text value. It can contain many scopes
-     * separated by spaces.
-     *
-     * @param jwt the customer JWT
-     * @return the set of scopes from the JWT
-     */
     private static Set<String> extractScopes(Jwt jwt) {
         String scope = jwt.getClaimAsString("scope");
         if (scope == null || scope.isBlank()) {
@@ -82,14 +54,7 @@ public final class CustomerRequestContextFactory {
     }
 
     /**
-     * Gets the correlation ID for this request.
-     *
-     * <p>The normal source is the request attribute set by the correlation
-     * filter. If the attribute is missing, this method creates a new UUID
-     * as a safe fallback.
-     *
-     * @param request the current HTTP request
-     * @return the correlation ID for this request
+     * Uses a new UUID as a fallback when the correlation filter did not set the attribute.
      */
     private static String resolveCorrelationId(HttpServletRequest request) {
         Object value = request.getAttribute(CorrelationContext.REQUEST_ATTRIBUTE);

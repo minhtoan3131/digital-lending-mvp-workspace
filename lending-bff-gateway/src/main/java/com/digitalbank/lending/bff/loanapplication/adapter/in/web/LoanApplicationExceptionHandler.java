@@ -25,11 +25,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Maps public read/sign failures to stable, safe HTTP errors.
- *
- * <p>The advice applies only to the new controller. It does not change submit,
- * dashboard, or document errors. Responses and logs never include submitted
- * values, validation rejected values, raw exceptions, or downstream bodies.</p>
+ * Maps read and sign failures to stable, safe HTTP errors. It applies only to
+ * {@link LoanApplicationController}. Responses and logs never include submitted values, rejected
+ * values, raw exceptions or downstream bodies.
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = LoanApplicationController.class)
@@ -63,7 +61,9 @@ final class LoanApplicationExceptionHandler {
         return response(code, request);
     }
 
-    /** Maps only the safe rejection vocabulary already checked by W4. */
+    /**
+     * Maps only the known safe rejection codes.
+     */
     @ExceptionHandler(LoanApplicationRejectedException.class)
     ResponseEntity<ApiErrorResponse> handleRejected(
             LoanApplicationRejectedException exception,
@@ -95,7 +95,7 @@ final class LoanApplicationExceptionHandler {
 
     /**
      * Returns safe signing unavailability without assuming whether Saga committed.
-     * This includes the ambiguous transport and timeout outcomes classified by W4.
+     * This includes the ambiguous transport and timeout outcomes.
      */
     @ExceptionHandler(ContractSigningUnavailableException.class)
     ResponseEntity<ApiErrorResponse> handleSigningUnavailable(
@@ -132,10 +132,7 @@ final class LoanApplicationExceptionHandler {
     }
 
     /**
-     * Returns a stable operation label without reading request data or the URI.
-     *
-     * <p>This advice is scoped to {@link LoanApplicationController}, where GET
-     * reads an application and POST signs its contract.</p>
+     * Uses a fixed label, never request data or the URI.
      */
     private static String operation(HttpServletRequest request) {
         return "POST".equals(request.getMethod()) ? "SIGN_CONTRACT" : "READ_APPLICATION";

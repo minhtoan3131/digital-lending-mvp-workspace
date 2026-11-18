@@ -29,58 +29,48 @@ class BffSecurityFoundationIT extends AbstractBffWebIntegrationTest {
 
     @Test
     void actuatorHealth_ShouldReturn200_WhenUnauthenticated() throws Exception {
-        // Given - Actuator health endpoint does not require authentication
+        // Actuator health endpoint does not require authentication
 
-        // When
         var mvcResult = mockMvc.perform(get("/actuator/health"))
                 .andReturn();
 
-        // Then
         var response = mvcResult.getResponse();
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
     }
 
     @Test
     void customerContext_ShouldReturn401_WhenUnauthenticated() throws Exception {
-        // Given - No token is provided for a protected endpoint
+        // No token is provided for a protected endpoint
 
-        // When
         var mvcResult = mockMvc.perform(get("/api/v1/_security/customer-context"))
                 .andReturn();
 
-        // Then
         var response = mvcResult.getResponse();
         assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
     }
 
     @Test
     void customerContext_ShouldReturn403_WhenInsufficientScope() throws Exception {
-        // Given
         String insufficientScope = "lending.application.submit";
 
-        // When
         var mvcResult = mockMvc.perform(get("/api/v1/_security/customer-context")
                         .with(SecurityTestUtils.validCustomerJwt(insufficientScope)))
                 .andReturn();
 
-        // Then
         var response = mvcResult.getResponse();
         assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN.value());
     }
 
     @Test
     void customerContext_ShouldReturnMaskedContext_WhenTokenHasRequiredScope() throws Exception {
-        // Given
         String correlationId = "c84a0ace-73df-4e8a-917d-e07d993c5508";
         String requiredScope = "lending.dashboard.read";
 
-        // When
         var mvcResult = mockMvc.perform(get("/api/v1/_security/customer-context")
                         .header("X-Correlation-ID", correlationId)
                         .with(SecurityTestUtils.validCustomerJwt(requiredScope)))
                 .andReturn();
 
-        // Then
         var response = mvcResult.getResponse();
         String responseContent = response.getContentAsString();
         CustomerContextResponse contextResponse = objectMapper.readValue(responseContent, CustomerContextResponse.class);

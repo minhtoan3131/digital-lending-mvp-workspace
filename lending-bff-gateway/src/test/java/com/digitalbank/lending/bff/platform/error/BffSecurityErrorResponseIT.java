@@ -32,15 +32,12 @@ class BffSecurityErrorResponseIT extends AbstractBffWebIntegrationTest {
 
     @Test
     void customerContext_ShouldReturnUnauthorizedError_WhenUnauthenticated() throws Exception {
-        // Given
         String correlationId = "c84a0ace-73df-4e8a-917d-e07d993c5508";
 
-        // When
         var mvcResult = mockMvc.perform(get("/api/v1/_security/customer-context")
                         .header("X-Correlation-ID", correlationId))
                 .andReturn();
 
-        // Then
         var response = mvcResult.getResponse();
         ApiErrorResponse errorResponse = objectMapper.readValue(response.getContentAsString(), ApiErrorResponse.class);
 
@@ -61,17 +58,14 @@ class BffSecurityErrorResponseIT extends AbstractBffWebIntegrationTest {
 
     @Test
     void customerContext_ShouldReturnForbiddenError_WhenScopeIsInsufficient() throws Exception {
-        // Given
         String correlationId = "c84a0ace-73df-4e8a-917d-e07d993c5508";
         String insufficientScope = "lending.application.submit";
 
-        // When
         var mvcResult = mockMvc.perform(get("/api/v1/_security/customer-context")
                         .header("X-Correlation-ID", correlationId)
                         .with(SecurityTestUtils.validCustomerJwt(insufficientScope)))
                 .andReturn();
 
-        // Then
         var response = mvcResult.getResponse();
         ApiErrorResponse errorResponse = objectMapper.readValue(response.getContentAsString(), ApiErrorResponse.class);
 

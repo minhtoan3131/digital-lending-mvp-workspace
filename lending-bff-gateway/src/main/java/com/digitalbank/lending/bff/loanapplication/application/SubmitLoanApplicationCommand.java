@@ -6,20 +6,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Carries a normalized loan application submission through the BFF.
- *
- * <p>The command contains verified customer context, a canonical idempotency
- * key, and normalized business input. It does not contain a raw JWT or any
- * HTTP-specific type.</p>
- *
- * @param requestContext verified customer and correlation context
- * @param idempotencyKey canonical UUID v4 supplied by the Client
- * @param productCode supported loan product code
- * @param requestedAmount requested amount in VND
- * @param termMonths requested term in months
- * @param loanPurpose normalized customer purpose
- * @param settlementAccountId normalized settlement account reference
- * @param documents normalized document references
+ * A normalized submission with the verified customer context, a canonical idempotency key and
+ * normalized business input. It has no raw JWT and no HTTP type.
  */
 public record SubmitLoanApplicationCommand(
         RequestContext requestContext,
@@ -54,10 +42,7 @@ public record SubmitLoanApplicationCommand(
     }
 
     /**
-     * Describes one normalized document reference in the submit command.
-     *
-     * @param documentId opaque document reference returned by document upload
-     * @param documentType supported document type
+     * {@code documentId} is an opaque reference returned by document upload.
      */
     public record DocumentReference(
             String documentId,

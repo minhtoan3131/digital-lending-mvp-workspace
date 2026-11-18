@@ -1,11 +1,7 @@
 package com.digitalbank.lending.bff.dashboard.application;
 
 /**
- * Account balance data accepted by the Dashboard application.
- *
- * @param accountRef the non-blank account reference
- * @param amount     the available amount, which must not be negative
- * @param currency   the non-blank alphabetic currency code
+ * Account balance accepted by the Dashboard. The amount must not be negative.
  */
 public record AvailableBalance(
         String accountRef,

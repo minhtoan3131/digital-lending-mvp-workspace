@@ -22,15 +22,6 @@ final class SubmitLoanApplicationRequestMapper {
 
     private static final Set<Integer> ALLOWED_TERMS = Set.of(6, 12, 18, 24, 36);
 
-    /**
-     * Builds a command from verified context, header data, and public JSON.
-     *
-     * @param context verified customer request context
-     * @param rawIdempotencyKey raw public idempotency header
-     * @param request Bean-validated public request body
-     * @return normalized command for the application use case
-     * @throws SubmitLoanApplicationRequestException when a semantic rule fails
-     */
     SubmitLoanApplicationCommand toCommand(
             RequestContext context,
             String rawIdempotencyKey,

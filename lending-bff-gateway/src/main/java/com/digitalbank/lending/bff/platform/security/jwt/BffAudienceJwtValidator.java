@@ -8,16 +8,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 
 /**
- * Checks that the JWT is for the BFF service.
- *
- * <p>This class checks the {@code aud} claim in the JWT.
- * The JWT must contain the audience name of this BFF.
- *
- * <p>A token can come from the correct Keycloak realm, but it can be for
- * another service. In that case, this BFF must not accept it.
- *
- * <p>This class only checks the audience. Other checks, like issuer,
- * signature, expiration, and algorithm, are done by other JWT validators.
+ * Checks that the {@code aud} claim contains the BFF audience. A token from the right realm can
+ * still
+ * be for another service. Other checks (issuer, signature, expiry, algorithm) are done elsewhere.
  */
 
 public final class BffAudienceJwtValidator implements OAuth2TokenValidator<Jwt> {

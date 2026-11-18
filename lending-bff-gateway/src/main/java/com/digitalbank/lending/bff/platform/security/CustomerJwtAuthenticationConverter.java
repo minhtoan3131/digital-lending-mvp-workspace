@@ -8,16 +8,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.stereotype.Component;
 
 /**
- * Converts a Customer JWT to a Spring Security authentication object.
- *
- * <p>This class reads the {@code scope} claim from the JWT.
- * Each scope is changed to a Spring authority with the {@code SCOPE_} prefix.
- *
- * <p>Example: {@code lending.dashboard.read} becomes
- * {@code SCOPE_lending.dashboard.read}.
- *
- * <p>Spring Security uses these authorities to check API access rules.
- * For example, an endpoint can require {@code SCOPE_lending.dashboard.read}.
+ * Converts each {@code scope} claim of a Customer JWT to an authority with the {@code SCOPE_}
+ * prefix.
+ * Example: {@code lending.dashboard.read} becomes {@code SCOPE_lending.dashboard.read}.
  */
 
 @Component

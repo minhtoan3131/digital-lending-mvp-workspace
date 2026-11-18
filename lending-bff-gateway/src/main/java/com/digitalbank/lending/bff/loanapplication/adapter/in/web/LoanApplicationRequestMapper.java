@@ -13,14 +13,12 @@ import org.springframework.stereotype.Component;
 @Component
 public final class LoanApplicationRequestMapper {
 
-    /** Creates a read query without accepting identity from public request fields. */
     public GetLoanApplicationQuery toQuery(RequestContext context, String rawApplicationId) {
         return new GetLoanApplicationQuery(context, parseLoanApplicationId(rawApplicationId));
     }
 
     /**
-     * Creates one signing command from trusted context and validated public input.
-     * Exact version text and all six OTP digits are preserved without trimming.
+     * Keeps the exact version text and all six OTP digits. Nothing is trimmed.
      */
     public SignLoanContractCommand toCommand(
             RequestContext context,

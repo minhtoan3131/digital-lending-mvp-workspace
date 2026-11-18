@@ -14,16 +14,9 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes a standard BFF error response for access denied errors.
- *
- * <p>This class is used by Spring Security when a request is authenticated
- * but is not allowed to access an API. For example, the customer token is
- * valid but does not have the required scope.
- *
- * <p>The response uses HTTP {@code 403}. It also includes
- * {@code X-Correlation-ID} and a standard JSON error body.
- *
- * <p>This class does not expose the raw security exception to the client.
+ * Writes the HTTP 403 error response when an authenticated request is not allowed, for example when
+ * the token has no required scope. The body does not tell which scope or rule failed, and it never
+ * shows the raw security exception.
  */
 @Component
 public final class BffAccessDeniedHandler implements AccessDeniedHandler {
@@ -31,28 +24,11 @@ public final class BffAccessDeniedHandler implements AccessDeniedHandler {
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
-    /**
-     * Creates the access denied handler.
-     *
-     * @param objectMapper the JSON writer used for the error body
-     * @param clock the clock used to create the response time
-     */
     BffAccessDeniedHandler(ObjectMapper objectMapper, Clock clock) {
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
-    /**
-     * Writes the response for an access denied error.
-     *
-     * <p>This method returns a black-box error message. It does not tell the
-     * client which scope or rule failed.
-     *
-     * @param request the current HTTP request
-     * @param response the current HTTP response
-     * @param accessDeniedException the Spring Security access denied exception
-     * @throws IOException if the response body cannot be written
-     */
     @Override
     public void handle(
             HttpServletRequest request,

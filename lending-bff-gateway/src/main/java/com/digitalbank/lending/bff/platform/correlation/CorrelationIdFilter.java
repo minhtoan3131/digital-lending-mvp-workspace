@@ -15,37 +15,20 @@ import com.digitalbank.lending.bff.platform.security.LoanApplicationPublicRoutes
 
 
 /**
- * Resolves the correlation ID for each HTTP request.
+ * Resolves the correlation ID of each request from {@code X-Correlation-ID}.
  *
- * <p>This filter reads {@code X-Correlation-ID} from the request. Public
- * application read/sign routes accept only UUID v4. Other routes accept a
- * UUID as before. Missing or unusable values are replaced by a new UUID v4.
- * Accepted values are returned in canonical form.</p>
+ * <p>The public application read and sign routes accept only UUID v4. Other routes accept any UUID.
+ * A missing or unusable value is replaced by a new UUID v4. The ID goes to the request attribute,
+ * the
+ * response header and the MDC.</p>
  *
- * <p>The resolved correlation ID is put into the request attribute,
- * response header, and MDC. This helps application code and logs use
- * the same ID for one request.
- *
- * <p>This filter runs before other filters, so security error responses
- * can also include {@code X-Correlation-ID}.
+ * <p>This filter runs before the other filters, so security error responses also have the
+ * header.</p>
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 final class CorrelationIdFilter extends OncePerRequestFilter {
 
-    /**
-     * Adds a correlation ID to the current request.
-     *
-     * <p>The ID is stored in three places:
-     * request attribute, response header, and MDC.
-     * The MDC value is removed when the request is done.
-     *
-     * @param request the current HTTP request
-     * @param response the current HTTP response
-     * @param filterChain the next filter in the chain
-     * @throws ServletException if the next filter fails
-     * @throws IOException if the next filter cannot read or write data
-     */
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -68,11 +51,8 @@ final class CorrelationIdFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Resolves the public trace ID before security or controller code runs.
-     *
-     * <p>Read/sign require UUID v4 because their application boundary and Saga
-     * use that contract. Other routes retain the existing UUID behavior.
-     * Missing or unusable client values are replaced, not copied downstream.</p>
+     * Read and sign routes need UUID v4 because the web layer and Saga use that rule.
+     * A bad client value is replaced, never sent downstream.
      */
     private static String resolveCorrelationId(String rawValue, boolean requireVersionFour) {
         if (rawValue != null && !rawValue.isBlank()) {
@@ -82,7 +62,6 @@ final class CorrelationIdFilter extends OncePerRequestFilter {
                     return parsed.toString();
                 }
             } catch (IllegalArgumentException ignored) {
-                // Replace an unusable client trace ID with a fresh UUID v4.
             }
         }
         return UUID.randomUUID().toString();

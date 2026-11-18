@@ -9,22 +9,12 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Creates HTTP infrastructure used only by Dashboard provider adapters.
- *
- * <p>The configured client uses the Simulator base URL and the Dashboard
- * connect and read timeouts.
+ * Creates the REST client for the Dashboard adapters, with the Simulator URL and the Dashboard
+ * timeouts.
  */
 @Configuration
 public class DashboardProviderConfiguration {
 
-    /**
-     * Creates the REST client used by CRM and Core Balance adapters.
-     *
-     * @param builder the shared Spring REST client builder
-     * @param runtimeProperties the BFF downstream service settings
-     * @param providerProperties the Dashboard provider timeout settings
-     * @return the REST client configured for Simulator
-     */
     @Bean
     @Qualifier("dashboardSimulatorRestClient")
     RestClient dashboardSimulatorRestClient(

@@ -2,64 +2,28 @@ package com.digitalbank.lending.bff.platform.error;
 
 public enum BffErrorCode {
 
-    /**
-     * The request has no valid authentication.
-     */
     UNAUTHORIZED,
 
-    /**
-     * The request is authenticated but not allowed.
-     */
     FORBIDDEN,
 
-    /**
-     * The request is not valid.
-     */
     INVALID_REQUEST,
 
-    /**
-     * The BFF cannot handle the request because of an internal error.
-     */
     INTERNAL_ERROR,
 
-    /**
-     * A downstream service is not available.
-     */
     DOWNSTREAM_UNAVAILABLE,
 
-    /**
-     * The public request failed structural or field validation.
-     */
     REQUEST_VALIDATION_FAILED,
 
-    /**
-     * The public request contains a field that is not supported.
-     */
     REQUEST_UNKNOWN_FIELD,
 
-    /**
-     * The uploaded document is larger than the allowed limit.
-     */
     DOCUMENT_TOO_LARGE,
 
-    /**
-     * The declared document content type is not supported.
-     */
     DOCUMENT_TYPE_NOT_SUPPORTED,
 
-    /**
-     * A required service is temporarily unavailable.
-     */
     SERVICE_TEMPORARILY_UNAVAILABLE,
 
-    /**
-     * An upstream service did not respond within the allowed time.
-     */
     UPSTREAM_TIMEOUT,
 
-    /**
-     * The required idempotency key is missing.
-     */
     IDEMPOTENCY_KEY_REQUIRED,
 
     /**
@@ -67,9 +31,6 @@ public enum BffErrorCode {
      */
     IDEMPOTENCY_KEY_INVALID,
 
-    /**
-     * The same idempotent request is still being processed.
-     */
     IDEMPOTENCY_REQUEST_IN_PROGRESS,
 
     /**
@@ -78,17 +39,18 @@ public enum BffErrorCode {
     IDEMPOTENCY_PAYLOAD_CONFLICT,
 
     /**
-     * The caller has no valid customer authentication on the read/sign APIs.
+     * No valid customer authentication on the read and sign APIs (they do not use {@code
+     * UNAUTHORIZED}).
      */
     AUTHENTICATION_REQUIRED,
 
     /**
-     * The caller does not have the required scope on the read/sign APIs.
+     * The required scope is missing on the read and sign APIs (they do not use {@code FORBIDDEN}).
      */
     ACCESS_DENIED,
 
     /**
-     * The application is missing or belongs to another customer.
+     * The application does not exist or belongs to another customer.
      */
     RESOURCE_NOT_FOUND,
 
@@ -98,17 +60,17 @@ public enum BffErrorCode {
     APPLICATION_STATE_CONFLICT,
 
     /**
-     * Another request changed the application before this update completed.
+     * Another request changed the application before this update finished.
      */
     CONCURRENT_UPDATE_CONFLICT,
 
     /**
-     * The OTP has a valid format but could not be verified.
+     * The OTP format is valid but it could not be verified.
      */
     OTP_VERIFICATION_FAILED,
 
     /**
-     * An unexpected BFF failure is returned without private error details.
+     * An unexpected failure. The response has no private error details.
      */
     INTERNAL_PROCESSING_ERROR,
 

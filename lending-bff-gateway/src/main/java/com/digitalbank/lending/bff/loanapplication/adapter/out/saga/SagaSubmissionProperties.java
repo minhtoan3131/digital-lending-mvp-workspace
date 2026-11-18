@@ -4,13 +4,9 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Configures timeout limits for Saga loan application submission calls.
- *
- * <p>Timeouts are explicit so one slow internal call cannot keep a public
- * request open without a known bound. Both values must be positive.</p>
- *
- * @param connectTimeout maximum time allowed to establish the connection
- * @param readTimeout maximum time allowed to wait for the Saga response
+ * Timeouts for Saga submission calls. They are explicit so a slow internal call cannot keep a
+ * public
+ * request open without a limit. Both values must be positive.
  */
 @ConfigurationProperties(prefix = "digital-lending.bff.saga-submission")
 public record SagaSubmissionProperties(

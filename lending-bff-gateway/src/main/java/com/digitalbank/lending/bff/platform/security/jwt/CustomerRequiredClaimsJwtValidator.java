@@ -7,16 +7,8 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
- * Checks required claims in a Customer JWT.
- *
- * <p>This validator checks that the JWT has a subject.
- * The subject is the customer user id in the token.
- *
- * <p>This validator also checks the {@code cifCode} claim.
- * The CIF code must exist and must use the correct format.
- *
- * <p>If one required claim is missing or invalid, the JWT is rejected
- * as an invalid token.
+ * Rejects a Customer JWT that has no subject, or a missing or badly formatted {@code cifCode}
+ * claim.
  */
 
 public final class CustomerRequiredClaimsJwtValidator implements OAuth2TokenValidator<Jwt> {

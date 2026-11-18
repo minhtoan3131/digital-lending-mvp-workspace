@@ -4,14 +4,8 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Configures timeout limits for DMS document upload calls.
- *
- * <p>The default connection timeout is two seconds and the default read
- * timeout is ten seconds. Both values must be positive.</p>
- *
- * @param connectTimeout maximum time allowed to establish the connection
- * @param readTimeout maximum time allowed to wait for the DMS response
- * @throws IllegalArgumentException when either configured timeout is zero or negative
+ * Timeouts for DMS upload calls. The defaults are two seconds to connect and ten seconds to read. A
+ * value must be positive.
  */
 @ConfigurationProperties(prefix = "digital-lending.bff.document-provider")
 public record DocumentProviderProperties(

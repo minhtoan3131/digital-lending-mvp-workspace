@@ -26,12 +26,10 @@ import static com.digitalbank.lending.bff.document.adapter.in.web.DocumentUpload
 import static com.digitalbank.lending.bff.platform.error.BffErrorCode.DOCUMENT_TOO_LARGE;
 
 /**
- * Maps BFF failures to the stable public error response contract.
- *
- * <p>Document request errors are non-retryable and map to HTTP 400, 413, or
- * 415. DMS unavailability and timeout errors are retryable and map to HTTP 503
- * and 504. Every response preserves the request correlation ID and avoids
- * exposing downstream response details.</p>
+ * Maps BFF failures to the public error response. Document request errors are not retryable (HTTP
+ * 400, 413, 415). DMS unavailable and timeout errors are retryable (HTTP 503, 504). Every response
+ * keeps
+ * the correlation ID and hides downstream response details.
  */
 @RestControllerAdvice
 final class BffGlobalExceptionHandler {

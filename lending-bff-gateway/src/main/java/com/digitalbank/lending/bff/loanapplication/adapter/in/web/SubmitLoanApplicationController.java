@@ -17,14 +17,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Provides the public API for submitting customer loan applications.
- *
- * <p>Spring Security verifies the Customer JWT before this controller runs.
- * The controller derives customer identity from that verified token, validates
- * the public request, and delegates submission to the application use case.</p>
- *
- * <p>The controller does not call Saga directly and does not create or store
- * application state.</p>
+ * The public API to submit a loan application. It takes the customer identity from the verified
+ * token, validates the request and calls the use case. It never calls Saga directly and keeps no
+ * application state.
  */
 @RestController
 public final class SubmitLoanApplicationController {
@@ -48,13 +43,8 @@ public final class SubmitLoanApplicationController {
     }
 
     /**
-     * Accepts one new or safely replayed loan application submission.
-     *
-     * @param rawIdempotencyKey required canonical UUID v4
-     * @param request strict public business request
-     * @param authentication verified Customer JWT authentication
-     * @param httpRequest current request with correlation metadata
-     * @return HTTP 202 with Location, replay marker, and public acceptance
+     * Accepts one new or safely replayed submission. Returns HTTP 202 with {@code Location} and the
+     * replay marker.
      */
     @PostMapping(
             path = PATH,

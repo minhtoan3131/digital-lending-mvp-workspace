@@ -5,19 +5,14 @@ import com.digitalbank.lending.bff.foundation.context.RequestContext;
 import org.springframework.stereotype.Service;
 
 /**
- * Coordinates the provider reads needed to build the Dashboard.
- *
- * <p>If CRM data is unavailable, the service uses a safe greeting fallback.
- * If Core Balance data is unavailable, it returns an unavailable account
- * summary without inventing a zero balance.
- *
- * <p>The service depends only on application ports. It does not use provider
- * HTTP clients or provider wire models.
+ * Builds the Dashboard from the provider ports. When CRM data is unavailable it uses a fallback
+ * greeting. When Core Balance data is unavailable it returns an unavailable account, never a zero
+ * balance.
  */
 @Service
 public final class DashboardService {
 
-    private static final String FALLBACK_GREETING = "Chào Quý khách";
+    private static final String FALLBACK_GREETING = "Dear customer";
     private static final String DASHBOARD_CURRENCY = "VND";
 
     private final CustomerProfileReader customerProfileReader;
@@ -60,7 +55,7 @@ public final class DashboardService {
                     customerProfileReader.read(customerNo, correlationId);
 
             return new DashboardResult.Greeting(
-                    "Chào " + profile.legalName(),
+                    "Hello " + profile.legalName(),
                     DashboardResult.SourceStatus.AVAILABLE
             );
         } catch (CustomerProfileUnavailableException exception) {

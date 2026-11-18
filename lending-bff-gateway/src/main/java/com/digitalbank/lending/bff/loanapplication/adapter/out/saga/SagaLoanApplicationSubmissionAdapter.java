@@ -27,22 +27,21 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Submits loan applications to the Saga internal API.
+ * Submits loan applications to the Saga internal API (a soft anti-corruption layer, ACL). It uses a
+ * service token and sends the verified customer identity in trusted internal headers. It never
+ * forwards
+ * the Customer JWT.
  *
- * <p>The adapter obtains a service token for Saga and sends verified customer
- * identity through trusted internal headers. It never forwards the Customer
- * JWT received by the public BFF endpoint.</p>
+ * <p>It accepts only HTTP 202 with a valid application ID, the expected initial status, a
+ * submission
+ * time, and matching replay signals in the header and the body. Known Saga errors become safe
+ * application
+ * exceptions. Malformed responses, unknown errors and transport failures become a safe unavailable
+ * result. Raw downstream bodies and exception messages are never exposed.</p>
  *
- * <p>The adapter acts as a Soft ACL. It accepts only HTTP 202 responses with
- * a valid application ID, the expected initial status, a submission time, and
- * matching replay signals in the header and body.</p>
- *
- * <p>Known Saga errors become safe application exceptions. Malformed
- * responses, unknown errors, and transport failures become a safe unavailable
- * result. Raw downstream bodies and exception messages are not exposed.</p>
-
- * <p>The adapter makes exactly one HTTP attempt. It does not retry because
- * Saga may have committed the submission before the connection failed.</p>
+ * <p>It makes exactly one HTTP attempt and never retries. Saga may have committed the submission
+ * before
+ * the connection failed.</p>
  */
 @Component
 public final class SagaLoanApplicationSubmissionAdapter
@@ -73,13 +72,8 @@ public final class SagaLoanApplicationSubmissionAdapter
     }
 
     /**
-     * Sends one application submission to Saga.
-     *
-     * @param command verified identity, idempotency key, and business input
-     * @return a usable Saga acceptance mapped to the BFF application model
      * @throws SubmissionRejectedException for a known rejection
-     * @throws SubmissionUnavailableException when no usable result
-     *         can be obtained safely
+     * @throws SubmissionUnavailableException when no usable result can be obtained safely
      */
     @Override
     public SubmitLoanApplicationResult submit(SubmitLoanApplicationCommand command) {
@@ -257,9 +251,6 @@ public final class SagaLoanApplicationSubmissionAdapter
         return new SubmissionUnavailableException();
     }
 
-    /**
-     * Defines the private Saga request wire model.
-     */
     private record InternalSubmitRequest(
             String productCode,
             long requestedAmount,
@@ -288,9 +279,6 @@ public final class SagaLoanApplicationSubmissionAdapter
     private record InternalDocumentReference(String documentId, String documentType) {
     }
 
-    /**
-     * Defines the private Saga success wire model.
-     */
     private record InternalSubmitResponse(
             UUID loanApplicationId,
             String applicationStatus,

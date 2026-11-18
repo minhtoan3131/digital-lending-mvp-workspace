@@ -1,13 +1,7 @@
 package com.digitalbank.lending.bff.platform.correlation;
 
 /**
- * Holds common names for correlation ID handling.
- *
- * <p>The BFF uses these names to read, store, log, and return the
- * correlation ID for one HTTP request.
- *
- * <p>This class has only constants. It has no state and must not be
- * created as an object.
+ * The names used to read, store, log and return the correlation ID. Constants only.
  */
 
 public final class CorrelationContext {

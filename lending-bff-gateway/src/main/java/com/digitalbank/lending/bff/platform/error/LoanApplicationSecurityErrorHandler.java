@@ -17,11 +17,9 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes safe authentication and scope errors for the public read/sign routes.
- *
- * <p>Security failures happen before controller advice can handle them. This
- * handler never writes or logs tokens, exception messages, or customer claims.
- * Existing BFF routes continue to use their existing security handlers.</p>
+ * Writes the safe 401 and 403 errors for the public read and sign routes. Security failures happen
+ * before controller advice, so this handler is needed. It never writes or logs tokens, exception
+ * messages or customer claims.
  */
 @Component
 public final class LoanApplicationSecurityErrorHandler
@@ -35,7 +33,6 @@ public final class LoanApplicationSecurityErrorHandler
         this.clock = clock;
     }
 
-    /** Returns a neutral 401 for missing, invalid, or expired customer tokens. */
     @Override
     public void commence(
             HttpServletRequest request,
@@ -46,7 +43,6 @@ public final class LoanApplicationSecurityErrorHandler
                 "Authentication is required.");
     }
 
-    /** Returns a neutral 403 without revealing the missing scope or rule. */
     @Override
     public void handle(
             HttpServletRequest request,

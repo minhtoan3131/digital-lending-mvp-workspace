@@ -21,15 +21,14 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Reads account balances through the Simulator REST API.
+ * Reads account balances through the Simulator REST API (a soft anti-corruption layer, ACL).
+ * It accepts only the requested active account, currency code {@code 704} (VND) and a balance that
+ * is not
+ * negative.
  *
- * <p>The adapter is a Soft ACL between the Core Balance wire contract and the
- * Dashboard application model. It accepts only the requested active account,
- * VND currency code {@code 704}, and a non-negative available balance.
- *
- * <p>Expected Core Balance failures are converted to the safe
- * {@link AccountBalanceUnavailableException}. Service Token failures are not
- * converted to a balance fallback.
+ * <p>Expected Core Balance failures become {@link AccountBalanceUnavailableException}. Service
+ * token
+ * failures are not turned into a balance fallback.</p>
  */
 @Component
 public final class CoreBalanceRestClientAdapter implements AccountBalanceReader {

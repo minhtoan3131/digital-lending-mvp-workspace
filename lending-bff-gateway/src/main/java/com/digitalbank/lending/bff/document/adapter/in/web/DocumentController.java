@@ -21,16 +21,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 
 /**
- * Provides the public customer API for document uploads.
+ * The customer API for document upload. It accepts only the {@code file} and {@code documentType}
+ * multipart fields, removes any path from the file name, and takes the owner from the verified
+ * Customer JWT.
  *
- * <p>The controller accepts only the {@code file} and {@code documentType}
- * multipart fields. It validates HTTP-level data, removes client path
- * components from the original file name, and derives document ownership from
- * the verified Customer JWT.</p>
- *
- * <p>The file is passed to the application as a stream source. The controller
- * does not load the whole document into a byte array and does not call DMS
- * directly.</p>
+ * <p>The file goes to the application as a stream. The controller never loads the whole file into a
+ * byte
+ * array and never calls DMS directly.</p>
  */
 @RestController
 public final class DocumentController {
@@ -51,16 +48,6 @@ public final class DocumentController {
         this.uploadService = uploadService;
     }
 
-    /**
-     * Validates and uploads one document for the authenticated customer.
-     *
-     * @param file non-empty document content within the public size limit
-     * @param rawDocumentType document type received from the multipart request
-     * @param authentication verified Customer JWT authentication
-     * @param request current multipart request with correlation metadata
-     * @return HTTP 201 with the confirmed document data
-     * @throws DocumentUploadRequestException when a multipart field or value is invalid
-     */
     @PostMapping(
             path = "/api/v1/documents",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,

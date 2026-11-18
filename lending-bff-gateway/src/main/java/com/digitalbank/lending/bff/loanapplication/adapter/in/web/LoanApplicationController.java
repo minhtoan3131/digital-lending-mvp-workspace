@@ -20,11 +20,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Exposes customer application reads and contract signing through the public BFF.
- *
- * <p>Security checks the customer token and operation scope before these methods
- * run. Saga owns ownership, state, OTP verification, and same-version replay.
- * The controller performs no preliminary read and no automatic signing retry.</p>
+ * Public endpoints to read an application and to sign its contract. Security checks the customer
+ * token
+ * and the scope before these methods run. Saga owns ownership, state, OTP check and same-version
+ * replay.
+ * The controller does no preliminary read and no automatic signing retry.
  */
 @RestController
 public final class LoanApplicationController {
@@ -48,14 +48,6 @@ public final class LoanApplicationController {
         this.clock = clock;
     }
 
-    /**
-     * Reads one application using verified customer context.
-     *
-     * @param rawApplicationId canonical UUID v4 from the public path
-     * @param authentication customer authentication already checked by security
-     * @param httpRequest request carrying the resolved correlation attribute
-     * @return the allowlisted view with fresh BFF response metadata
-     */
     @GetMapping(path = LoanApplicationPublicRoutes.READ_PATH,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public GetLoanApplicationResponse get(
@@ -69,16 +61,9 @@ public final class LoanApplicationController {
     }
 
     /**
-     * Sends one validated signing command and returns only a confirmed result.
-     *
-     * <p>The request contains a transient OTP and must not be logged. A transport
-     * failure must not cause a second signing attempt from this method.</p>
-     *
-     * @param rawApplicationId canonical UUID v4 from the public path
-     * @param request strict public body containing exact version text and OTP
-     * @param authentication verified customer authentication
-     * @param httpRequest request carrying the resolved correlation attribute
-     * @return the persisted signature with fresh BFF response metadata
+     * The request has a transient OTP and must not be logged. A transport failure must not cause a
+     * second
+     * signing attempt from this method.
      */
     @PostMapping(path = LoanApplicationPublicRoutes.SIGN_PATH,
             consumes = MediaType.APPLICATION_JSON_VALUE,

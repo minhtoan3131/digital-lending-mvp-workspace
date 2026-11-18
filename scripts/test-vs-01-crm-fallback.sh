@@ -57,7 +57,7 @@ DASHBOARD_RESPONSE="$(curl -fsS \
 
 printf '%s' "${DASHBOARD_RESPONSE}" | jq -e \
   --arg correlationId "${CORRELATION_ID}" \
-  '.data.greeting.text == "Chào Quý khách"
+  '.data.greeting.text == "Dear customer"
    and .data.greeting.sourceStatus == "FALLBACK"
    and .data.account.accountId == "ACC-000001"
    and .data.account.balanceStatus == "AVAILABLE"

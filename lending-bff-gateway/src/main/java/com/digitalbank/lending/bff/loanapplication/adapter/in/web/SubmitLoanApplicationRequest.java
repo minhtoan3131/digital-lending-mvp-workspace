@@ -54,9 +54,6 @@ public record SubmitLoanApplicationRequest(
             DocumentType documentType) {
     }
 
-    /**
-     * Lists document types accepted by the public submit contract.
-     */
     public enum DocumentType {
         IDENTITY_DOCUMENT,
         INCOME_PROOF,

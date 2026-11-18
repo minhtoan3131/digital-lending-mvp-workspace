@@ -42,7 +42,7 @@ class DashboardServiceTest {
 
         DashboardResult result = service.load(requestContext());
 
-        assertThat(result.greeting().text()).isEqualTo("Chào Quý khách");
+        assertThat(result.greeting().text()).isEqualTo("Dear customer");
         assertThat(result.greeting().sourceStatus())
                 .isEqualTo(DashboardResult.SourceStatus.FALLBACK);
         assertAvailableBalance(result, 25_000_000L);
@@ -131,7 +131,7 @@ class DashboardServiceTest {
     }
 
     private static void assertAvailableGreeting(DashboardResult result) {
-        assertThat(result.greeting().text()).isEqualTo("Chào Nguyễn Văn A");
+        assertThat(result.greeting().text()).isEqualTo("Hello Nguyễn Văn A");
         assertThat(result.greeting().sourceStatus())
                 .isEqualTo(DashboardResult.SourceStatus.AVAILABLE);
     }

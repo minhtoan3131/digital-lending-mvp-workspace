@@ -3,19 +3,13 @@ package com.digitalbank.lending.bff.foundation.context;
 import java.util.Set;
 
 /**
- * Holds the identity of a customer after the JWT is checked.
+ * The identity of a customer after the JWT is checked. It is not the raw JWT.
  *
- * <p>This object is used inside the BFF application. It is not the raw JWT.
- * It only keeps the customer data that the BFF needs.
- *
- * <p>The {@code subject} comes from the JWT {@code sub} claim.
- * The {@code cifCode} comes from the JWT {@code cifCode} claim.
- * The {@code primaryAccountRef} comes from the checked JWT and identifies
- * the account used by the Dashboard balance lookup.
- * The {@code scopes} show what the customer can do.
- *
- * <p>The subject and CIF code must not be blank. The scope set is always
- * copied, so other code cannot change it from outside.
+ * <p>{@code subject} is the {@code sub} claim. {@code cifCode} is the {@code cifCode} claim.
+ * {@code primaryAccountRef} comes from the checked JWT and tells the Dashboard which account to
+ * read.
+ * The subject and CIF code must not be blank. The scope set is copied, so other code cannot change
+ * it.</p>
  */
 
 public record CustomerIdentity(

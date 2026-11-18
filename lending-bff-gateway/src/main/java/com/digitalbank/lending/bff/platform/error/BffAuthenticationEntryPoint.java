@@ -16,16 +16,10 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes a standard BFF error response for authentication failures.
- *
- * <p>This class is used by Spring Security when a request has no valid
- * authentication. For example, the request has no Bearer token, has an
- * invalid token, or has an expired token.
- *
- * <p>The response uses HTTP {@code 401}. It also includes
- * {@code X-Correlation-ID} and a standard JSON error body.
- *
- * <p>This class does not expose the raw security exception to the client.
+ * Writes the HTTP 401 error response when the request has no valid authentication, for example no
+ * Bearer token, or an invalid or expired token. The body does not tell which check failed, and it
+ * never
+ * shows the raw security exception.
  */
 @Component
 public final class BffAuthenticationEntryPoint implements AuthenticationEntryPoint {
@@ -33,28 +27,11 @@ public final class BffAuthenticationEntryPoint implements AuthenticationEntryPoi
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
-    /**
-     * Creates the authentication entry point.
-     *
-     * @param objectMapper the JSON writer used for the error body
-     * @param clock the clock used to create the response time
-     */
     BffAuthenticationEntryPoint(ObjectMapper objectMapper, Clock clock) {
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
-    /**
-     * Writes the response for an authentication failure.
-     *
-     * <p>This method returns a black-box error message. It does not tell the
-     * client which token check failed.
-     *
-     * @param request the current HTTP request
-     * @param response the current HTTP response
-     * @param authException the Spring Security authentication exception
-     * @throws IOException if the response body cannot be written
-     */
     @Override
     public void commence(
             HttpServletRequest request,

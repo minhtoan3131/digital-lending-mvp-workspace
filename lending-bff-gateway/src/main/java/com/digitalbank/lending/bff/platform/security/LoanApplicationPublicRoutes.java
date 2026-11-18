@@ -6,11 +6,10 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
- * Defines the exact public application routes with the VS-06 security contract.
- *
- * <p>Security rules, security errors, and correlation handling share these
- * matchers. A path variable matches one segment, not arbitrary child paths.
- * Invalid IDs still match the route so the web boundary can return HTTP 400.</p>
+ * The exact public application routes. Security rules, security errors and correlation handling
+ * share these matchers. A path variable matches one segment only. An invalid ID still matches, so
+ * the
+ * web layer can return HTTP 400.
  */
 public final class LoanApplicationPublicRoutes {
 
@@ -25,7 +24,6 @@ public final class LoanApplicationPublicRoutes {
     private LoanApplicationPublicRoutes() {
     }
 
-    /** Selects only the exact GET read and POST signing routes. */
     public static boolean matches(HttpServletRequest request) {
         return READ.matches(request) || SIGN.matches(request);
     }

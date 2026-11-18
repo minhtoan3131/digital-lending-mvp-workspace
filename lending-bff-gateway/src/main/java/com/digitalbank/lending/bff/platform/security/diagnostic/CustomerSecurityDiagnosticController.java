@@ -9,16 +9,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Provides a local and test endpoint to check customer security context.
- *
- * <p>This controller is only active in the {@code local} and {@code test}
- * profiles. It is not a business API.
- *
- * <p>The endpoint shows the customer subject, masked CIF code, scopes,
- * correlation ID, and request time. It does not return the raw JWT.
- *
- * <p>This is used to prove that BFF can read a checked Customer JWT and
- * create a request context.
+ * Diagnostic endpoint for the {@code local} and {@code test} profiles only. It is not a business
+ * API.
+ * It shows the subject, the masked CIF code, scopes, correlation ID and time. It never returns the
+ * JWT.
  */
 
 @RestController

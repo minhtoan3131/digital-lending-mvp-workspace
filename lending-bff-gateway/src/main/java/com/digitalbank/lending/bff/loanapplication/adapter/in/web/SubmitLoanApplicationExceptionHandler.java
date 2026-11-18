@@ -24,14 +24,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Maps public submit failures to safe, stable API errors.
- *
- * <p>The advice applies only to {@link SubmitLoanApplicationController}.
- * Existing BFF features keep their current error behavior.</p>
- *
- * <p>Logs contain classifications and correlation IDs only. They do not
- * contain tokens, trusted identity, request bodies, loan purpose, account
- * references, document lists, or raw downstream errors.</p>
+ * Maps submit failures to safe, stable API errors. It applies only to
+ * {@link SubmitLoanApplicationController}. Logs have only classifications and correlation IDs: no
+ * tokens, identity, request bodies, loan purpose, account references, document lists or raw
+ * downstream
+ * errors.
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = SubmitLoanApplicationController.class)

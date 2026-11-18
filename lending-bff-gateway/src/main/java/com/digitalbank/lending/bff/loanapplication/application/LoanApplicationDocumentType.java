@@ -1,10 +1,9 @@
 package com.digitalbank.lending.bff.loanapplication.application;
 
 /**
- * Lists document types accepted when a customer submits a loan application.
- *
- * <p>The enum belongs to the BFF application model. It must not depend on the
- * public request DTO or the Saga internal wire DTO.</p>
+ * Document types for a submitted application. It is a BFF application type, so it must not depend
+ * on
+ * the request DTO or the Saga wire DTO.
  */
 public enum LoanApplicationDocumentType {
     IDENTITY_DOCUMENT,

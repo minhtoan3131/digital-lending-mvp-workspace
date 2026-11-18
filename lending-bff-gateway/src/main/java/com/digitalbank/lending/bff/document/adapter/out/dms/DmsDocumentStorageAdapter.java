@@ -29,24 +29,19 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Stores documents through the Simulator DMS Provider API.
+ * Stores documents through the Simulator DMS Provider API. It sends the upload as a multipart
+ * request with a service token and the correlation ID. The content is sent as a stream.
  *
- * <p>The adapter converts an application upload command into the provider
- * multipart request. It sends a BFF Service Token and the original correlation
- * ID, and exposes the content as a stream-backed resource.</p>
+ * <p>A response is accepted only when the status is {@code 201 Created}, the storage status is
+ * {@code STORED}, and the reference, checksum, size and stored time are valid. Provider errors and
+ * invalid
+ * responses become safe storage failures. A transport timeout or I/O failure stays separate from
+ * other
+ * unavailable failures. Service token failures pass through unchanged.</p>
  *
- * <p>A response is accepted only when the status is {@code 201 Created}, the
- * storage status is {@code STORED}, and the reference, checksum, size, and
- * stored time are valid. The provider document reference is mapped to the
- * application document ID.</p>
- *
- * <p>Provider HTTP errors and invalid responses become safe storage failures.
- * Transport timeouts and I/O failures remain distinguishable from other
- * unavailable failures. Service-token failures propagate unchanged.</p>
- *
- * <p>The adapter does not retry uploads because the provider may have stored
- * the document even when the BFF did not receive the response. It does not log
- * tokens, multipart content, file bytes, or raw provider responses.</p>
+ * <p>It does not retry. The provider may have stored the document even if the BFF got no response.
+ * It
+ * never logs tokens, file bytes or raw provider responses.</p>
  */
 @Component
 public final class DmsDocumentStorageAdapter implements DocumentStoragePort {
@@ -77,18 +72,13 @@ public final class DmsDocumentStorageAdapter implements DocumentStoragePort {
     }
 
     /**
-     * Stores one document in the DMS provider.
+     * The service token is requested before the stream is opened. The stream is read while the
+     * request is
+     * sent, never as a whole-file byte array.
      *
-     * <p>The service token is obtained before the document stream is opened. The
-     * stream is consumed synchronously while the multipart request is sent and is
-     * not materialized as a whole-file byte array.</p>
-     *
-     * @param command validated upload data, content source, and correlation ID
-     * @return provider data accepted by the adapter validation rules
-     * @throws DocumentStorageTimeoutException when a transport timeout or I/O
-     *         failure prevents a usable response
-     * @throws DocumentStorageUnavailableException when DMS returns an error or an
-     *         invalid response
+     * @throws DocumentStorageTimeoutException when a timeout or I/O failure gives no usable
+     *     response
+     * @throws DocumentStorageUnavailableException when DMS returns an error or an invalid response
      */
     @Override
     public StoredDocument store(UploadDocumentCommand command) {
@@ -261,8 +251,8 @@ public final class DmsDocumentStorageAdapter implements DocumentStoragePort {
     }
 
     /**
-     * Exposes upload content as a Spring Resource without creating a byte
-     * array containing the whole document.
+     * A Spring {@code Resource} over the upload stream. It never holds the whole document in
+     * memory.
      */
     private static final class DocumentContentResource
             extends AbstractResource {

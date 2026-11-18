@@ -45,7 +45,7 @@ class DashboardBalanceUnavailableWebIT extends AbstractBffWebIntegrationTest {
                 .path("account");
 
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
-        assertThat(body.data().greeting().text()).isEqualTo("Chào Nguyễn Văn A");
+        assertThat(body.data().greeting().text()).isEqualTo("Hello Nguyễn Văn A");
         assertThat(body.data().greeting().sourceStatus()).isEqualTo("AVAILABLE");
         assertThat(body.data().account().accountId()).isEqualTo("ACC-000001");
         assertThat(body.data().account().balanceStatus()).isEqualTo("UNAVAILABLE");

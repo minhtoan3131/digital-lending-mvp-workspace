@@ -19,12 +19,6 @@ public final class SubmitLoanApplicationService implements SubmitLoanApplication
         this.submissionPort = submissionPort;
     }
 
-    /**
-     * Delegates one checked command to Saga.
-     *
-     * @param command verified and normalized submission data
-     * @return the result accepted by Saga and checked by the outbound adapter
-     */
     @Override
     public SubmitLoanApplicationResult submit(SubmitLoanApplicationCommand command) {
         return submissionPort.submit(

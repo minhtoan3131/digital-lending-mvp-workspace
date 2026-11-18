@@ -11,23 +11,13 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Creates the dedicated HTTP client used for DMS document uploads.
- *
- * <p>The client uses the Simulator base URL with upload-specific connection
- * and response timeouts. It is separate from clients used for small Dashboard
- * requests.</p>
+ * Creates the REST client for DMS upload, with the Simulator URL and upload timeouts. It is
+ * separate
+ * from the client for small Dashboard requests.
  */
 @Configuration(proxyBeanMethods = false)
 public class DocumentProviderConfiguration {
 
-    /**
-     * Creates the REST client used only by the DMS upload adapter.
-     *
-     * @param builder shared REST client builder
-     * @param runtimeProperties runtime endpoints for the BFF
-     * @param providerProperties DMS upload timeout settings
-     * @return DMS REST client with explicit connection and read timeouts
-     */
     @Bean
     @Qualifier("documentDmsRestClient")
     RestClient documentDmsRestClient(

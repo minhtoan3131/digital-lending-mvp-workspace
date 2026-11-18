@@ -27,18 +27,15 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 
 /**
- * Configures security for the BFF service.
+ * Configures security for the BFF. Customer JWTs come in the Authorization header.
  *
- * <p>The BFF validates Customer JWT tokens received through the Authorization
- * header. Each customer API requires its own business scope. Application
- * submission requires lending.application.submit, reads require
- * lending.application.read, and signing requires lending.contract.sign.</p>
+ * <p>Each customer API needs its own scope: {@code lending.application.submit} to submit,
+ * {@code lending.application.read} to read, and {@code lending.contract.sign} to sign. Read and
+ * sign
+ * rules match the exact method and path. Unmatched endpoints are denied.</p>
  *
- * <p>The new read/sign rules match exact methods and paths. Unmatched endpoints
- * remain denied. Existing route rules and the JWT decoder remain unchanged.</p>
- *
- * <p>Read/sign use their own security error contract. Other routes retain their
- * existing error handlers. All handlers preserve X-Correlation-ID.</p>
+ * <p>Read and sign routes have their own security error contract. All error handlers keep
+ * {@code X-Correlation-ID}.</p>
  */
 @Configuration
 @EnableMethodSecurity
@@ -49,10 +46,6 @@ class BffSecurityConfiguration {
     private static final String DOCUMENT_UPLOAD_SCOPE = "SCOPE_lending.document.upload";
     private static final String APPLICATION_SUBMIT_SCOPE = "SCOPE_lending.application.submit";
 
-    /**
-     * Opens each customer operation only to its exact scope and HTTP route.
-     * New application routes use their own security error contract.
-     */
     @Bean
     SecurityFilterChain bffSecurityFilterChain(
             HttpSecurity http,
@@ -109,14 +102,9 @@ class BffSecurityConfiguration {
 
 
     /**
-     * Creates the JWT decoder for Customer JWT tokens.
-     *
-     * <p>The decoder gets public keys from the configured issuer.
-     * It only accepts the RS256 algorithm. It also checks the issuer,
-     * BFF audience, and required customer claims.
-     *
-     * @param properties BFF runtime properties
-     * @return the JWT decoder used by Spring Security
+     * Creates the Customer JWT decoder. It accepts only RS256 and checks the issuer, the BFF
+     * audience
+     * and the required customer claims.
      */
     @Bean
     @ConditionalOnMissingBean(JwtDecoder.class)

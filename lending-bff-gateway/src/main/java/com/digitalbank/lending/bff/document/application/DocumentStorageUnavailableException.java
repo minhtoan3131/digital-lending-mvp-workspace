@@ -1,8 +1,5 @@
 package com.digitalbank.lending.bff.document.application;
 
-/**
- * Signals that document storage cannot safely complete the upload.
- */
 public final class DocumentStorageUnavailableException
         extends RuntimeException {
 

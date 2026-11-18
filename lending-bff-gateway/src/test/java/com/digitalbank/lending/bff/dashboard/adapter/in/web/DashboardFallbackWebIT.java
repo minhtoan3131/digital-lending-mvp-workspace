@@ -41,7 +41,7 @@ class DashboardFallbackWebIT extends AbstractBffWebIntegrationTest {
         );
 
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
-        assertThat(body.data().greeting().text()).isEqualTo("Chào Quý khách");
+        assertThat(body.data().greeting().text()).isEqualTo("Dear customer");
         assertThat(body.data().greeting().sourceStatus()).isEqualTo("FALLBACK");
         assertThat(body.data().account().accountId()).isEqualTo("ACC-000001");
         assertThat(body.data().account().balanceStatus()).isEqualTo("AVAILABLE");

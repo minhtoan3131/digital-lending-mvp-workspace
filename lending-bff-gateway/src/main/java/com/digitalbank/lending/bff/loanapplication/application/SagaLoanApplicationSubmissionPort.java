@@ -10,9 +10,6 @@ public interface SagaLoanApplicationSubmissionPort {
 
     /**
      * Sends one submission to Saga without automatic retry.
-     *
-     * @param command verified and normalized submission data
-     * @return a checked and mapped Saga acceptance
      */
     SubmitLoanApplicationResult submit(SubmitLoanApplicationCommand command);
 }

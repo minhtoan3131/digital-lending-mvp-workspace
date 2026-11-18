@@ -44,9 +44,6 @@ public final class SubmissionRejectedException extends RuntimeException {
         return retryAfterSeconds;
     }
 
-    /**
-     * Lists downstream rejection meanings understood by the BFF.
-     */
     public enum Reason {
         REQUEST_VALIDATION_FAILED,
         REQUEST_UNKNOWN_FIELD,

@@ -3,15 +3,8 @@ package com.digitalbank.lending.bff.foundation.context;
 import java.time.Instant;
 
 /**
- * Holds common data for one customer request.
- *
- * <p>This object is used inside the BFF application. It gives application code
- * the request correlation ID, request time, and checked customer identity.
- *
- * <p>The correlation ID is used to trace one request in logs and later calls.
- * The request time is the time when this context is created.
- *
- * <p>All fields are required. They must not be blank or {@code null}.
+ * Common data for one customer request: correlation ID, request time and checked customer identity.
+ * All fields are required. The time is the time when the context is created.
  */
 
 public record RequestContext(

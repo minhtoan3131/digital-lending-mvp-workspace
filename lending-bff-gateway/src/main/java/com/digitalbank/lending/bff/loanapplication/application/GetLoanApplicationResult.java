@@ -4,13 +4,12 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Contains the checked application view returned by the load port.
- *
- * <p>The view excludes ownership, accounts, documents, persistence version,
- * OTP, and detailed contract data. It is not an HTTP response DTO.</p>
- *
- * @param approvedAmount null before approval or after rejection
- * @param disbursementTransactionId always null in VS-06
+ * The checked application view from the load port. It has no ownership, accounts, documents,
+ * persistence version, OTP or detailed contract data. It is not an HTTP DTO. {@code approvedAmount}
+ * is
+ * {@code null} before approval or after rejection. {@code disbursementTransactionId} is not used
+ * yet and
+ * is always {@code null}.
  */
 public record GetLoanApplicationResult(
         UUID loanApplicationId,

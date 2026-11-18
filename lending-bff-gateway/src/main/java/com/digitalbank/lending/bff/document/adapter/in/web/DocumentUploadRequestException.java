@@ -1,11 +1,9 @@
 package com.digitalbank.lending.bff.document.adapter.in.web;
 
 /**
- * Signals that a public multipart request was rejected before storage.
- *
- * <p>The reason allows the global exception handler to select the stable
- * public status and error code without exposing parser or implementation
- * details.</p>
+ * A multipart request was rejected before storage. The reason lets the global handler pick the
+ * public
+ * status and error code without exposing parser details.
  */
 public final class DocumentUploadRequestException extends RuntimeException {
 
