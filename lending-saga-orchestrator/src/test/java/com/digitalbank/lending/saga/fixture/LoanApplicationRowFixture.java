@@ -17,8 +17,20 @@ public final class LoanApplicationRowFixture {
 
     /**
      * Inserts an APPROVED application with a signed contract and 50,000,000 VND approved.
+     * The owner is customer-user-001.
      */
     public static void insertApprovedSigned(JdbcTemplate jdbcTemplate, UUID loanApplicationId) {
+        insertApprovedSigned(jdbcTemplate, loanApplicationId, "customer-user-001", "CIF000001");
+    }
+
+    /**
+     * Same as above, for the given owner.
+     */
+    public static void insertApprovedSigned(
+            JdbcTemplate jdbcTemplate,
+            UUID loanApplicationId,
+            String customerSubject,
+            String cifCode) {
         jdbcTemplate.update(
                 """
                 INSERT INTO loan_application (
@@ -32,8 +44,8 @@ public final class LoanApplicationRowFixture {
                 """,
                 loanApplicationId,
                 0L,
-                "customer-user-001",
-                "CIF000001",
+                customerSubject,
+                cifCode,
                 "CONSUMER_CASH_LOAN_V1",
                 50_000_000L,
                 50_000_000L,
@@ -47,6 +59,20 @@ public final class LoanApplicationRowFixture {
                 Timestamp.from(NOW),
                 Timestamp.from(NOW),
                 Timestamp.from(NOW),
+                Timestamp.from(NOW));
+
+        // The application needs one document, or findById cannot build LoanApplicationData.
+        jdbcTemplate.update(
+                """
+                INSERT INTO loan_document_reference (
+                    id, loan_application_id, document_id, document_type, created_at
+                )
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(),
+                loanApplicationId,
+                "DMS-OBJ-1",
+                "INCOME_PROOF",
                 Timestamp.from(NOW));
     }
 }
