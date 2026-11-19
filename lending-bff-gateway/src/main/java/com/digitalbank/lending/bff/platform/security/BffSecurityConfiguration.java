@@ -30,9 +30,9 @@ import org.springframework.security.web.access.AccessDeniedHandler;
  * Configures security for the BFF. Customer JWTs come in the Authorization header.
  *
  * <p>Each customer API needs its own scope: {@code lending.application.submit} to submit,
- * {@code lending.application.read} to read, and {@code lending.contract.sign} to sign. Read and
- * sign
- * rules match the exact method and path. Unmatched endpoints are denied.</p>
+ * {@code lending.application.read} to read, {@code lending.contract.sign} to sign and
+ * {@code lending.disbursement.confirm} to confirm a disbursement. Read, sign and confirm rules
+ * match the exact method and path. Unmatched endpoints are denied.</p>
  *
  * <p>Read and sign routes have their own security error contract. All error handlers keep
  * {@code X-Correlation-ID}.</p>
@@ -85,6 +85,8 @@ class BffSecurityConfiguration {
                         .hasAuthority("SCOPE_lending.application.read")
                         .requestMatchers(LoanApplicationPublicRoutes.SIGN)
                         .hasAuthority("SCOPE_lending.contract.sign")
+                        .requestMatchers(LoanApplicationPublicRoutes.DISBURSEMENT)
+                        .hasAuthority("SCOPE_lending.disbursement.confirm")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .authenticationEntryPoint(entryPoint)

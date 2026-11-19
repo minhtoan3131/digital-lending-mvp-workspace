@@ -9,6 +9,7 @@ import com.digitalbank.lending.bff.loanapplication.application.LoanApplicationRe
 import com.digitalbank.lending.bff.platform.correlation.CorrelationIdResolver;
 import com.digitalbank.lending.bff.platform.error.ApiErrorResponse;
 import com.digitalbank.lending.bff.platform.error.BffErrorCode;
+import com.digitalbank.lending.bff.platform.security.LoanApplicationPublicRoutes;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -23,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -44,13 +46,33 @@ final class LoanApplicationExceptionHandler {
         this.clock = clock;
     }
 
-    @ExceptionHandler({
-            LoanApplicationRequestException.class, MethodArgumentNotValidException.class
-    })
+    @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiErrorResponse> handleValidation(
-            Exception exception,
+            MethodArgumentNotValidException exception,
             HttpServletRequest request) {
         return response(BffErrorCode.REQUEST_VALIDATION_FAILED, request);
+    }
+
+    @ExceptionHandler(LoanApplicationRequestException.class)
+    ResponseEntity<ApiErrorResponse> handleInvalidRequest(
+            LoanApplicationRequestException exception,
+            HttpServletRequest request) {
+        BffErrorCode code = switch (exception.reason()) {
+            case VALIDATION_FAILED -> BffErrorCode.REQUEST_VALIDATION_FAILED;
+            case IDEMPOTENCY_KEY_INVALID -> BffErrorCode.IDEMPOTENCY_KEY_INVALID;
+        };
+        return response(code, request);
+    }
+
+    /** Only the idempotency key header is required on these routes. */
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    ResponseEntity<ApiErrorResponse> handleMissingHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request) {
+        BffErrorCode code = SubmitLoanApplicationController.IDEMPOTENCY_KEY_HEADER
+                .equals(exception.getHeaderName())
+                ? BffErrorCode.IDEMPOTENCY_KEY_REQUIRED : BffErrorCode.REQUEST_VALIDATION_FAILED;
+        return response(code, request);
     }
 
     /** Classifies JSON errors by exception type, never by raw parser messages. */
@@ -145,7 +167,13 @@ final class LoanApplicationExceptionHandler {
      * Uses a fixed label, never request data or the URI.
      */
     private static String operation(HttpServletRequest request) {
-        return "POST".equals(request.getMethod()) ? "SIGN_CONTRACT" : "READ_APPLICATION";
+        if (LoanApplicationPublicRoutes.DISBURSEMENT.matches(request)) {
+            return "CONFIRM_DISBURSEMENT";
+        }
+        if (LoanApplicationPublicRoutes.SIGN.matches(request)) {
+            return "SIGN_CONTRACT";
+        }
+        return "READ_APPLICATION";
     }
 
     /** Keeps status, message, and retryability in one explicit policy table. */

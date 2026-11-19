@@ -21,10 +21,14 @@ public final class LoanApplicationPublicRoutes {
     public static final RequestMatcher SIGN = PathPatternRequestMatcher.withDefaults()
             .matcher(HttpMethod.POST, SIGN_PATH);
 
+    public static final String DISBURSEMENT_PATH = READ_PATH + "/disbursements";
+    public static final RequestMatcher DISBURSEMENT = PathPatternRequestMatcher.withDefaults()
+            .matcher(HttpMethod.POST, DISBURSEMENT_PATH);
+
     private LoanApplicationPublicRoutes() {
     }
 
     public static boolean matches(HttpServletRequest request) {
-        return READ.matches(request) || SIGN.matches(request);
+        return READ.matches(request) || SIGN.matches(request) || DISBURSEMENT.matches(request);
     }
 }

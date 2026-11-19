@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.digitalbank.lending.bff.AbstractBffWebIntegrationTest;
+import com.digitalbank.lending.bff.loanapplication.application.ConfirmDisbursementPort;
 import com.digitalbank.lending.bff.loanapplication.application.GetLoanApplicationResult;
 import com.digitalbank.lending.bff.loanapplication.application.LoadLoanApplicationPort;
 import com.digitalbank.lending.bff.loanapplication.application.SagaLoanApplicationSubmissionPort;
@@ -57,6 +58,9 @@ abstract class AbstractLoanApplicationWebIT extends AbstractBffWebIntegrationTes
 
     @MockitoBean
     SignLoanContractPort signingPort;
+
+    @MockitoBean
+    ConfirmDisbursementPort confirmationPort;
 
     @MockitoBean
     SagaLoanApplicationSubmissionPort submissionPort;

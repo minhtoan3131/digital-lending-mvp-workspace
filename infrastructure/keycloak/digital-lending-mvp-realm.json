@@ -38,6 +38,15 @@
       }
     },
     {
+      "name": "lending.disbursement.confirm",
+      "description": "Allows local customers to confirm the disbursement of their own approved applications.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
       "name": "lending.dashboard.read",
       "protocol": "openid-connect",
       "description": "Read dashboard in local MVP"
@@ -121,7 +130,8 @@
         "lending.document.upload",
         "lending.application.submit",
         "lending.application.read",
-        "lending.contract.sign"
+        "lending.contract.sign",
+        "lending.disbursement.confirm"
       ],
       "protocolMappers": [
         {
