@@ -5,11 +5,12 @@ import java.util.UUID;
 
 /**
  * The checked application view from the load port. It has no ownership, accounts, documents,
- * persistence version, OTP or detailed contract data. It is not an HTTP DTO. {@code approvedAmount}
- * is
- * {@code null} before approval or after rejection. {@code disbursementTransactionId} is not used
- * yet and
- * is always {@code null}.
+ * persistence version, OTP or detailed contract data. It is not an HTTP DTO.
+ *
+ * <p>{@code approvedAmount} is {@code null} before approval or after rejection.
+ * {@code disbursementTransactionId} is always {@code null}, also after the customer confirms
+ * the disbursement. The customer follows the result with the application status. The ID is
+ * returned only by the confirm disbursement response.</p>
  */
 public record GetLoanApplicationResult(
         UUID loanApplicationId,

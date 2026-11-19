@@ -1,7 +1,9 @@
 package com.digitalbank.lending.simulator.platform.grpc;
 
 import com.digitalbank.lending.simulator.platform.runtime.SimulatorUnderwritingProperties;
-import com.digitalbank.lending.simulator.platform.security.grpc.RuleGrpcSecurityInterceptor;
+import com.digitalbank.lending.simulator.platform.security.SimulatorSecurityProperties;
+import com.digitalbank.lending.simulator.platform.security.grpc.ScopedGrpcSecurityInterceptor;
+import com.digitalbank.lending.simulator.platform.security.grpc.SimulatorGrpcServiceTokenVerifier;
 import com.digitalbank.lending.simulator.rule.RuleDecisionGrpcService;
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
@@ -13,23 +15,28 @@ import org.springframework.stereotype.Component;
 
 /**
  * Starts and stops the Simulator gRPC server with the Spring application.
+ * Each gRPC service is registered with a security check for its own scope.
  */
 @Component
 public final class SimulatorGrpcServer implements SmartLifecycle {
 
+    private static final String RULE_SCOPE = "simulator.rule.invoke";
+
     private final SimulatorUnderwritingProperties properties;
     private final RuleDecisionGrpcService ruleService;
-    private final RuleGrpcSecurityInterceptor securityInterceptor;
+    private final ScopedGrpcSecurityInterceptor ruleSecurityInterceptor;
     private volatile Server server;
     private volatile boolean running;
 
     public SimulatorGrpcServer(
             SimulatorUnderwritingProperties properties,
             RuleDecisionGrpcService ruleService,
-            RuleGrpcSecurityInterceptor securityInterceptor) {
+            SimulatorGrpcServiceTokenVerifier tokenVerifier,
+            SimulatorSecurityProperties securityProperties) {
         this.properties = properties;
         this.ruleService = ruleService;
-        this.securityInterceptor = securityInterceptor;
+        this.ruleSecurityInterceptor =
+                new ScopedGrpcSecurityInterceptor(tokenVerifier, securityProperties, RULE_SCOPE);
     }
 
     @Override
@@ -40,7 +47,7 @@ public final class SimulatorGrpcServer implements SmartLifecycle {
 
         try {
             server = ServerBuilder.forPort(properties.grpcPort())
-                    .addService(ServerInterceptors.intercept(ruleService, securityInterceptor))
+                    .addService(ServerInterceptors.intercept(ruleService, ruleSecurityInterceptor))
                     .build()
                     .start();
             running = true;
@@ -87,4 +94,3 @@ public final class SimulatorGrpcServer implements SmartLifecycle {
         return current.getPort();
     }
 }
-

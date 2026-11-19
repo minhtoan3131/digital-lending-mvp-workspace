@@ -14,27 +14,31 @@ import java.util.regex.Pattern;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.stereotype.Component;
 
 /**
- * Authenticates and authorizes Rule Engine gRPC calls before provider logic.
+ * Authenticates and authorizes calls to one Simulator gRPC service before the service logic runs.
+ * Each service gets its own instance with the scope that service requires.
  */
-@Component
-public final class RuleGrpcSecurityInterceptor implements ServerInterceptor {
+public final class ScopedGrpcSecurityInterceptor implements ServerInterceptor {
 
-    private static final String REQUIRED_SCOPE = "simulator.rule.invoke";
     private static final Pattern UUID_V4 = Pattern.compile(
             "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     );
 
     private final SimulatorGrpcServiceTokenVerifier tokenVerifier;
     private final SimulatorSecurityProperties securityProperties;
+    private final String requiredScope;
 
-    public RuleGrpcSecurityInterceptor(
+    public ScopedGrpcSecurityInterceptor(
             SimulatorGrpcServiceTokenVerifier tokenVerifier,
-            SimulatorSecurityProperties securityProperties) {
+            SimulatorSecurityProperties securityProperties,
+            String requiredScope) {
+        if (requiredScope == null || requiredScope.isBlank()) {
+            throw new IllegalArgumentException("Required scope must not be blank");
+        }
         this.tokenVerifier = tokenVerifier;
         this.securityProperties = securityProperties;
+        this.requiredScope = requiredScope;
     }
 
     @Override
@@ -56,7 +60,7 @@ public final class RuleGrpcSecurityInterceptor implements ServerInterceptor {
         }
 
         if (!securityProperties.trustedSagaClientId().equals(identity.authorizedParty())
-                || !identity.scopes().contains(REQUIRED_SCOPE)) {
+                || !identity.scopes().contains(requiredScope)) {
             return reject(call, Status.PERMISSION_DENIED.withDescription("Access is denied"));
         }
 
@@ -89,4 +93,3 @@ public final class RuleGrpcSecurityInterceptor implements ServerInterceptor {
         };
     }
 }
-
