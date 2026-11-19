@@ -222,9 +222,9 @@ class SagaArchitectureTest {
                     .that().resideInAPackage("..worker..")
                     .should().dependOnClassesThat()
                     .resideInAnyPackage(
-                            "..loanapplication.internal.persistence..",
+                            "..platform.persistence.loanapplication..",
                             "..platform.persistence.disbursement..",
-                            "..idempotency.internal.persistence.."
+                            "..platform.persistence.idempotency.."
                     )
                     .allowEmptyShould(true);
 
