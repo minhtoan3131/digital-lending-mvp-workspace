@@ -9,6 +9,7 @@ import com.digitalbank.lending.saga.fixture.LoanApplicationRowFixture;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,7 +45,12 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 "fee_operation_id",
                 "correlation_id",
                 "created_at",
-                "updated_at");
+                "updated_at",
+                "lease_owner",
+                "lease_until",
+                "attempt_count",
+                "fee_transaction_ref",
+                "failure_reason");
     }
 
     @ParameterizedTest
@@ -119,6 +125,130 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 .hasMessageContaining("fk_disbursement_transaction_application");
     }
 
+    @Test
+    void insert_ShouldDefaultAttemptCountToZero_WhenColumnIsLeftOut() {
+        UUID applicationId = insertApplication();
+        jdbcTemplate.update(
+                """
+                INSERT INTO disbursement_transaction (
+                    id, version, loan_application_id, execution_status,
+                    fee_operation_id, correlation_id, created_at, updated_at
+                )
+                VALUES (?, 0, ?, 'INIT', ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(),
+                applicationId,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                Timestamp.from(NOW),
+                Timestamp.from(NOW));
+
+        Integer attemptCount = jdbcTemplate.queryForObject(
+                "SELECT attempt_count FROM disbursement_transaction WHERE loan_application_id = ?",
+                Integer.class,
+                applicationId);
+        assertThat(attemptCount).isZero();
+    }
+
+    @Test
+    void insert_ShouldRejectRow_WhenAttemptCountIsNegative() {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), "INIT", null, null, -1, null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_attempt");
+    }
+
+    @Test
+    void insert_ShouldRejectRow_WhenOnlyLeaseOwnerIsSet() {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), "INIT", "worker-a", null, 1, null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_lease_pair");
+    }
+
+    @Test
+    void insert_ShouldRejectRow_WhenOnlyLeaseUntilIsSet() {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), "INIT", null, NOW.plusSeconds(15), 1, null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_lease_pair");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {"FAILED", "COMPLETED"})
+    void insert_ShouldRejectRow_WhenFinishedTransactionHoldsLease(
+            DisbursementExecutionStatus status) {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId,
+                UUID.randomUUID(),
+                status.name(),
+                "worker-a",
+                NOW.plusSeconds(15),
+                1,
+                feeTransactionRefFor(status.name()),
+                failureReasonFor(status.name())))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_lease_finished");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "FEE_COLLECTED", "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED"})
+    void insert_ShouldRejectRow_WhenFeeIsCollectedButReferenceIsMissing(
+            DisbursementExecutionStatus status) {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), status.name(), null, null, 1, null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_fee_ref");
+    }
+
+    @Test
+    void insert_ShouldRejectRow_WhenFailedTransactionHasNoFailureReason() {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), "FAILED", null, null, 1, null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_failure_reason_presence");
+    }
+
+    @Test
+    void insert_ShouldRejectRow_WhenFailureReasonIsSetOnInit() {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId,
+                UUID.randomUUID(),
+                "INIT",
+                null,
+                null,
+                1,
+                null,
+                "FEE_COLLECTION_DEFINITIVE_FAILURE"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_failure_reason_presence");
+    }
+
+    @Test
+    void insert_ShouldRejectRow_WhenFailureReasonIsUnknown() {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), "FAILED", null, null, 1, null, "OTHER_REASON"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_failure_reason_value");
+    }
+
     private UUID insertApplication() {
         UUID applicationId = UUID.randomUUID();
         LoanApplicationRowFixture.insertApprovedSigned(jdbcTemplate, applicationId);
@@ -126,13 +256,34 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
     }
 
     private void insertTransaction(UUID applicationId, UUID feeOperationId, String status) {
+        insertRow(
+                applicationId,
+                feeOperationId,
+                status,
+                null,
+                null,
+                0,
+                feeTransactionRefFor(status),
+                failureReasonFor(status));
+    }
+
+    private void insertRow(
+            UUID applicationId,
+            UUID feeOperationId,
+            String status,
+            String leaseOwner,
+            Instant leaseUntil,
+            int attemptCount,
+            String feeTransactionRef,
+            String failureReason) {
         jdbcTemplate.update(
                 """
                 INSERT INTO disbursement_transaction (
                     id, version, loan_application_id, execution_status,
-                    fee_operation_id, correlation_id, created_at, updated_at
+                    fee_operation_id, correlation_id, created_at, updated_at,
+                    lease_owner, lease_until, attempt_count, fee_transaction_ref, failure_reason
                 )
-                VALUES (?, 0, ?, ?, ?, ?, ?, ?)
+                VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 UUID.randomUUID(),
                 applicationId,
@@ -140,6 +291,20 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 feeOperationId,
                 UUID.randomUUID(),
                 Timestamp.from(NOW),
-                Timestamp.from(NOW));
+                Timestamp.from(NOW),
+                leaseOwner,
+                leaseUntil == null ? null : Timestamp.from(leaseUntil),
+                attemptCount,
+                feeTransactionRef,
+                failureReason);
+    }
+
+    private static String feeTransactionRefFor(String status) {
+        return Set.of("FEE_COLLECTED", "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED")
+                .contains(status) ? "FEE-TX-1" : null;
+    }
+
+    private static String failureReasonFor(String status) {
+        return "FAILED".equals(status) ? "FEE_COLLECTION_DEFINITIVE_FAILURE" : null;
     }
 }

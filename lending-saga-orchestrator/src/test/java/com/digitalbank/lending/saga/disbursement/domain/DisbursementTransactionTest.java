@@ -6,9 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Protects the rules of a new disbursement transaction.
+ * Protects the rules of a disbursement transaction. They match the database checks.
  */
 class DisbursementTransactionTest {
 
@@ -21,6 +24,8 @@ class DisbursementTransactionTest {
     private static final UUID CORRELATION_ID =
             UUID.fromString("44444444-4444-4444-8444-444444444444");
     private static final Instant NOW = Instant.parse("2026-11-17T10:00:00Z");
+    private static final Instant LEASE_UNTIL = NOW.plusSeconds(15);
+    private static final String FEE_TRANSACTION_REF = "FEE-TX-1";
 
     @Test
     void initial_ShouldStartInInitWithVersionZero_WhenValuesAreValid() {
@@ -31,6 +36,11 @@ class DisbursementTransactionTest {
         assertThat(transaction.version()).isZero();
         assertThat(transaction.createdAt()).isEqualTo(NOW);
         assertThat(transaction.updatedAt()).isEqualTo(NOW);
+        assertThat(transaction.leaseOwner()).isNull();
+        assertThat(transaction.leaseUntil()).isNull();
+        assertThat(transaction.attemptCount()).isZero();
+        assertThat(transaction.feeTransactionRef()).isNull();
+        assertThat(transaction.failureReason()).isNull();
     }
 
     @Test
@@ -51,10 +61,176 @@ class DisbursementTransactionTest {
                 DisbursementExecutionStatus.INIT,
                 FEE_OPERATION_ID,
                 CORRELATION_ID,
+                null,
+                null,
+                0,
+                null,
+                null,
                 0,
                 NOW,
                 NOW.minusSeconds(1)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("updatedAt must not be before createdAt");
+    }
+
+    @Test
+    void constructor_ShouldAcceptLease_WhenInitHasOwnerAndEndTime() {
+        DisbursementTransaction transaction = transaction(
+                DisbursementExecutionStatus.INIT, "worker-a", LEASE_UNTIL, 1, null, null);
+
+        assertThat(transaction.leaseOwner()).isEqualTo("worker-a");
+        assertThat(transaction.leaseUntil()).isEqualTo(LEASE_UNTIL);
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenOnlyLeaseOwnerIsSet() {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.INIT, "worker-a", null, 1, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("leaseOwner and leaseUntil must be set together");
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenOnlyLeaseUntilIsSet() {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.INIT, null, LEASE_UNTIL, 1, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("leaseOwner and leaseUntil must be set together");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void constructor_ShouldRejectValue_WhenLeaseOwnerIsBlank(String leaseOwner) {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.INIT, leaseOwner, LEASE_UNTIL, 1, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("leaseOwner must not be blank and must have at most 128 characters");
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenLeaseOwnerIsTooLong() {
+        String tooLong = "a".repeat(129);
+
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.INIT, tooLong, LEASE_UNTIL, 1, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("leaseOwner must not be blank and must have at most 128 characters");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {"FAILED", "COMPLETED"})
+    void constructor_ShouldRejectValue_WhenFinishedTransactionHoldsLease(
+            DisbursementExecutionStatus status) {
+        assertThatThrownBy(() -> transactionWithValidResult(status, "worker-a", LEASE_UNTIL))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("A finished transaction must not hold a lease");
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenAttemptCountIsNegative() {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.INIT, null, null, -1, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("attemptCount must not be negative");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "FEE_COLLECTED", "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED"})
+    void constructor_ShouldRejectValue_WhenFeeIsCollectedButReferenceIsMissing(
+            DisbursementExecutionStatus status) {
+        assertThatThrownBy(() -> transaction(status, null, null, 1, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("feeTransactionRef is required after the fee is collected");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void constructor_ShouldRejectValue_WhenFeeTransactionRefIsBlank(String feeTransactionRef) {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.FEE_COLLECTED, null, null, 1, feeTransactionRef, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("feeTransactionRef must not be blank and must have at most 64 characters");
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenFeeTransactionRefIsTooLong() {
+        String tooLong = "r".repeat(65);
+
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.FEE_COLLECTED, null, null, 1, tooLong, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("feeTransactionRef must not be blank and must have at most 64 characters");
+    }
+
+    @Test
+    void constructor_ShouldAcceptFailedTransaction_WhenFailureReasonIsSet() {
+        DisbursementTransaction transaction = transactionWithValidResult(
+                DisbursementExecutionStatus.FAILED, null, null);
+
+        assertThat(transaction.failureReason())
+                .isEqualTo(DisbursementFailureReason.FEE_COLLECTION_DEFINITIVE_FAILURE);
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenFailedTransactionHasNoFailureReason() {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.FAILED, null, null, 1, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("failureReason must be set if and only if the status is FAILED");
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenFailureReasonIsSetOnInit() {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.INIT,
+                null,
+                null,
+                1,
+                null,
+                DisbursementFailureReason.FEE_COLLECTION_DEFINITIVE_FAILURE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("failureReason must be set if and only if the status is FAILED");
+    }
+
+    private static DisbursementTransaction transaction(
+            DisbursementExecutionStatus status,
+            String leaseOwner,
+            Instant leaseUntil,
+            int attemptCount,
+            String feeTransactionRef,
+            DisbursementFailureReason failureReason) {
+        return new DisbursementTransaction(
+                TRANSACTION_ID,
+                APPLICATION_ID,
+                status,
+                FEE_OPERATION_ID,
+                CORRELATION_ID,
+                leaseOwner,
+                leaseUntil,
+                attemptCount,
+                feeTransactionRef,
+                failureReason,
+                0,
+                NOW,
+                NOW);
+    }
+
+    // Fills the fee result that the status needs, so a test breaks only one rule.
+    private static DisbursementTransaction transactionWithValidResult(
+            DisbursementExecutionStatus status,
+            String leaseOwner,
+            Instant leaseUntil) {
+        boolean hasFeeResult = status != DisbursementExecutionStatus.INIT
+                && status != DisbursementExecutionStatus.FAILED;
+        return transaction(
+                status,
+                leaseOwner,
+                leaseUntil,
+                1,
+                hasFeeResult ? FEE_TRANSACTION_REF : null,
+                status == DisbursementExecutionStatus.FAILED
+                        ? DisbursementFailureReason.FEE_COLLECTION_DEFINITIVE_FAILURE
+                        : null);
     }
 }

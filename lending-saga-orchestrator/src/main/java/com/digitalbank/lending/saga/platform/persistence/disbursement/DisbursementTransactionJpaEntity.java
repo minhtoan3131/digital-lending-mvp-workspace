@@ -1,6 +1,7 @@
 package com.digitalbank.lending.saga.platform.persistence.disbursement;
 
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import com.digitalbank.lending.saga.platform.persistence.BaseJpaEntity;
 import jakarta.persistence.Column;
@@ -8,6 +9,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -31,6 +33,22 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
     @Column(name = "correlation_id", nullable = false, updatable = false)
     private UUID correlationId;
 
+    @Column(name = "lease_owner", length = 128)
+    private String leaseOwner;
+
+    @Column(name = "lease_until")
+    private Instant leaseUntil;
+
+    @Column(name = "attempt_count", nullable = false)
+    private int attemptCount;
+
+    @Column(name = "fee_transaction_ref", length = 64)
+    private String feeTransactionRef;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "failure_reason", length = 64)
+    private DisbursementFailureReason failureReason;
+
     protected DisbursementTransactionJpaEntity() {
         // Required by JPA.
     }
@@ -41,6 +59,11 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
         executionStatus = transaction.executionStatus();
         feeOperationId = transaction.feeOperationId();
         correlationId = transaction.correlationId();
+        leaseOwner = transaction.leaseOwner();
+        leaseUntil = transaction.leaseUntil();
+        attemptCount = transaction.attemptCount();
+        feeTransactionRef = transaction.feeTransactionRef();
+        failureReason = transaction.failureReason();
         touch(transaction.updatedAt());
     }
 
@@ -60,6 +83,16 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
         return new DisbursementTransactionJpaEntity(transaction);
     }
 
+    /**
+     * Gives the lease to a worker and counts the attempt. JPA raises the version on flush.
+     */
+    void claim(String owner, Instant claimedAt, Instant leaseEnd) {
+        leaseOwner = owner;
+        leaseUntil = leaseEnd;
+        attemptCount++;
+        touch(claimedAt);
+    }
+
     DisbursementTransaction toDomain() {
         return new DisbursementTransaction(
                 id(),
@@ -67,6 +100,11 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
                 executionStatus,
                 feeOperationId,
                 correlationId,
+                leaseOwner,
+                leaseUntil,
+                attemptCount,
+                feeTransactionRef,
+                failureReason,
                 version(),
                 createdAt(),
                 updatedAt());

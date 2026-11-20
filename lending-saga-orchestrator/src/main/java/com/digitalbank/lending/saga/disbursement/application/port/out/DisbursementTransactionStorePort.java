@@ -1,6 +1,9 @@
 package com.digitalbank.lending.saga.disbursement.application.port.out;
 
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import java.time.Instant;
+import java.util.Optional;
 
 public interface DisbursementTransactionStorePort {
 
@@ -12,4 +15,35 @@ public interface DisbursementTransactionStorePort {
      * transaction
      */
     DisbursementTransaction insert(DisbursementTransaction transaction);
+
+    /**
+     * Gives the oldest new transaction to a worker, or returns empty. A transaction is free when
+     * nobody holds it or its lease has ended. A transaction that another worker is claiming now
+     * is skipped, not waited for.
+     *
+     * <p>The result has the new lease owner, lease end, attempt count and version.</p>
+     */
+    Optional<DisbursementTransaction> claimNext(DisbursementClaimRequest request);
+
+    /**
+     * Stores the fee reference, sets the status to FEE_COLLECTED and releases the lease.
+     *
+     * @return false, with no change, when the worker has lost the lease or the guard no longer
+     * matches the row
+     */
+    boolean recordFeeCollected(
+            DisbursementExecutionGuard guard,
+            String feeTransactionRef,
+            Instant now);
+
+    /**
+     * Stores the failure reason, sets the status to FAILED and releases the lease.
+     *
+     * @return false, with no change, when the worker has lost the lease or the guard no longer
+     * matches the row
+     */
+    boolean recordFeeDeclined(
+            DisbursementExecutionGuard guard,
+            DisbursementFailureReason reason,
+            Instant now);
 }

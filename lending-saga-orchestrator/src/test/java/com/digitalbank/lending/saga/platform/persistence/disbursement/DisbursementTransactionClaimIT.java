@@ -1,0 +1,147 @@
+package com.digitalbank.lending.saga.platform.persistence.disbursement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.digitalbank.lending.saga.AbstractSagaSpringBootIT;
+import com.digitalbank.lending.saga.disbursement.application.port.out.DisbursementClaimRequest;
+import com.digitalbank.lending.saga.disbursement.application.port.out.DisbursementTransactionStorePort;
+import com.digitalbank.lending.saga.disbursement.application.service.DisbursementTransactionFactory;
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.fixture.LoanApplicationRowFixture;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/**
+ * Verifies which transactions a worker can claim and what a claim writes. Times are passed in, so
+ * the tests do not wait for a lease to end.
+ */
+class DisbursementTransactionClaimIT extends AbstractSagaSpringBootIT {
+
+    private static final Instant CREATED_AT = Instant.parse("2026-11-17T10:00:00Z");
+    private static final Instant CLAIMED_AT = Instant.parse("2026-11-17T10:01:00Z");
+    private static final Duration LEASE_DURATION = Duration.ofSeconds(15);
+
+    @Autowired
+    private DisbursementTransactionStorePort store;
+
+    @Autowired
+    private DisbursementTransactionFactory factory;
+
+    @Test
+    void claimNext_ShouldGiveLeaseToWorker_WhenTransactionIsNew() {
+        DisbursementTransaction inserted = insertTransaction(CREATED_AT);
+
+        DisbursementTransaction claimed = claim("worker-a", CLAIMED_AT).orElseThrow();
+
+        assertThat(claimed.disbursementTransactionId())
+                .isEqualTo(inserted.disbursementTransactionId());
+        assertThat(claimed.executionStatus()).isEqualTo(DisbursementExecutionStatus.INIT);
+        assertThat(claimed.leaseOwner()).isEqualTo("worker-a");
+        assertThat(claimed.leaseUntil()).isEqualTo(CLAIMED_AT.plus(LEASE_DURATION));
+        assertThat(claimed.attemptCount()).isEqualTo(1);
+        assertThat(claimed.version()).isEqualTo(inserted.version() + 1);
+        assertThat(claimed.updatedAt()).isEqualTo(CLAIMED_AT);
+    }
+
+    @Test
+    void claimNext_ShouldReturnEmpty_WhenNoTransactionExists() {
+        assertThat(claim("worker-a", CLAIMED_AT)).isEmpty();
+    }
+
+    @Test
+    void claimNext_ShouldReturnEmpty_WhenLeaseHasNotEnded() {
+        insertTransaction(CREATED_AT);
+        claim("worker-a", CLAIMED_AT).orElseThrow();
+
+        Optional<DisbursementTransaction> second =
+                claim("worker-b", CLAIMED_AT.plus(LEASE_DURATION).minusSeconds(1));
+
+        assertThat(second).isEmpty();
+        assertThat(leaseOwner()).isEqualTo("worker-a");
+    }
+
+    @Test
+    void claimNext_ShouldClaimAgain_WhenLeaseEndsAtClaimTime() {
+        insertTransaction(CREATED_AT);
+        claim("worker-a", CLAIMED_AT).orElseThrow();
+
+        Optional<DisbursementTransaction> second =
+                claim("worker-b", CLAIMED_AT.plus(LEASE_DURATION));
+
+        assertThat(second).isPresent();
+    }
+
+    @Test
+    void claimNext_ShouldCountAttemptAndChangeOwner_WhenLeaseHasEnded() {
+        insertTransaction(CREATED_AT);
+        DisbursementTransaction first = claim("worker-a", CLAIMED_AT).orElseThrow();
+        Instant afterLease = CLAIMED_AT.plus(LEASE_DURATION).plusSeconds(1);
+
+        DisbursementTransaction second = claim("worker-b", afterLease).orElseThrow();
+
+        assertThat(second.disbursementTransactionId()).isEqualTo(first.disbursementTransactionId());
+        assertThat(second.leaseOwner()).isEqualTo("worker-b");
+        assertThat(second.leaseUntil()).isEqualTo(afterLease.plus(LEASE_DURATION));
+        assertThat(second.attemptCount()).isEqualTo(2);
+        assertThat(second.version()).isEqualTo(first.version() + 1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = "INIT",
+            mode = EnumSource.Mode.EXCLUDE)
+    void claimNext_ShouldReturnEmpty_WhenStatusIsNotInit(DisbursementExecutionStatus status) {
+        DisbursementTransaction inserted = insertTransaction(CREATED_AT);
+        changeStatus(inserted.disbursementTransactionId(), status);
+
+        assertThat(claim("worker-a", CLAIMED_AT)).isEmpty();
+    }
+
+    @Test
+    void claimNext_ShouldClaimOldestFirst_WhenManyTransactionsAreNew() {
+        DisbursementTransaction newer = insertTransaction(CREATED_AT.plusSeconds(10));
+        DisbursementTransaction older = insertTransaction(CREATED_AT);
+
+        DisbursementTransaction first = claim("worker-a", CLAIMED_AT).orElseThrow();
+        DisbursementTransaction second = claim("worker-a", CLAIMED_AT).orElseThrow();
+
+        assertThat(first.disbursementTransactionId()).isEqualTo(older.disbursementTransactionId());
+        assertThat(second.disbursementTransactionId()).isEqualTo(newer.disbursementTransactionId());
+    }
+
+    private DisbursementTransaction insertTransaction(Instant createdAt) {
+        UUID applicationId = UUID.randomUUID();
+        LoanApplicationRowFixture.insertApprovedSigned(jdbcTemplate, applicationId);
+        return store.insert(factory.create(applicationId, UUID.randomUUID(), createdAt));
+    }
+
+    private Optional<DisbursementTransaction> claim(String workerId, Instant claimedAt) {
+        return store.claimNext(new DisbursementClaimRequest(workerId, claimedAt, LEASE_DURATION));
+    }
+
+    // Writes the status with SQL and adds the fields that the status needs.
+    private void changeStatus(UUID transactionId, DisbursementExecutionStatus status) {
+        boolean failed = status == DisbursementExecutionStatus.FAILED;
+        jdbcTemplate.update(
+                """
+                UPDATE disbursement_transaction
+                SET execution_status = ?, fee_transaction_ref = ?, failure_reason = ?
+                WHERE id = ?
+                """,
+                status.name(),
+                failed ? null : "FEE-TX-1",
+                failed ? "FEE_COLLECTION_DEFINITIVE_FAILURE" : null,
+                transactionId);
+    }
+
+    private String leaseOwner() {
+        return jdbcTemplate.queryForObject(
+                "SELECT lease_owner FROM disbursement_transaction", String.class);
+    }
+}

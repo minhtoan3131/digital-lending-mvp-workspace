@@ -1,8 +1,66 @@
 package com.digitalbank.lending.saga.platform.persistence.disbursement;
 
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
+import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+/**
+ * Repository for disbursement transactions, with a query for safe worker claims and a guarded
+ * update for results.
+ */
 interface DisbursementTransactionJpaRepository
         extends JpaRepository<DisbursementTransactionJpaEntity, UUID> {
+
+    /**
+     * Finds and locks the oldest INIT transaction that nobody holds or whose lease has ended.
+     * "FOR UPDATE SKIP LOCKED" makes a worker skip a row that another worker has locked, so
+     * workers do not wait for each other.
+     */
+    @Query(value = """
+            SELECT id
+            FROM disbursement_transaction
+            WHERE execution_status = 'INIT'
+              AND (lease_until IS NULL OR lease_until <= :now)
+            ORDER BY created_at, id
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1
+            """, nativeQuery = true)
+    Optional<UUID> findClaimCandidateId(@Param("now") Instant now);
+
+    /**
+     * Stores a result, sets the new status and releases the lease.
+     * It changes the row only when the version, status and lease owner match and the lease has not
+     * ended. Returns 1 on success, 0 when the guard fails.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE DisbursementTransactionJpaEntity ticket
+            SET ticket.executionStatus = :newStatus,
+                ticket.feeTransactionRef = :feeTransactionRef,
+                ticket.failureReason = :failureReason,
+                ticket.leaseOwner = NULL,
+                ticket.leaseUntil = NULL,
+                ticket.updatedAt = :now,
+                ticket.version = ticket.version + 1
+            WHERE ticket.id = :ticketId
+              AND ticket.version = :expectedVersion
+              AND ticket.executionStatus = :expectedStatus
+              AND ticket.leaseOwner = :leaseOwner
+              AND ticket.leaseUntil > :now
+            """)
+    int recordResult(
+            @Param("ticketId") UUID ticketId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("expectedStatus") DisbursementExecutionStatus expectedStatus,
+            @Param("leaseOwner") String leaseOwner,
+            @Param("newStatus") DisbursementExecutionStatus newStatus,
+            @Param("feeTransactionRef") String feeTransactionRef,
+            @Param("failureReason") DisbursementFailureReason failureReason,
+            @Param("now") Instant now);
 }

@@ -1,6 +1,8 @@
 package com.digitalbank.lending.saga.disbursement.domain;
 
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -9,6 +11,9 @@ import java.util.UUID;
  * <p>The ticket has no amount. The amount to pay out is the approved amount on the loan
  * application. The fee operation ID is created once and never changes. It is not the customer's
  * idempotency key.</p>
+ *
+ * <p>A worker holds the ticket with a lease until {@code leaseUntil}. The fee result fields stay
+ * empty until the fee is collected or refused.</p>
  */
 public record DisbursementTransaction(
         UUID disbursementTransactionId,
@@ -16,9 +21,23 @@ public record DisbursementTransaction(
         DisbursementExecutionStatus executionStatus,
         UUID feeOperationId,
         UUID correlationId,
+        String leaseOwner,
+        Instant leaseUntil,
+        int attemptCount,
+        String feeTransactionRef,
+        DisbursementFailureReason failureReason,
         long version,
         Instant createdAt,
         Instant updatedAt) {
+
+    public static final int LEASE_OWNER_MAX_LENGTH = 128;
+    public static final int FEE_TRANSACTION_REF_MAX_LENGTH = 64;
+
+    private static final Set<DisbursementExecutionStatus> STATUSES_AFTER_FEE = EnumSet.of(
+            DisbursementExecutionStatus.FEE_COLLECTED,
+            DisbursementExecutionStatus.CORE_DISBURSING,
+            DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
+            DisbursementExecutionStatus.COMPLETED);
 
     public DisbursementTransaction {
         requireUuidV4(disbursementTransactionId, "disbursementTransactionId");
@@ -34,6 +53,12 @@ public record DisbursementTransaction(
         if (updatedAt.isBefore(createdAt)) {
             throw new IllegalArgumentException("updatedAt must not be before createdAt");
         }
+        requireValidLease(executionStatus, leaseOwner, leaseUntil);
+        if (attemptCount < 0) {
+            throw new IllegalArgumentException("attemptCount must not be negative");
+        }
+        requireValidFeeResult(executionStatus, feeTransactionRef);
+        requireValidFailureReason(executionStatus, failureReason);
     }
 
     public static DisbursementTransaction initial(
@@ -48,9 +73,75 @@ public record DisbursementTransaction(
                 DisbursementExecutionStatus.INIT,
                 feeOperationId,
                 correlationId,
+                null,
+                null,
+                0,
+                null,
+                null,
                 0,
                 now,
                 now);
+    }
+
+    /**
+     * Returns the value when it is a valid lease owner: not blank and at most 128 characters.
+     */
+    public static String requireLeaseOwner(String value) {
+        if (value == null || value.isBlank() || value.length() > LEASE_OWNER_MAX_LENGTH) {
+            throw new IllegalArgumentException(
+                    "leaseOwner must not be blank and must have at most 128 characters");
+        }
+        return value;
+    }
+
+    /**
+     * Returns the value when it is a valid fee transaction reference: not blank and at most 64
+     * characters.
+     */
+    public static String requireFeeTransactionRef(String value) {
+        if (value == null || value.isBlank() || value.length() > FEE_TRANSACTION_REF_MAX_LENGTH) {
+            throw new IllegalArgumentException(
+                    "feeTransactionRef must not be blank and must have at most 64 characters");
+        }
+        return value;
+    }
+
+    private static void requireValidLease(
+            DisbursementExecutionStatus status,
+            String leaseOwner,
+            Instant leaseUntil) {
+        if ((leaseOwner == null) != (leaseUntil == null)) {
+            throw new IllegalArgumentException("leaseOwner and leaseUntil must be set together");
+        }
+        if (leaseOwner == null) {
+            return;
+        }
+        requireLeaseOwner(leaseOwner);
+        if (status == DisbursementExecutionStatus.FAILED
+                || status == DisbursementExecutionStatus.COMPLETED) {
+            throw new IllegalArgumentException("A finished transaction must not hold a lease");
+        }
+    }
+
+    private static void requireValidFeeResult(
+            DisbursementExecutionStatus status,
+            String feeTransactionRef) {
+        if (feeTransactionRef != null) {
+            requireFeeTransactionRef(feeTransactionRef);
+        } else if (STATUSES_AFTER_FEE.contains(status)) {
+            throw new IllegalArgumentException(
+                    "feeTransactionRef is required after the fee is collected");
+        }
+    }
+
+    private static void requireValidFailureReason(
+            DisbursementExecutionStatus status,
+            DisbursementFailureReason failureReason) {
+        boolean failed = status == DisbursementExecutionStatus.FAILED;
+        if (failed != (failureReason != null)) {
+            throw new IllegalArgumentException(
+                    "failureReason must be set if and only if the status is FAILED");
+        }
     }
 
     private static void requireUuidV4(UUID value, String field) {
