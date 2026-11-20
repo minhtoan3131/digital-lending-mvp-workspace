@@ -75,6 +75,10 @@ public final class ScopedGrpcSecurityInterceptor implements ServerInterceptor {
 
         Context context = Context.current()
                 .withValue(SimulatorGrpcRequestContext.CORRELATION_ID, correlationId);
+        String idempotencyKey = headers.get(SimulatorGrpcSecurityHeaders.X_IDEMPOTENCY_KEY);
+        if (idempotencyKey != null) {
+            context = context.withValue(SimulatorGrpcRequestContext.IDEMPOTENCY_KEY, idempotencyKey);
+        }
         return Contexts.interceptCall(context, call, headers, next);
     }
 

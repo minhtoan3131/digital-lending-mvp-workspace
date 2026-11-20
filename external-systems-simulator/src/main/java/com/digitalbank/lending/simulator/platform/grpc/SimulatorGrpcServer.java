@@ -1,5 +1,6 @@
 package com.digitalbank.lending.simulator.platform.grpc;
 
+import com.digitalbank.lending.simulator.fee.FeeCollectionGrpcService;
 import com.digitalbank.lending.simulator.platform.runtime.SimulatorUnderwritingProperties;
 import com.digitalbank.lending.simulator.platform.security.SimulatorSecurityProperties;
 import com.digitalbank.lending.simulator.platform.security.grpc.ScopedGrpcSecurityInterceptor;
@@ -21,22 +22,29 @@ import org.springframework.stereotype.Component;
 public final class SimulatorGrpcServer implements SmartLifecycle {
 
     private static final String RULE_SCOPE = "simulator.rule.invoke";
+    private static final String FEE_SCOPE = "simulator.fee.invoke";
 
     private final SimulatorUnderwritingProperties properties;
     private final RuleDecisionGrpcService ruleService;
     private final ScopedGrpcSecurityInterceptor ruleSecurityInterceptor;
+    private final FeeCollectionGrpcService feeService;
+    private final ScopedGrpcSecurityInterceptor feeSecurityInterceptor;
     private volatile Server server;
     private volatile boolean running;
 
     public SimulatorGrpcServer(
             SimulatorUnderwritingProperties properties,
             RuleDecisionGrpcService ruleService,
+            FeeCollectionGrpcService feeService,
             SimulatorGrpcServiceTokenVerifier tokenVerifier,
             SimulatorSecurityProperties securityProperties) {
         this.properties = properties;
         this.ruleService = ruleService;
+        this.feeService = feeService;
         this.ruleSecurityInterceptor =
                 new ScopedGrpcSecurityInterceptor(tokenVerifier, securityProperties, RULE_SCOPE);
+        this.feeSecurityInterceptor =
+                new ScopedGrpcSecurityInterceptor(tokenVerifier, securityProperties, FEE_SCOPE);
     }
 
     @Override
@@ -48,6 +56,7 @@ public final class SimulatorGrpcServer implements SmartLifecycle {
         try {
             server = ServerBuilder.forPort(properties.grpcPort())
                     .addService(ServerInterceptors.intercept(ruleService, ruleSecurityInterceptor))
+                    .addService(ServerInterceptors.intercept(feeService, feeSecurityInterceptor))
                     .build()
                     .start();
             running = true;

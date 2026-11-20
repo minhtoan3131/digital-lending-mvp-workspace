@@ -15,6 +15,10 @@ public final class SimulatorGrpcSecurityHeaders {
             "x-correlation-id",
             Metadata.ASCII_STRING_MARSHALLER
     );
+    public static final Metadata.Key<String> X_IDEMPOTENCY_KEY = Metadata.Key.of(
+            "x-idempotency-key",
+            Metadata.ASCII_STRING_MARSHALLER
+    );
 
     private SimulatorGrpcSecurityHeaders() {
     }

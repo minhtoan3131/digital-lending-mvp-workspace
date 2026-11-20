@@ -14,6 +14,7 @@ public enum SimulatorFaultProfile {
     CORE_BALANCE_UNAVAILABLE("Core balance is unavailable."),
     DMS_UNAVAILABLE("DMS is unavailable."),
     UNDERWRITING_PROVIDER_UNAVAILABLE("Underwriting provider is unavailable."),
+    FEE_DECLINED("Fee service declines new fee collections."),
     FEE_UNAVAILABLE("Fee service is unavailable."),
     CORE_UNKNOWN_OUTCOME("Core disbursement outcome is unknown.");
 

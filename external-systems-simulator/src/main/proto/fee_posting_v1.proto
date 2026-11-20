@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package digital.lending.simulator.fee.v1;
+
+option java_multiple_files = true;
+option java_package = "com.digitalbank.lending.simulator.fee.v1";
+option java_outer_classname = "FeePostingContract";
+
+// Collects the disbursement fee once per fee operation ID.
+// The fee operation ID is sent in the x-idempotency-key metadata.
+service FeePostingService {
+  rpc CollectFee(CollectFeeRequest) returns (CollectFeeResponse);
+}
+
+// Represents an integer VND amount. Decimal money is outside this MVP.
+message Money {
+  int64 amount = 1;
+  string currency = 2;
+}
+
+message CollectFeeRequest {
+  string application_reference = 1;
+  string debit_account_ref = 2;
+  Money fee_amount = 3;
+}
+
+message CollectFeeResponse {
+  FeeCollectionOutcome outcome = 1;
+  // Set only when outcome is FEE_COLLECTION_OUTCOME_COLLECTED.
+  string transaction_reference = 2;
+}
+
+enum FeeCollectionOutcome {
+  FEE_COLLECTION_OUTCOME_UNSPECIFIED = 0;
+  FEE_COLLECTION_OUTCOME_COLLECTED = 1;
+  FEE_COLLECTION_OUTCOME_DECLINED = 2;
+}
