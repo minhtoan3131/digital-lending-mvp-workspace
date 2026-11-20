@@ -8,17 +8,12 @@ import org.junit.jupiter.api.Test;
 /**
  * Tests the Simulator fault profile migration.
  *
- * <p>These tests verify that Flyway creates the fault profile foundation schema
+ * <p>These tests verify that Flyway creates the fault profile table
  * when the Simulator Spring Boot context starts with PostgreSQL.
  *
  * <p>The migration must create the technical table
  * {@code simulator_fault_profile}, record a successful entry in
  * {@code flyway_schema_history}, and insert the default active profile row.
- *
- * <p>These tests only verify the persistence foundation for fault profile
- * state. They do not verify provider behavior, fault decision logic, fault
- * sequence handling, call journal behavior, or actual provider error
- * responses.
  */
 class SimulatorFaultProfileMigrationIT extends AbstractSimulatorSpringBootIT {
 

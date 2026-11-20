@@ -183,7 +183,7 @@ class InternalLoanApplicationContractTest {
         assertThat(captor.getValue().otpCode()).isEqualTo("123456");
     }
 
-    /** Rejects wrong JSON types, missing values, and backend-owned fields before W2. */
+    /** Rejects wrong JSON types, missing values, and backend-owned fields before the use case. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidBodies")
     void sign_ShouldRejectBodyBeforeUseCase_WhenJsonIsInvalid(
@@ -224,7 +224,7 @@ class InternalLoanApplicationContractTest {
         then(signUseCase).shouldHaveNoInteractions();
     }
 
-    /** Checks every W2 failure classification without exposing exception details. */
+    /** Checks every submit failure classification without exposing exception details. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("signFailures")
     void sign_ShouldMapSafeError_WhenUseCaseRejects(

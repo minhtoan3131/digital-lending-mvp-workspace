@@ -4,10 +4,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Technical probe used only by persistence foundation tests.
- *
- * <p>It shows that a domain object can stay separate from its JPA entity. It is not a business
- * model.
+ * Domain form of the probe row. It keeps the domain separate from the JPA entity.
+ * It has no business meaning.
  */
 public record PersistenceProbe(
         UUID id,

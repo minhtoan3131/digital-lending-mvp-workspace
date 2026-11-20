@@ -20,5 +20,7 @@ Saga chịu trách nhiệm cho:
 - Security Audit.
 - Soft ACL cho AML, CIC, eKYC, Rule Engine, Fee Service và Core Banking.
 
-Các capability trên chưa được triển khai trong skeleton Giai đoạn 1.
+Đã triển khai: LoanApplication, durable idempotency, underwriting orchestration, contract signing, Security Audit và xác nhận giải ngân (confirm disbursement).
+
+Chưa triển khai: phần còn lại của Disbursement Saga, Transactional Outbox, polling, compensation, recovery, DLQ và manual resolution.
 

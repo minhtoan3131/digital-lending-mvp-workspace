@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * Tests W2 submit decisions and atomic durable state with real PostgreSQL.
+ * Tests submit decisions and atomic durable state with real PostgreSQL.
  *
  * <p>The assertions focus on observable results and stored state. They do not
  * verify an internal call order.</p>

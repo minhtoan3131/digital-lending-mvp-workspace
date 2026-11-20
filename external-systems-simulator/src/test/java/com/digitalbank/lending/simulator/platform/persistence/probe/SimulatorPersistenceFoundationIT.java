@@ -12,16 +12,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests the Simulator persistence foundation.
+ * Tests Simulator persistence.
  *
  * <p>These tests prove that Simulator can use PostgreSQL, Flyway, JPA,
  * Spring transactions, and the shared {@link Clock} in the Spring Boot test
  * context.
  *
- * <p>The tests use the technical table {@code simulator_persistence_probe}.
- * This table is only a persistence probe. It is not a provider fixture,
- * fault profile, call journal, DMS metadata, Fee transaction, Core
- * transaction, or Saga business state.
+ * <p>The tests use the table {@code simulator_persistence_probe}, which has no business meaning.
  */
 @Import(SimulatorFixedClockTestConfiguration.class)
 class SimulatorPersistenceFoundationIT extends AbstractSimulatorSpringBootIT {

@@ -19,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /**
- * Tests VS-04 W1 persistence with PostgreSQL and real Spring transactions.
+ * Tests submit application persistence with PostgreSQL and real Spring transactions.
  *
  * <p>The suite protects entity mapping, document cascade, logical idempotency
  * uniqueness, JSONB replay data, and important database constraints. Direct

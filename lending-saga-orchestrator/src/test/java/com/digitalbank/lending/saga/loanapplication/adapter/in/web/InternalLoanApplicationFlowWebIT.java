@@ -57,7 +57,7 @@ class InternalLoanApplicationFlowWebIT extends AbstractSagaWebIT {
     @Autowired
     private ObjectMapper objectMapper;
 
-    /** Verifies the W0 state matrix and proves that read does not write. */
+    /** Verifies the state matrix and proves that read does not write. */
     @ParameterizedTest
     @EnumSource(value = LoanApplicationStatus.class, names = {
             "PENDING_EVALUATION", "MANUAL_REVIEW", "REJECTED", "APPROVED"
@@ -227,6 +227,6 @@ class InternalLoanApplicationFlowWebIT extends AbstractSagaWebIT {
                 50_000_000L, approvedAmount, "VND", 24, "Personal expenses", "ACC-000001",
                 status, false, null, null, CREATED_AT, 0, CREATED_AT, CREATED_AT,
                 List.of(new LoanDocumentReferenceData(
-                        "DMS-OBJ-W3-001", LoanDocumentType.INCOME_PROOF, CREATED_AT)));
+                        "DMS-OBJ-001", LoanDocumentType.INCOME_PROOF, CREATED_AT)));
     }
 }

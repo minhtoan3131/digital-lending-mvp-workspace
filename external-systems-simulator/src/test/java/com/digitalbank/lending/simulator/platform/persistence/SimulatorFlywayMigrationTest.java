@@ -14,10 +14,6 @@ import org.junit.jupiter.api.Test;
  * <p>The migration must create the technical table
  * {@code simulator_persistence_probe} and record a successful entry in
  * {@code flyway_schema_history}.
- *
- * <p>This test only verifies the persistence foundation schema. It does not
- * verify provider fixture, fault profile, call journal, DMS metadata, Fee
- * transaction, Core transaction, or Saga business state tables.
  */
 class SimulatorFlywayMigrationTest extends AbstractSimulatorSpringBootIT {
 

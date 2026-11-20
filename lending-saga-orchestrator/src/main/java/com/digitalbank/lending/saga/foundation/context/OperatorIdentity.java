@@ -23,12 +23,6 @@ public record OperatorIdentity(
         return roles.contains(role);
     }
 
-    /**
-     * Checks if the operator has one scope.
-     *
-     * @param scope the scope to check
-     * @return true when the scope exists
-     */
     public boolean hasScope(String scope) {
         return scopes.contains(scope);
     }

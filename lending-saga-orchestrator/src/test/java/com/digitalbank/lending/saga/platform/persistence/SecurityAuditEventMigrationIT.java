@@ -206,7 +206,7 @@ class SecurityAuditEventMigrationIT extends AbstractSagaSpringBootIT {
     }
 
     /**
-     * Proves that vocabulary reserved for the future confirm flow is valid now.
+     * Proves that the database accepts the amount event used by the confirm flow.
      */
     @Test
     void database_ShouldAcceptInsert_WhenFutureAmountEventIsValid() {

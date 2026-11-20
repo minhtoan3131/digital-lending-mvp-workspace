@@ -24,7 +24,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Proves that W1 stores join the transaction that W2 will own.
+ * Proves that the persistence stores join the transaction of the use case.
  *
  * <p>The probe writes through both stores and then fails on purpose. Seeing
  * zero rows afterward proves that the application, document references, and

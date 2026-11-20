@@ -23,12 +23,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 
 /**
- * Verifies the lease-expiry guard in the PostgreSQL JPQL query.
- *
- * <p>While domain unit tests verify in-memory lease guards, this integration test
- * executes the repository's update query directly against PostgreSQL to guarantee
- * that the database-level race condition protection (leaseUntil > updatedAt) is
- * strictly enforced.</p>
+ * Runs the repository update query on PostgreSQL to check the lease-expiry guard
+ * ({@code leaseUntil > updatedAt}). The domain unit tests cannot check the SQL itself.
  */
 class UnderwritingExecutionLeaseSqlGuardIT extends AbstractSagaSpringBootIT {
 

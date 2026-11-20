@@ -44,8 +44,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void healthEndpoint_ShouldReturnOk_WhenRequestIsAnonymous() throws Exception {
-        // Actuator health endpoint does not require authentication
-
         var mvcResult = mockMvc.perform(get("/actuator/health"))
                 .andReturn();
 
@@ -55,8 +53,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void serviceContext_ShouldReturnUnauthorized_WhenTokenIsMissing() throws Exception {
-        // No token is provided for a protected internal service endpoint
-
         var mvcResult = mockMvc.perform(get("/internal/v1/_security/service-context"))
                 .andReturn();
 
@@ -66,8 +62,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void serviceContext_ShouldReturnServiceContext_WhenBffServiceTokenIsValid() throws Exception {
-        // A valid BFF service JWT with the required client and scope
-
         var mvcResult = mockMvc.perform(get("/internal/v1/_security/service-context")
                         .with(jwt().jwt(SagaSecurityFoundationIT::bffServiceJwt)))
                 .andReturn();
@@ -85,8 +79,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void serviceContext_ShouldReturnForbidden_WhenTokenIsCustomerToken() throws Exception {
-        // A token that belongs to an end customer, not a trusted service
-
         var mvcResult = mockMvc.perform(get("/internal/v1/_security/service-context")
                         .with(jwt().jwt(SagaSecurityFoundationIT::customerLikeJwt)))
                 .andReturn();
@@ -97,8 +89,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void serviceContext_ShouldReturnForbidden_WhenServiceTokenHasNoSagaInvokeScope() throws Exception {
-        // A service token without the required lending.saga.invoke scope
-
         var mvcResult = mockMvc.perform(get("/internal/v1/_security/service-context")
                         .with(jwt().jwt(builder -> bffServiceJwt(builder)
                                 .claim("scope", "simulator.crm.read"))))
@@ -110,8 +100,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void serviceContext_ShouldReturnForbidden_WhenServiceTokenHasWrongAuthorizedParty() throws Exception {
-        // A service token with the correct scope but an untrusted client id
-
         var mvcResult = mockMvc.perform(get("/internal/v1/_security/service-context")
                         .with(jwt().jwt(builder -> bffServiceJwt(builder)
                                 .claim("azp", "unknown-client"))))
@@ -123,8 +111,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void operatorContext_ShouldReturnOperatorContext_WhenOperatorTokenIsValid() throws Exception {
-        // A valid operator token with the required role and scopes
-
         var mvcResult = mockMvc.perform(get("/operations/v1/_security/operator-context")
                         .with(jwt().jwt(SagaSecurityFoundationIT::operatorJwt)))
                 .andReturn();
@@ -143,8 +129,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void operatorContext_ShouldReturnForbidden_WhenOperatorTokenHasNoManualReadScope() throws Exception {
-        // An operator token without the required lending.manual.read scope
-
         var mvcResult = mockMvc.perform(get("/operations/v1/_security/operator-context")
                         .with(jwt().jwt(builder -> operatorJwt(builder)
                                 .claim("scope", "lending.manual.resolve"))))
@@ -156,8 +140,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void operatorContext_ShouldReturnForbidden_WhenOperatorTokenHasNoOperationsRole() throws Exception {
-        // An operator token with valid scopes but without the LENDING_OPERATIONS role
-
         var mvcResult = mockMvc.perform(get("/operations/v1/_security/operator-context")
                         .with(jwt().jwt(builder -> operatorJwt(builder)
                                 .claim("roles", List.of("OTHER_ROLE")))))
@@ -169,8 +151,6 @@ class SagaSecurityFoundationIT extends AbstractSagaWebIT {
 
     @Test
     void operatorContext_ShouldReturnForbidden_WhenTokenIsServiceToken() throws Exception {
-        // A service token tries to access the operations endpoint
-
         var mvcResult = mockMvc.perform(get("/operations/v1/_security/operator-context")
                         .with(jwt().jwt(SagaSecurityFoundationIT::bffServiceJwt)))
                 .andReturn();

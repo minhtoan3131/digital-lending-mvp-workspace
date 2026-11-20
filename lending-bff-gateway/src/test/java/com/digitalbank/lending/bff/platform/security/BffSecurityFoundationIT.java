@@ -29,8 +29,6 @@ class BffSecurityFoundationIT extends AbstractBffWebIntegrationTest {
 
     @Test
     void actuatorHealth_ShouldReturn200_WhenUnauthenticated() throws Exception {
-        // Actuator health endpoint does not require authentication
-
         var mvcResult = mockMvc.perform(get("/actuator/health"))
                 .andReturn();
 
@@ -40,8 +38,6 @@ class BffSecurityFoundationIT extends AbstractBffWebIntegrationTest {
 
     @Test
     void customerContext_ShouldReturn401_WhenUnauthenticated() throws Exception {
-        // No token is provided for a protected endpoint
-
         var mvcResult = mockMvc.perform(get("/api/v1/_security/customer-context"))
                 .andReturn();
 

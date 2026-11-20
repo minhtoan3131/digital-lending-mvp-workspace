@@ -94,7 +94,7 @@ class BffArchitectureTest {
                             "com.digitalbank.lending.simulator.."
                     );
 
-    // Không tạo controller/service/client/repository toàn cục
+    // No global controller, service, client or repository package.
     @ArchTest
     static final ArchRule global_technical_packages_are_forbidden =
             noClasses()

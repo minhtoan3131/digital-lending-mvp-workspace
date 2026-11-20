@@ -87,7 +87,7 @@ abstract class AbstractContractSigningIT extends AbstractSagaWebIT {
             LoanApplicationStatus status) {
         Long approvedAmount = status == LoanApplicationStatus.APPROVED ? 50_000_000L : null;
         return new LoanApplicationData(applicationId, subject, cif, "CONSUMER_CASH_LOAN_V1",
-                50_000_000L, approvedAmount, "VND", 24, "Personal expenses", "ACC-W6-001",
+                50_000_000L, approvedAmount, "VND", 24, "Personal expenses", "ACC-001",
                 status, false, null, null, CREATED_AT, 0, CREATED_AT, CREATED_AT,
                 List.of(new LoanDocumentReferenceData("DMS-OBJ-" + applicationId,
                         LoanDocumentType.INCOME_PROOF, CREATED_AT)));

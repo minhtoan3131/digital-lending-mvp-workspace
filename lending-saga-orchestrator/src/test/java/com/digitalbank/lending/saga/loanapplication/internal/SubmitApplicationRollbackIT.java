@@ -203,8 +203,7 @@ class SubmitApplicationRollbackIT extends AbstractSagaSpringBootIT {
                 $function$ LANGUAGE plpgsql
                 """);
 
-        // All identifiers and conditions come from private test constants.
-        // Do not reuse this helper with external or user-provided input.
+        // The SQL is built from private test constants only, never from outside input.
         jdbcTemplate.execute("""
                 CREATE TRIGGER %s
                 %s ON %s

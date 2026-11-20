@@ -184,11 +184,8 @@ class UnderwritingExecutionTest {
     }
 
     /**
-     * Verifies that worker ownership ends at the exact lease expiration boundary.
-     *
-     * <p>A lease is considered inactive when the transition time matches the lease
-     * expiration time (transitionAt == leaseUntil). The domain guard must reject the
-     * checkpoint attempt to uphold time-boundary exclusivity.</p>
+     * A lease is over when the transition time equals the lease expiry time
+     * ({@code transitionAt == leaseUntil}). The checkpoint must be rejected.
      */
     @Test
     void checkpoint_ShouldRejectClaim_WhenLeaseExpiresAtTransitionTime() {
@@ -205,8 +202,8 @@ class UnderwritingExecutionTest {
     }
 
     /**
-     * Verifies that an old worker cannot commit results after its lease has expired,
-     * even when no other worker has reclaimed the execution yet.
+     * An old worker cannot save a result after its lease expired, even if no other worker
+     * has taken the execution yet.
      */
     @Test
     void checkpoint_ShouldRejectClaim_WhenLeaseExpiredWithoutReclaim() {
@@ -223,10 +220,8 @@ class UnderwritingExecutionTest {
     }
 
     /**
-     * Verifies that a worker cannot finish a business decision at the exact lease boundary.
-     *
-     * <p>Ownership is active strictly while {@code transitionAt < leaseUntil}. Equality means
-     * the claim has already expired, even when another worker has not reclaimed it yet.</p>
+     * A worker owns the lease only while {@code transitionAt < leaseUntil}. At equal time the
+     * lease is over, so the worker cannot finish the decision.
      */
     @Test
     void complete_ShouldRejectClaim_WhenLeaseExpiresAtTransitionTime() {

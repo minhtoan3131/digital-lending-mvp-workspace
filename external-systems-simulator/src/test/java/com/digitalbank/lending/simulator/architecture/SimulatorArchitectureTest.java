@@ -230,8 +230,7 @@ class SimulatorArchitectureTest {
                     .should().haveSimpleName("GenericMockService");
 
     /**
-     * Ensures that classes in the foundation package do not depend on heavy external
-     * frameworks like Spring Web, JPA, or Hibernate.
+     * The foundation package must not depend on Spring, JPA or Hibernate.
      */
     @ArchTest
     static final ArchRule foundation_must_not_depend_on_heavy_frameworks =

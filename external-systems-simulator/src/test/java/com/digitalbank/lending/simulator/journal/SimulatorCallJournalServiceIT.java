@@ -19,10 +19,6 @@ import org.springframework.context.annotation.Import;
  *
  * <p>The fixed clock configuration is imported so recorded timestamps are stable
  * and easy to assert in tests.
- *
- * <p>These tests only verify the call journal foundation. They do not create
- * provider endpoints, do not execute provider behavior, and do not prove
- * scenario-level outbound call counts.
  */
 @Import(SimulatorFixedClockTestConfiguration.class)
 class SimulatorCallJournalServiceIT extends AbstractSimulatorSpringBootIT {

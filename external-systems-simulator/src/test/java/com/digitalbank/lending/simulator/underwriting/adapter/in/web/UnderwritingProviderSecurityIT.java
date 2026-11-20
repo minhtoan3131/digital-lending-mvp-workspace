@@ -228,15 +228,7 @@ class UnderwritingProviderSecurityIT extends AbstractSimulatorSpringBootIT {
     }
 
     /**
-     * Asserts that the response matches the expected safe error contract and does not leak
-     * raw tokens, JWT fragments, or client secrets.
-     *
-     * @param actualStatus the HTTP status code returned by the server
-     * @param responseBody the raw JSON response body
-     * @param expectedStatus the expected HTTP status enum
-     * @param expectedCode the expected canonical error code string
-     * @param expectedMessage the expected user-safe error message
-     * @throws Exception if JSON parsing fails
+     * Checks the safe error contract and that the body has no raw token, JWT part or client secret.
      */
     private void assertSecurityError(
             int actualStatus,
@@ -310,14 +302,9 @@ class UnderwritingProviderSecurityIT extends AbstractSimulatorSpringBootIT {
     }
 
     /**
-     * Encapsulates the configuration and fixture data required to execute security
-     * integration test scenarios against an underwriting REST provider endpoint.
+     * One security test case for an underwriting provider endpoint.
      *
-     * @param endpoint the target REST endpoint URL
-     * @param sagaToken the valid Saga service token carrying the exact provider scope
-     * @param bffToken the BFF service token carrying the provider scope but an invalid caller identity
-     * @param callName the expected canonical call name in the SimulatorCallJournal
-     * @param requestBody the valid JSON request payload
+     * @param bffToken a token with the provider scope but the wrong caller identity
      */
     private record ProviderSecurityCase(
             String endpoint,

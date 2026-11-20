@@ -272,15 +272,8 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
 
 
     /**
-     * Submits a loan application and synchronously drives the underwriting pipeline
-     * to its terminal state without relying on background scheduler polling.
-     *
-     * <p>The loop executes up to four sequential iterations corresponding to the pipeline steps:
-     * {@code AML -> CIC -> EKYC -> RULE}. In each iteration, it inspects the durable execution state,
-     * acquires an active claim if the execution remains in {@code READY} status, and delegates processing
-     * to {@code ExecuteUnderwritingUseCase}. The loop terminates early if a step produces a terminal decision.</p>
-     *
-     * @return the unique identifier of the newly submitted and processed loan application
+     * Submits an application and runs the underwriting steps in the test thread, so no worker
+     * polling is needed. It stops early when a step gives a final decision.
      */
     private UUID submitAndProcess() {
         SubmitApplicationResult submitted = submitApplicationUseCase.submit(command());
@@ -310,17 +303,10 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
     }
 
     /**
-     * Asserts the final durable state of both the loan application and its underwriting execution
-     * against the expected business outcome and database invariants.
+     * Checks the stored application and execution: status, amount, final step, outcome and
+     * released lease.
      *
-     * <p>Verifies the application status, approved monetary amount, terminal execution status,
-     * terminal step advancement, persisted outcome category audit string, and ensures that the
-     * execution lease was completely released.</p>
-     *
-     * @param applicationId   the unique identifier of the loan application to verify
-     * @param expectedStatus  the expected final business status of the loan application
-     * @param expectedAmount  the expected approved amount, or {@code null} if non-approved
-     * @param expectedOutcome the expected classification outcome category persisted on the execution
+     * @param expectedAmount the approved amount, or {@code null} when the application is not approved
      */
     private void assertFinalState(
             UUID applicationId,

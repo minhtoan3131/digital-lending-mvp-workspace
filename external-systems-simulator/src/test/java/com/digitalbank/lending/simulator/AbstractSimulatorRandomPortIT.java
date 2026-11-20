@@ -20,7 +20,7 @@ import org.springframework.test.context.ActiveProfiles;
  * from {@link AbstractSimulatorPostgresTestcontainersBase}.
  *
  * <p>Use this base class for tests that need real HTTP behavior, Spring MVC
- * filters, web error handling, actuator endpoints, or future Simulator REST
+ * filters, web error handling, actuator endpoints, or Simulator REST
  * endpoints.
  *
  * <p>This class is for Simulator tests only. It must not be used by BFF or

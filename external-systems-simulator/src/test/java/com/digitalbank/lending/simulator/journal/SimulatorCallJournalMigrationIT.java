@@ -8,13 +8,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Integration tests for the Simulator call journal Flyway migration.
  *
- * <p>These tests verify that the database schema needed by the Simulator call
- * journal foundation is created when the application context starts.
- *
- * <p>The call journal table is used to store durable technical evidence about
- * logical provider calls. These tests only verify migration results. They do
- * not verify provider behavior, journal writing, journal listing, or journal
- * reset logic.
+ * <p>These tests check that the call journal table exists after the context starts.
  */
 class SimulatorCallJournalMigrationIT extends AbstractSimulatorSpringBootIT {
 

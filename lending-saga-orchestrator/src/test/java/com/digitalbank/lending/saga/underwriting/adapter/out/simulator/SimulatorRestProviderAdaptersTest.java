@@ -140,8 +140,7 @@ class SimulatorRestProviderAdaptersTest {
     }
 
     /**
-     * Verifies that malformed JSON responses from the provider are translated to
-     * {@link CreditAssessment#UNCERTAIN} as part of Soft ACL error classification.
+     * A malformed JSON response gives {@link CreditAssessment#UNCERTAIN}.
      */
     @Test
     void load_ShouldMapUncertain_WhenProviderReturnsMalformedSuccess() {
@@ -286,11 +285,8 @@ class SimulatorRestProviderAdaptersTest {
     }
 
     /**
-     * Verifies that an HTTP 200 response with an unparseable body is mapped to canonical uncertainty.
-     *
-     * <p>The AML adapter acts as an Anti-Corruption Layer (Soft ACL). When a downstream provider
-     * returns successful transport status but corrupt or malformed payload content, the adapter
-     * must strictly produce {@link AmlAssessment#UNCERTAIN} rather than guessing a definitive outcome.</p>
+     * An HTTP 200 response with a body that cannot be parsed gives
+     * {@link AmlAssessment#UNCERTAIN}. The adapter must not guess a result.
      */
     @Test
     void screen_ShouldMapUncertain_WhenProviderReturnsMalformedSuccess() {
@@ -303,10 +299,8 @@ class SimulatorRestProviderAdaptersTest {
 
 
     /**
-     * Verifies that an HTTP 200 response with malformed body fails safe to canonical uncertainty.
-     *
-     * <p>A successful transport status (HTTP 200) does not constitute a valid identity verification
-     * unless the response payload strictly satisfies the provider wire contract and passes JSON deserialization.</p>
+     * An HTTP 200 response is not a valid identity result unless the body matches the provider
+     * contract. A bad body gives an uncertain result.
      */
     @Test
     void verify_ShouldMapUncertain_WhenProviderReturnsMalformedSuccess() {

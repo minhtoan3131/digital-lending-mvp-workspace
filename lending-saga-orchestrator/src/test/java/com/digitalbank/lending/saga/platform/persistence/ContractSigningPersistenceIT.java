@@ -27,12 +27,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /**
- * Integration tests verifying guarded contract signing persistence operations with PostgreSQL.
+ * Tests the guarded contract signing updates on PostgreSQL: a successful signing, zero rows for
+ * invalid states, check constraints, and one winner when two requests race.
  *
- * <p>Validates exact post-conditions for successful signing, zero-row guard enforcement
- * across invalid states, direct database check constraint enforcement, and one-winner
- * concurrency behavior under race conditions. Test methods are intentionally non-transactional
- * to observe real database commit visibility.</p>
+ * <p>The tests are not transactional, so they see real commits.</p>
  */
 @Timeout(20)
 class ContractSigningPersistenceIT extends AbstractSagaSpringBootIT {

@@ -12,16 +12,13 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests the Simulator seed foundation service.
+ * Tests the Simulator seed service.
  *
  * <p>These tests prove that the seed service can create the base seed record,
  * skip the same seed when it already exists, and use the configured
  * {@link Clock} for the applied time.
  *
- * <p>The tests use the technical table {@code simulator_seed_record}. This
- * table is only a seed ledger. It is not provider fixture data, CRM data,
- * Core data, DMS metadata, fault profile, call journal, loan application
- * data, or Saga state.
+ * <p>The tests use the table {@code simulator_seed_record}, which only records applied seeds.
  */
 @Import(SimulatorFixedClockTestConfiguration.class)
 class SimulatorSeedServiceIT extends AbstractSimulatorSpringBootIT {

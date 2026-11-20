@@ -159,12 +159,10 @@ class UnderwritingExecutionPersistenceIT extends AbstractSagaSpringBootIT {
 
     @Test
     void applyDecision_ShouldApprovePendingApplication_WhenVersionMatches() {
-        // Step 1: Submit a new loan application to establish initial PENDING_EVALUATION state
         SubmitApplicationResult submitted = submitApplicationUseCase.submit(command());
         LoanApplicationData pending = loanApplicationStore.findById(
                 submitted.acceptance().loanApplicationId()).orElseThrow();
 
-        // Step 2: Apply an APPROVED underwriting decision to the pending application
         LoanApplicationData approved = loanApplicationStore.applyUnderwritingDecision(
                 new ApplyUnderwritingDecisionCommand(
                         pending.loanApplicationId(),
@@ -172,16 +170,11 @@ class UnderwritingExecutionPersistenceIT extends AbstractSagaSpringBootIT {
                         LoanApplicationStatus.APPROVED,
                         50_000_000L,
                         pending.updatedAt().plusSeconds(1)));
-
-        // Step 3: Replay the original submit command to verify idempotency snapshot isolation
         SubmitApplicationResult replay = submitApplicationUseCase.submit(command());
 
-        // Assertions: Verify application updated state and optimistic version
         assertThat(approved.applicationStatus()).isEqualTo(LoanApplicationStatus.APPROVED);
         assertThat(approved.approvedAmount()).isEqualTo(50_000_000L);
         assertThat(approved.version()).isEqualTo(pending.version() + 1);
-
-        // Assertions: Verify replay response returns the original submit snapshot immutable status
         assertThat(replay.replayed()).isTrue();
         assertThat(replay.acceptance().applicationStatus())
                 .isEqualTo(LoanApplicationStatus.PENDING_EVALUATION);
@@ -189,7 +182,6 @@ class UnderwritingExecutionPersistenceIT extends AbstractSagaSpringBootIT {
 
     @Test
     void applyDecision_ShouldRejectStaleDecision_WhenApplicationIsAlreadyTerminal() {
-        // Step 1: Submit a new application and fetch pending data
         SubmitApplicationResult submitted = submitApplicationUseCase.submit(command());
         LoanApplicationData pending = loanApplicationStore.findById(
                 submitted.acceptance().loanApplicationId()).orElseThrow();
@@ -201,15 +193,11 @@ class UnderwritingExecutionPersistenceIT extends AbstractSagaSpringBootIT {
                         LoanApplicationStatus.REJECTED,
                         null,
                         pending.updatedAt().plusSeconds(1));
-
-        // Step 2: Apply the REJECT decision for the first time (transitions application to terminal state REJECTED)
         loanApplicationStore.applyUnderwritingDecision(decisionCommand);
 
-        // Step 3: Attempting to apply a decision again with the stale version/state must throw an exception
         assertThatThrownBy(() -> loanApplicationStore.applyUnderwritingDecision(decisionCommand))
                 .isInstanceOf(StaleLoanApplicationDecisionException.class);
     }
-
 
     @Test
     void database_ShouldRejectNegativeVersion() {

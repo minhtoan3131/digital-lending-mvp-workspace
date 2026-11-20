@@ -45,7 +45,7 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
     }
 
     /**
-     * Checks that Flyway creates all VS-04 W1 durable tables.
+     * Checks that Flyway creates the loan application and idempotency tables.
      */
     @Test
     void flywayMigration_ShouldCreateSubmitApplicationTables_WhenApplicationStarts() {
@@ -67,7 +67,7 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
     }
 
     /**
-     * Checks that Flyway records the VS-04 W1 migration as successful.
+     * Checks that Flyway records the submit application migration as successful.
      */
     @Test
     void flywayMigration_ShouldRecordSubmitApplicationMigration_WhenItSucceeds() {
@@ -103,7 +103,7 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
     }
 
     /**
-     * Checks that Flyway records the append-only W3 migration.
+     * Checks that Flyway records the append-only audit migration.
      */
     @Test
     void flywayMigration_ShouldRecordUnderwritingMigration_WhenItSucceeds() {
@@ -138,7 +138,7 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
 
 
     /**
-     * Verifies that a clean database applies the VS-06 contract hardening migration.
+     * Verifies that a clean database applies the contract signing hardening migration.
      */
     @Test
     void flywayMigration_ShouldRecordContractSigningHardening_WhenItSucceeds() {

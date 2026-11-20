@@ -15,10 +15,6 @@ import org.springframework.context.annotation.Import;
  * <p>The migration must create the technical table
  * {@code simulator_seed_record} and record a successful entry in
  * {@code flyway_schema_history}.
- *
- * <p>This test only verifies the seed foundation schema. It does not verify
- * provider fixture tables, fault profile tables, call journal tables, CRM
- * data, Core data, DMS metadata, loan application data, or Saga state.
  */
 class SimulatorSeedMigrationIT extends AbstractSimulatorSpringBootIT {
 
