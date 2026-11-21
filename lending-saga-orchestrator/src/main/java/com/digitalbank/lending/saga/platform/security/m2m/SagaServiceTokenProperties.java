@@ -33,6 +33,7 @@ public record SagaServiceTokenProperties(
         requireExact(scopes.cic(), "simulator.cic.invoke", "scopes.cic");
         requireExact(scopes.ekyc(), "simulator.ekyc.invoke", "scopes.ekyc");
         requireExact(scopes.rule(), "simulator.rule.invoke", "scopes.rule");
+        requireExact(scopes.fee(), "simulator.fee.invoke", "scopes.fee");
     }
 
 
@@ -54,10 +55,11 @@ public record SagaServiceTokenProperties(
             case CIC -> scopes.cic();
             case EKYC -> scopes.ekyc();
             case RULE -> scopes.rule();
+            case FEE -> scopes.fee();
         };
     }
 
-    public record Scopes(String aml, String cic, String ekyc, String rule) {
+    public record Scopes(String aml, String cic, String ekyc, String rule, String fee) {
     }
 
     private static void requirePositive(Duration value, String property) {

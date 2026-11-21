@@ -447,6 +447,32 @@ class SagaArchitectureTest {
                     .should().beAnnotatedWith(Transactional.class)
                     .allowEmptyShould(true);
 
+    @ArchTest
+    static final ArchRule generated_fee_types_must_stay_in_fee_adapter =
+            noClasses()
+                    .that().resideOutsideOfPackage("..disbursement.adapter.out.simulator..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..disbursement.adapter.out.simulator.fee.v1..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule disbursement_provider_adapters_must_not_depend_on_loan_state =
+            noClasses()
+                    .that().resideInAPackage("..disbursement.adapter.out.simulator..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..loanapplication..",
+                            "..platform.persistence..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule disbursement_provider_adapters_must_not_change_ticket_state =
+            noClasses()
+                    .that().resideInAPackage("..disbursement.adapter.out.simulator..")
+                    .should().dependOnClassesThat()
+                    .haveSimpleNameStartingWith("DisbursementTransaction")
+                    .allowEmptyShould(true);
+
     /**
      * Protects the runtime audit boundary from accidental update or delete methods.
      */

@@ -83,11 +83,19 @@ digital-lending:
         cic: ${SAGA_CIC_TOKEN_SCOPE:simulator.cic.invoke}
         ekyc: ${SAGA_EKYC_TOKEN_SCOPE:simulator.ekyc.invoke}
         rule: ${SAGA_RULE_TOKEN_SCOPE:simulator.rule.invoke}
+        fee: ${SAGA_FEE_TOKEN_SCOPE:simulator.fee.invoke}
 
     underwriting-provider:
       rest-connect-timeout: ${SAGA_UNDERWRITING_REST_CONNECT_TIMEOUT:500ms}
       rest-response-timeout: ${SAGA_UNDERWRITING_REST_RESPONSE_TIMEOUT:2s}
       grpc-deadline: ${SAGA_UNDERWRITING_GRPC_DEADLINE:2s}
+
+    disbursement-provider:
+      grpc-deadline: ${SAGA_DISBURSEMENT_GRPC_DEADLINE:2s}
+
+    disbursement-fee:
+      amount: ${SAGA_DISBURSEMENT_FEE_AMOUNT:100000}
+      currency: ${SAGA_DISBURSEMENT_FEE_CURRENCY:VND}
 
     underwriting-worker:
       enabled: ${SAGA_UNDERWRITING_WORKER_ENABLED:true}

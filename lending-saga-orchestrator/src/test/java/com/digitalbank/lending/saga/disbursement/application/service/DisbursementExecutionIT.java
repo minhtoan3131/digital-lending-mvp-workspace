@@ -33,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
@@ -273,16 +274,22 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         }
     }
 
+    /**
+     * The real adapter and the real service are beans too. {@code @Primary} makes the tests use
+     * the fake fee system and a service built on it.
+     */
     @TestConfiguration(proxyBeanMethods = false)
     static class FeeTestConfiguration {
 
         @Bean
+        @Primary
         FakeCollectDisbursementFeePort fakeCollectDisbursementFeePort() {
             return new FakeCollectDisbursementFeePort();
         }
 
         @Bean
-        DisbursementOrchestrationService disbursementOrchestrationService(
+        @Primary
+        DisbursementOrchestrationService testDisbursementOrchestrationService(
                 LoanApplicationStore loanApplicationStore,
                 FakeCollectDisbursementFeePort feePort,
                 DisbursementExecutionTransaction transaction) {

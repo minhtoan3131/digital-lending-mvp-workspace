@@ -110,6 +110,11 @@
       "name": "simulator.rule.invoke",
       "protocol": "openid-connect",
       "description": "Invoke underwriting rule evaluation in the Simulator"
+    },
+    {
+      "name": "simulator.fee.invoke",
+      "protocol": "openid-connect",
+      "description": "Invoke disbursement fee collection in the Simulator"
     }
   ],
 
@@ -308,7 +313,8 @@
         "simulator.aml.invoke",
         "simulator.cic.invoke",
         "simulator.ekyc.invoke",
-        "simulator.rule.invoke"
+        "simulator.rule.invoke",
+        "simulator.fee.invoke"
       ],
       "protocolMappers": [
         {

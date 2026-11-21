@@ -4,5 +4,6 @@ public enum ServiceTokenOperation {
     AML,
     CIC,
     EKYC,
-    RULE
+    RULE,
+    FEE
 }

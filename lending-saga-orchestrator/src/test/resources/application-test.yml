@@ -80,11 +80,19 @@ digital-lending:
         cic: simulator.cic.invoke
         ekyc: simulator.ekyc.invoke
         rule: simulator.rule.invoke
+        fee: simulator.fee.invoke
 
     underwriting-provider:
       rest-connect-timeout: 500ms
       rest-response-timeout: 2s
       grpc-deadline: 2s
+
+    disbursement-provider:
+      grpc-deadline: 2s
+
+    disbursement-fee:
+      amount: 100000
+      currency: VND
 
     underwriting-worker:
       enabled: false

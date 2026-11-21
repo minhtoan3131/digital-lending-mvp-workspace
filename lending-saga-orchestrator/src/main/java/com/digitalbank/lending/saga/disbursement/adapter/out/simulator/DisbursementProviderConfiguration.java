@@ -1,0 +1,40 @@
+package com.digitalbank.lending.saga.disbursement.adapter.out.simulator;
+
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
+import com.digitalbank.lending.saga.platform.runtime.SagaRuntimeProperties;
+import io.grpc.ManagedChannel;
+import io.grpc.ManagedChannelBuilder;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Creates the fee value and the gRPC channel for fee collection calls.
+ */
+@Configuration(proxyBeanMethods = false)
+class DisbursementProviderConfiguration {
+
+    /**
+     * Startup fails when the amount is not positive or the currency is not VND.
+     */
+    @Bean
+    DisbursementFee disbursementFee(DisbursementFeeProperties properties) {
+        return new DisbursementFee(properties.amount(), properties.currency());
+    }
+
+    /**
+     * The channel closes when the application stops.
+     */
+    @Bean(destroyMethod = "shutdownNow")
+    @Qualifier("disbursementFeeChannel")
+    ManagedChannel disbursementFeeChannel(SagaRuntimeProperties runtimeProperties) {
+        SagaRuntimeProperties.Downstream downstream = runtimeProperties.downstream();
+        ManagedChannelBuilder<?> builder = ManagedChannelBuilder.forAddress(
+                downstream.simulatorGrpcHost(),
+                downstream.simulatorGrpcPort());
+        if (downstream.simulatorGrpcPlaintext()) {
+            builder.usePlaintext();
+        }
+        return builder.build();
+    }
+}

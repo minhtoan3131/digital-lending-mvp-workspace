@@ -128,7 +128,8 @@ class UnderwritingRuntimeConfigurationValidatorTest {
                         "simulator.aml.invoke",
                         "simulator.cic.invoke",
                         "simulator.ekyc.invoke",
-                        "simulator.rule.invoke"));
+                        "simulator.rule.invoke",
+                        "simulator.fee.invoke"));
     }
 
     /**

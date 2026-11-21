@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
@@ -26,6 +27,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * <p>It does not catch save errors. The worker handles them. Logs never contain the account, the
  * fee amount or a token.</p>
  */
+@Component
 final class DisbursementOrchestrationService implements ExecuteDisbursementUseCase {
 
     private static final Logger LOGGER =
