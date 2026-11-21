@@ -423,6 +423,30 @@ class SagaArchitectureTest {
                             "..fee..")
                     .allowEmptyShould(true);
 
+    @ArchTest
+    static final ArchRule disbursement_core_must_not_depend_on_outer_technology =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..disbursement.domain..",
+                            "..disbursement.application..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.springframework.web..",
+                            "org.springframework.data..",
+                            "jakarta.persistence..",
+                            "org.hibernate..",
+                            "io.grpc..",
+                            "com.google.protobuf..",
+                            "..disbursement.adapter..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule disbursement_orchestration_must_not_be_transactional =
+            noClasses()
+                    .that().haveSimpleName("DisbursementOrchestrationService")
+                    .should().beAnnotatedWith(Transactional.class)
+                    .allowEmptyShould(true);
+
     /**
      * Protects the runtime audit boundary from accidental update or delete methods.
      */
