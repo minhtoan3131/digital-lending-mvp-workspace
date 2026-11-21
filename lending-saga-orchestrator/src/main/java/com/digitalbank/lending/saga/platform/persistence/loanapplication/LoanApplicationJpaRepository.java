@@ -104,6 +104,27 @@ interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEnti
             @Param("disbursingStatus") LoanApplicationStatus disbursingStatus,
             @Param("startedAt") Instant startedAt);
 
+    /**
+     * Fails disbursement with ID, DISBURSING status and version guards. It returns the affected
+     * row count. Zero means a guard no longer matches. It does not say which one.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE LoanApplicationEntity application
+        SET application.applicationStatus = :failedStatus,
+            application.updatedAt = :failedAt,
+            application.version = application.version + 1
+        WHERE application.id = :applicationId
+          AND application.applicationStatus = :disbursingStatus
+          AND application.version = :expectedVersion
+        """)
+    int failDisbursement(
+            @Param("applicationId") UUID applicationId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("disbursingStatus") LoanApplicationStatus disbursingStatus,
+            @Param("failedStatus") LoanApplicationStatus failedStatus,
+            @Param("failedAt") Instant failedAt);
+
 
 }
 

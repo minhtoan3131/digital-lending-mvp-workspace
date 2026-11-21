@@ -116,5 +116,18 @@ class JpaLoanApplicationStore implements LoanApplicationStore {
         return updated == 1;
     }
 
+    @Override
+    @Transactional
+    public boolean failDisbursement(FailDisbursementCommand command) {
+        int updated = repository.failDisbursement(
+                command.loanApplicationId(),
+                command.expectedVersion(),
+                LoanApplicationStatus.DISBURSING,
+                LoanApplicationStatus.DISBURSEMENT_FAILED,
+                command.failedAt()
+        );
+        return updated == 1;
+    }
+
 }
 

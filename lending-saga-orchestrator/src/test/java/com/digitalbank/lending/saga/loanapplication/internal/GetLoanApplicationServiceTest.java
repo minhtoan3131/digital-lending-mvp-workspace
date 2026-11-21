@@ -15,6 +15,7 @@ import com.digitalbank.lending.saga.loanapplication.api.ApplyContractSignatureCo
 import com.digitalbank.lending.saga.loanapplication.api.ApplyUnderwritingDecisionCommand;
 import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationQuery;
 import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationResult;
+import com.digitalbank.lending.saga.loanapplication.api.FailDisbursementCommand;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationNotFoundException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
@@ -226,6 +227,12 @@ class GetLoanApplicationServiceTest {
         public boolean startDisbursement(StartDisbursementCommand command) {
             throw new UnsupportedOperationException(
                     "startDisbursement is not used by this test");
+        }
+
+        @Override
+        public boolean failDisbursement(FailDisbursementCommand command) {
+            throw new UnsupportedOperationException(
+                    "failDisbursement is not used by this test");
         }
     }
     /**

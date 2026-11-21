@@ -17,6 +17,7 @@ import com.digitalbank.lending.saga.loanapplication.api.ApplicationStateConflict
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
 import com.digitalbank.lending.saga.loanapplication.api.ContractOtpVerificationPort;
 import com.digitalbank.lending.saga.loanapplication.api.ContractOtpVerificationUnavailableException;
+import com.digitalbank.lending.saga.loanapplication.api.FailDisbursementCommand;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationNotFoundException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
@@ -501,6 +502,12 @@ class SignLoanContractServiceTest {
         public boolean startDisbursement(StartDisbursementCommand command) {
             throw new UnsupportedOperationException(
                     "startDisbursement is not used by this test");
+        }
+
+        @Override
+        public boolean failDisbursement(FailDisbursementCommand command) {
+            throw new UnsupportedOperationException(
+                    "failDisbursement is not used by this test");
         }
     }
 
