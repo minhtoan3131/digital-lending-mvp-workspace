@@ -473,6 +473,18 @@ class SagaArchitectureTest {
                     .haveSimpleNameStartingWith("DisbursementTransaction")
                     .allowEmptyShould(true);
 
+    @ArchTest
+    static final ArchRule disbursement_worker_must_use_inbound_ports =
+            noClasses()
+                    .that().resideInAPackage("..disbursement.adapter.in.worker..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "..disbursement.application.port.out..",
+                            "..disbursement.application.service..",
+                            "..disbursement.adapter.out..",
+                            "..platform.persistence..")
+                    .allowEmptyShould(true);
+
     /**
      * Protects the runtime audit boundary from accidental update or delete methods.
      */
