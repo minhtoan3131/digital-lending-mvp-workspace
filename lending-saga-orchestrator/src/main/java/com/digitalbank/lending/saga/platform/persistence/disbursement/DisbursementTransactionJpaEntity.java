@@ -45,6 +45,12 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
     @Column(name = "fee_transaction_ref", length = 64)
     private String feeTransactionRef;
 
+    @Column(name = "core_trace_no", unique = true)
+    private UUID coreTraceNo;
+
+    @Column(name = "core_reference_no", length = 64)
+    private String coreReferenceNo;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "failure_reason", length = 64)
     private DisbursementFailureReason failureReason;
@@ -63,6 +69,8 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
         leaseUntil = transaction.leaseUntil();
         attemptCount = transaction.attemptCount();
         feeTransactionRef = transaction.feeTransactionRef();
+        coreTraceNo = transaction.coreTraceNo();
+        coreReferenceNo = transaction.coreReferenceNo();
         failureReason = transaction.failureReason();
         touch(transaction.updatedAt());
     }
@@ -104,6 +112,8 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
                 leaseUntil,
                 attemptCount,
                 feeTransactionRef,
+                coreTraceNo,
+                coreReferenceNo,
                 failureReason,
                 version(),
                 createdAt(),

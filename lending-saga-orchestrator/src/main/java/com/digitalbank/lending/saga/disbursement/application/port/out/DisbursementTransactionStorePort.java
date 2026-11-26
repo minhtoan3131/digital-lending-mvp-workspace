@@ -4,6 +4,7 @@ import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReaso
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface DisbursementTransactionStorePort {
 
@@ -45,5 +46,48 @@ public interface DisbursementTransactionStorePort {
     boolean recordFeeDeclined(
             DisbursementExecutionGuard guard,
             DisbursementFailureReason reason,
+            Instant now);
+
+    /**
+     * Stores the core transfer reference and sets the status to CORE_DISBURSING. The worker keeps
+     * the lease.
+     *
+     * <p>The guard must expect FEE_COLLECTED. The caller creates the reference and sends it to the
+     * core system only after this save is committed.</p>
+     *
+     * @return the transaction as saved, or empty, with no change, when the worker has lost the
+     * lease or the guard no longer matches the row
+     * @throws IllegalArgumentException when the guard does not expect FEE_COLLECTED
+     */
+    Optional<DisbursementTransaction> recordCoreDispatching(
+            DisbursementExecutionGuard guard,
+            UUID coreTraceNo,
+            Instant now);
+
+    /**
+     * Stores the core reference, sets the status to COMPLETED and releases the lease.
+     *
+     * <p>The guard must expect CORE_DISBURSING.</p>
+     *
+     * @return false, with no change, when the worker has lost the lease or the guard no longer
+     * matches the row
+     * @throws IllegalArgumentException when the guard does not expect CORE_DISBURSING
+     */
+    boolean recordCoreBooked(
+            DisbursementExecutionGuard guard,
+            String coreReferenceNo,
+            Instant now);
+
+    /**
+     * Sets the status to CORE_TIMEOUT_UNKNOWN and releases the lease.
+     *
+     * <p>The guard must expect CORE_DISBURSING.</p>
+     *
+     * @return false, with no change, when the worker has lost the lease or the guard no longer
+     * matches the row
+     * @throws IllegalArgumentException when the guard does not expect CORE_DISBURSING
+     */
+    boolean recordCoreOutcomeUnknown(
+            DisbursementExecutionGuard guard,
             Instant now);
 }

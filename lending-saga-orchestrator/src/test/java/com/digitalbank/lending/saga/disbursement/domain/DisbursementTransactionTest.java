@@ -26,6 +26,9 @@ class DisbursementTransactionTest {
     private static final Instant NOW = Instant.parse("2026-11-17T10:00:00Z");
     private static final Instant LEASE_UNTIL = NOW.plusSeconds(15);
     private static final String FEE_TRANSACTION_REF = "FEE-TX-1";
+    private static final UUID CORE_TRACE_NO =
+            UUID.fromString("55555555-5555-4555-8555-555555555555");
+    private static final String CORE_REFERENCE_NO = "CORE-7d0f3b0a2c9e4f51";
 
     @Test
     void initial_ShouldStartInInitWithVersionZero_WhenValuesAreValid() {
@@ -40,6 +43,8 @@ class DisbursementTransactionTest {
         assertThat(transaction.leaseUntil()).isNull();
         assertThat(transaction.attemptCount()).isZero();
         assertThat(transaction.feeTransactionRef()).isNull();
+        assertThat(transaction.coreTraceNo()).isNull();
+        assertThat(transaction.coreReferenceNo()).isNull();
         assertThat(transaction.failureReason()).isNull();
     }
 
@@ -64,6 +69,8 @@ class DisbursementTransactionTest {
                 null,
                 null,
                 0,
+                null,
+                null,
                 null,
                 null,
                 0,
@@ -193,12 +200,117 @@ class DisbursementTransactionTest {
                 .hasMessage("failureReason must be set if and only if the status is FAILED");
     }
 
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN"})
+    void constructor_ShouldAcceptTraceNoWithoutReferenceNo_WhenCoreResultIsNotKnown(
+            DisbursementExecutionStatus status) {
+        DisbursementTransaction transaction =
+                transactionWithValidResult(status, "worker-a", LEASE_UNTIL);
+
+        assertThat(transaction.coreTraceNo()).isEqualTo(CORE_TRACE_NO);
+        assertThat(transaction.coreReferenceNo()).isNull();
+    }
+
+    @Test
+    void constructor_ShouldAcceptCoreFields_WhenTransactionIsCompleted() {
+        DisbursementTransaction transaction = transactionWithValidResult(
+                DisbursementExecutionStatus.COMPLETED, null, null);
+
+        assertThat(transaction.coreTraceNo()).isEqualTo(CORE_TRACE_NO);
+        assertThat(transaction.coreReferenceNo()).isEqualTo(CORE_REFERENCE_NO);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED"})
+    void constructor_ShouldRejectValue_WhenCoreTraceNoIsMissingAfterCoreTransferStarts(
+            DisbursementExecutionStatus status) {
+        assertThatThrownBy(() -> transaction(
+                status, null, null, 1, FEE_TRANSACTION_REF, null, coreReferenceNoFor(status), null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("coreTraceNo must be set if and only if the core transfer has started");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "INIT", "FEE_COLLECTED", "FAILED"})
+    void constructor_ShouldRejectValue_WhenCoreTraceNoIsSetBeforeCoreTransferStarts(
+            DisbursementExecutionStatus status) {
+        assertThatThrownBy(() -> transaction(
+                status, null, null, 1, feeRefFor(status), CORE_TRACE_NO, null,
+                failureReasonFor(status)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("coreTraceNo must be set if and only if the core transfer has started");
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenCoreTraceNoIsNotUuidV4() {
+        UUID notV4 = UUID.fromString("55555555-5555-1555-8555-555555555555");
+
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.CORE_DISBURSING,
+                "worker-a", LEASE_UNTIL, 1, FEE_TRANSACTION_REF, notV4, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("coreTraceNo must be a UUID v4");
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenCompletedTransactionHasNoCoreReferenceNo() {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.COMPLETED,
+                null, null, 1, FEE_TRANSACTION_REF, CORE_TRACE_NO, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("coreReferenceNo must be set if and only if the status is COMPLETED");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN"})
+    void constructor_ShouldRejectValue_WhenCoreReferenceNoIsSetBeforeCompleted(
+            DisbursementExecutionStatus status) {
+        assertThatThrownBy(() -> transaction(
+                status, "worker-a", LEASE_UNTIL, 1, FEE_TRANSACTION_REF, CORE_TRACE_NO,
+                CORE_REFERENCE_NO, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("coreReferenceNo must be set if and only if the status is COMPLETED");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void constructor_ShouldRejectValue_WhenCoreReferenceNoIsBlank(String coreReferenceNo) {
+        assertThatThrownBy(() -> completedWithCoreReferenceNo(coreReferenceNo))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("coreReferenceNo must not be blank and must have at most 64 characters");
+    }
+
+    @Test
+    void constructor_ShouldRejectValue_WhenCoreReferenceNoIsTooLong() {
+        assertThatThrownBy(() -> completedWithCoreReferenceNo("c".repeat(65)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("coreReferenceNo must not be blank and must have at most 64 characters");
+    }
+
     private static DisbursementTransaction transaction(
             DisbursementExecutionStatus status,
             String leaseOwner,
             Instant leaseUntil,
             int attemptCount,
             String feeTransactionRef,
+            DisbursementFailureReason failureReason) {
+        return transaction(
+                status, leaseOwner, leaseUntil, attemptCount, feeTransactionRef, null, null,
+                failureReason);
+    }
+
+    private static DisbursementTransaction transaction(
+            DisbursementExecutionStatus status,
+            String leaseOwner,
+            Instant leaseUntil,
+            int attemptCount,
+            String feeTransactionRef,
+            UUID coreTraceNo,
+            String coreReferenceNo,
             DisbursementFailureReason failureReason) {
         return new DisbursementTransaction(
                 TRANSACTION_ID,
@@ -210,27 +322,57 @@ class DisbursementTransactionTest {
                 leaseUntil,
                 attemptCount,
                 feeTransactionRef,
+                coreTraceNo,
+                coreReferenceNo,
                 failureReason,
                 0,
                 NOW,
                 NOW);
     }
 
-    // Fills the fee result that the status needs, so a test breaks only one rule.
+    private static DisbursementTransaction completedWithCoreReferenceNo(String coreReferenceNo) {
+        return transaction(
+                DisbursementExecutionStatus.COMPLETED,
+                null, null, 1, FEE_TRANSACTION_REF, CORE_TRACE_NO, coreReferenceNo, null);
+    }
+
+    // Valid for every status, so a test breaks only one rule.
     private static DisbursementTransaction transactionWithValidResult(
             DisbursementExecutionStatus status,
             String leaseOwner,
             Instant leaseUntil) {
-        boolean hasFeeResult = status != DisbursementExecutionStatus.INIT
-                && status != DisbursementExecutionStatus.FAILED;
         return transaction(
                 status,
                 leaseOwner,
                 leaseUntil,
                 1,
-                hasFeeResult ? FEE_TRANSACTION_REF : null,
-                status == DisbursementExecutionStatus.FAILED
-                        ? DisbursementFailureReason.FEE_COLLECTION_DEFINITIVE_FAILURE
-                        : null);
+                feeRefFor(status),
+                coreTraceNoFor(status),
+                coreReferenceNoFor(status),
+                failureReasonFor(status));
+    }
+
+    private static String feeRefFor(DisbursementExecutionStatus status) {
+        boolean hasFeeResult = status != DisbursementExecutionStatus.INIT
+                && status != DisbursementExecutionStatus.FAILED;
+        return hasFeeResult ? FEE_TRANSACTION_REF : null;
+    }
+
+    private static UUID coreTraceNoFor(DisbursementExecutionStatus status) {
+        boolean coreStarted = status == DisbursementExecutionStatus.CORE_DISBURSING
+                || status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN
+                || status == DisbursementExecutionStatus.COMPLETED;
+        return coreStarted ? CORE_TRACE_NO : null;
+    }
+
+    private static String coreReferenceNoFor(DisbursementExecutionStatus status) {
+        return status == DisbursementExecutionStatus.COMPLETED ? CORE_REFERENCE_NO : null;
+    }
+
+    private static DisbursementFailureReason failureReasonFor(
+            DisbursementExecutionStatus status) {
+        return status == DisbursementExecutionStatus.FAILED
+                ? DisbursementFailureReason.FEE_COLLECTION_DEFINITIVE_FAILURE
+                : null;
     }
 }

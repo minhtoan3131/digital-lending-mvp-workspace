@@ -86,6 +86,53 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
         return recordResult(guard, DisbursementExecutionStatus.FAILED, null, reason, now);
     }
 
+    @Override
+    @Transactional
+    public Optional<DisbursementTransaction> recordCoreDispatching(
+            DisbursementExecutionGuard guard,
+            UUID coreTraceNo,
+            Instant now) {
+        requireGuardStatus(guard, DisbursementExecutionStatus.FEE_COLLECTED);
+        if (coreTraceNo == null) {
+            throw new IllegalArgumentException("coreTraceNo must not be null");
+        }
+        int updated = repository.recordCoreDispatching(
+                guard.disbursementTransactionId(),
+                guard.expectedVersion(),
+                guard.expectedStatus(),
+                guard.leaseOwner(),
+                DisbursementExecutionStatus.CORE_DISBURSING,
+                coreTraceNo,
+                now);
+        if (updated != 1) {
+            return Optional.empty();
+        }
+        // The update clears the persistence context, so this read gets the saved row.
+        return Optional.of(repository.findById(guard.disbursementTransactionId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Disbursement transaction was not found after the core dispatch save"))
+                .toDomain());
+    }
+
+    @Override
+    @Transactional
+    public boolean recordCoreBooked(
+            DisbursementExecutionGuard guard,
+            String coreReferenceNo,
+            Instant now) {
+        requireGuardStatus(guard, DisbursementExecutionStatus.CORE_DISBURSING);
+        DisbursementTransaction.requireCoreReferenceNo(coreReferenceNo);
+        return recordCoreResult(guard, DisbursementExecutionStatus.COMPLETED, coreReferenceNo, now);
+    }
+
+    @Override
+    @Transactional
+    public boolean recordCoreOutcomeUnknown(DisbursementExecutionGuard guard, Instant now) {
+        requireGuardStatus(guard, DisbursementExecutionStatus.CORE_DISBURSING);
+        return recordCoreResult(
+                guard, DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN, null, now);
+    }
+
     private DisbursementTransaction claim(UUID transactionId, DisbursementClaimRequest request) {
         DisbursementTransactionJpaEntity entity = repository.findById(transactionId)
                 .orElseThrow(() -> new IllegalStateException(
@@ -113,6 +160,30 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
                 failureReason,
                 now);
         return updated == 1;
+    }
+
+    private boolean recordCoreResult(
+            DisbursementExecutionGuard guard,
+            DisbursementExecutionStatus newStatus,
+            String coreReferenceNo,
+            Instant now) {
+        int updated = repository.recordCoreResult(
+                guard.disbursementTransactionId(),
+                guard.expectedVersion(),
+                guard.expectedStatus(),
+                guard.leaseOwner(),
+                newStatus,
+                coreReferenceNo,
+                now);
+        return updated == 1;
+    }
+
+    private static void requireGuardStatus(
+            DisbursementExecutionGuard guard,
+            DisbursementExecutionStatus requiredStatus) {
+        if (guard.expectedStatus() != requiredStatus) {
+            throw new IllegalArgumentException("The guard must expect status " + requiredStatus);
+        }
     }
 
     private static boolean hasNamedConstraint(Throwable exception, String expectedConstraint) {

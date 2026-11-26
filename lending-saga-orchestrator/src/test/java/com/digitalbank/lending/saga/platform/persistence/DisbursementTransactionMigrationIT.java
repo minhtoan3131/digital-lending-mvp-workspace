@@ -50,6 +50,8 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 "lease_until",
                 "attempt_count",
                 "fee_transaction_ref",
+                "core_trace_no",
+                "core_reference_no",
                 "failure_reason");
     }
 
@@ -249,6 +251,74 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 .hasMessageContaining("ck_disbursement_transaction_failure_reason_value");
     }
 
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED"})
+    void insert_ShouldRejectRow_WhenCoreTraceNoIsMissingAfterCoreTransferStarts(
+            DisbursementExecutionStatus status) {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), status.name(), null, null, 1,
+                "FEE-TX-1", null, coreReferenceNoFor(status.name()), null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_core_trace_presence");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "INIT", "FEE_COLLECTED", "FAILED"})
+    void insert_ShouldRejectRow_WhenCoreTraceNoIsSetBeforeCoreTransferStarts(
+            DisbursementExecutionStatus status) {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), status.name(), null, null, 1,
+                feeTransactionRefFor(status.name()), UUID.randomUUID(), null,
+                failureReasonFor(status.name())))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_core_trace_presence");
+    }
+
+    @Test
+    void insert_ShouldRejectRow_WhenCompletedTransactionHasNoCoreReferenceNo() {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), "COMPLETED", null, null, 1,
+                "FEE-TX-1", UUID.randomUUID(), null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_core_reference_presence");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {
+            "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN"})
+    void insert_ShouldRejectRow_WhenCoreReferenceNoIsSetBeforeCompleted(
+            DisbursementExecutionStatus status) {
+        UUID applicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                applicationId, UUID.randomUUID(), status.name(), null, null, 1,
+                "FEE-TX-1", UUID.randomUUID(), "CORE-1", null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_core_reference_presence");
+    }
+
+    @Test
+    void insert_ShouldRejectRow_WhenCoreTraceNoIsUsedTwice() {
+        UUID coreTraceNo = UUID.randomUUID();
+        insertRow(insertApplication(), UUID.randomUUID(), "CORE_DISBURSING", null, null, 1,
+                "FEE-TX-1", coreTraceNo, null, null);
+        UUID otherApplicationId = insertApplication();
+
+        assertThatThrownBy(() -> insertRow(
+                otherApplicationId, UUID.randomUUID(), "CORE_DISBURSING", null, null, 1,
+                "FEE-TX-1", coreTraceNo, null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("uk_disbursement_transaction_core_trace");
+    }
+
     private UUID insertApplication() {
         UUID applicationId = UUID.randomUUID();
         LoanApplicationRowFixture.insertApprovedSigned(jdbcTemplate, applicationId);
@@ -276,14 +346,39 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
             int attemptCount,
             String feeTransactionRef,
             String failureReason) {
+        insertRow(
+                applicationId,
+                feeOperationId,
+                status,
+                leaseOwner,
+                leaseUntil,
+                attemptCount,
+                feeTransactionRef,
+                coreTraceNoFor(status),
+                coreReferenceNoFor(status),
+                failureReason);
+    }
+
+    private void insertRow(
+            UUID applicationId,
+            UUID feeOperationId,
+            String status,
+            String leaseOwner,
+            Instant leaseUntil,
+            int attemptCount,
+            String feeTransactionRef,
+            UUID coreTraceNo,
+            String coreReferenceNo,
+            String failureReason) {
         jdbcTemplate.update(
                 """
                 INSERT INTO disbursement_transaction (
                     id, version, loan_application_id, execution_status,
                     fee_operation_id, correlation_id, created_at, updated_at,
-                    lease_owner, lease_until, attempt_count, fee_transaction_ref, failure_reason
+                    lease_owner, lease_until, attempt_count, fee_transaction_ref,
+                    core_trace_no, core_reference_no, failure_reason
                 )
-                VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 UUID.randomUUID(),
                 applicationId,
@@ -296,7 +391,18 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 leaseUntil == null ? null : Timestamp.from(leaseUntil),
                 attemptCount,
                 feeTransactionRef,
+                coreTraceNo,
+                coreReferenceNo,
                 failureReason);
+    }
+
+    private static UUID coreTraceNoFor(String status) {
+        return Set.of("CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED").contains(status)
+                ? UUID.randomUUID() : null;
+    }
+
+    private static String coreReferenceNoFor(String status) {
+        return "COMPLETED".equals(status) ? "CORE-1" : null;
     }
 
     private static String feeTransactionRefFor(String status) {

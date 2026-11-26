@@ -128,15 +128,22 @@ class DisbursementTransactionClaimIT extends AbstractSagaSpringBootIT {
     // Writes the status with SQL and adds the fields that the status needs.
     private void changeStatus(UUID transactionId, DisbursementExecutionStatus status) {
         boolean failed = status == DisbursementExecutionStatus.FAILED;
+        boolean coreStarted = status == DisbursementExecutionStatus.CORE_DISBURSING
+                || status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN
+                || status == DisbursementExecutionStatus.COMPLETED;
+        boolean completed = status == DisbursementExecutionStatus.COMPLETED;
         jdbcTemplate.update(
                 """
                 UPDATE disbursement_transaction
-                SET execution_status = ?, fee_transaction_ref = ?, failure_reason = ?
+                SET execution_status = ?, fee_transaction_ref = ?, failure_reason = ?,
+                    core_trace_no = ?, core_reference_no = ?
                 WHERE id = ?
                 """,
                 status.name(),
                 failed ? null : "FEE-TX-1",
                 failed ? "FEE_COLLECTION_DEFINITIVE_FAILURE" : null,
+                coreStarted ? UUID.randomUUID() : null,
+                completed ? "CORE-1" : null,
                 transactionId);
     }
 

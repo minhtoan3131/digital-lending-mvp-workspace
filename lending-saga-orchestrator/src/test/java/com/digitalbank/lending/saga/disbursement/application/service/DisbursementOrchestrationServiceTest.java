@@ -193,6 +193,8 @@ class DisbursementOrchestrationServiceTest {
                 1,
                 null,
                 null,
+                null,
+                null,
                 1,
                 CREATED_AT,
                 CREATED_AT);
@@ -209,6 +211,8 @@ class DisbursementOrchestrationServiceTest {
                 NOW.plusSeconds(15),
                 1,
                 "FEE-TXN-1",
+                null,
+                null,
                 null,
                 2,
                 CREATED_AT,

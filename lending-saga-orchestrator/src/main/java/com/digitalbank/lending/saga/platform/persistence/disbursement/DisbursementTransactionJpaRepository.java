@@ -63,4 +63,60 @@ interface DisbursementTransactionJpaRepository
             @Param("feeTransactionRef") String feeTransactionRef,
             @Param("failureReason") DisbursementFailureReason failureReason,
             @Param("now") Instant now);
+
+    /**
+     * Stores the core transfer reference and sets the new status. The lease is not changed.
+     * It changes the row only when the version, status and lease owner match and the lease has not
+     * ended. Returns 1 on success, 0 when the guard fails.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE DisbursementTransactionJpaEntity ticket
+            SET ticket.executionStatus = :newStatus,
+                ticket.coreTraceNo = :coreTraceNo,
+                ticket.updatedAt = :now,
+                ticket.version = ticket.version + 1
+            WHERE ticket.id = :ticketId
+              AND ticket.version = :expectedVersion
+              AND ticket.executionStatus = :expectedStatus
+              AND ticket.leaseOwner = :leaseOwner
+              AND ticket.leaseUntil > :now
+            """)
+    int recordCoreDispatching(
+            @Param("ticketId") UUID ticketId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("expectedStatus") DisbursementExecutionStatus expectedStatus,
+            @Param("leaseOwner") String leaseOwner,
+            @Param("newStatus") DisbursementExecutionStatus newStatus,
+            @Param("coreTraceNo") UUID coreTraceNo,
+            @Param("now") Instant now);
+
+    /**
+     * Stores the core result, sets the new status and releases the lease. The core reference is
+     * null when the result is not known. The fee reference is not touched. The guard is the same
+     * as in {@code recordCoreDispatching}.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE DisbursementTransactionJpaEntity ticket
+            SET ticket.executionStatus = :newStatus,
+                ticket.coreReferenceNo = :coreReferenceNo,
+                ticket.leaseOwner = NULL,
+                ticket.leaseUntil = NULL,
+                ticket.updatedAt = :now,
+                ticket.version = ticket.version + 1
+            WHERE ticket.id = :ticketId
+              AND ticket.version = :expectedVersion
+              AND ticket.executionStatus = :expectedStatus
+              AND ticket.leaseOwner = :leaseOwner
+              AND ticket.leaseUntil > :now
+            """)
+    int recordCoreResult(
+            @Param("ticketId") UUID ticketId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("expectedStatus") DisbursementExecutionStatus expectedStatus,
+            @Param("leaseOwner") String leaseOwner,
+            @Param("newStatus") DisbursementExecutionStatus newStatus,
+            @Param("coreReferenceNo") String coreReferenceNo,
+            @Param("now") Instant now);
 }

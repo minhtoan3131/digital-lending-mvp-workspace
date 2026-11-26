@@ -14,6 +14,10 @@ import java.util.UUID;
  *
  * <p>A worker holds the ticket with a lease until {@code leaseUntil}. The fee result fields stay
  * empty until the fee is collected or refused.</p>
+ *
+ * <p>{@code coreTraceNo} is the transfer reference sent to the core system. It is created once
+ * and never changes. {@code coreReferenceNo} is the core transaction ID. It exists only when the
+ * ticket is completed.</p>
  */
 public record DisbursementTransaction(
         UUID disbursementTransactionId,
@@ -25,6 +29,8 @@ public record DisbursementTransaction(
         Instant leaseUntil,
         int attemptCount,
         String feeTransactionRef,
+        UUID coreTraceNo,
+        String coreReferenceNo,
         DisbursementFailureReason failureReason,
         long version,
         Instant createdAt,
@@ -32,9 +38,15 @@ public record DisbursementTransaction(
 
     public static final int LEASE_OWNER_MAX_LENGTH = 128;
     public static final int FEE_TRANSACTION_REF_MAX_LENGTH = 64;
+    public static final int CORE_REFERENCE_NO_MAX_LENGTH = 64;
 
     private static final Set<DisbursementExecutionStatus> STATUSES_AFTER_FEE = EnumSet.of(
             DisbursementExecutionStatus.FEE_COLLECTED,
+            DisbursementExecutionStatus.CORE_DISBURSING,
+            DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
+            DisbursementExecutionStatus.COMPLETED);
+
+    private static final Set<DisbursementExecutionStatus> STATUSES_AFTER_CORE_START = EnumSet.of(
             DisbursementExecutionStatus.CORE_DISBURSING,
             DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
             DisbursementExecutionStatus.COMPLETED);
@@ -58,6 +70,8 @@ public record DisbursementTransaction(
             throw new IllegalArgumentException("attemptCount must not be negative");
         }
         requireValidFeeResult(executionStatus, feeTransactionRef);
+        requireValidCoreTrace(executionStatus, coreTraceNo);
+        requireValidCoreReference(executionStatus, coreReferenceNo);
         requireValidFailureReason(executionStatus, failureReason);
     }
 
@@ -76,6 +90,8 @@ public record DisbursementTransaction(
                 null,
                 null,
                 0,
+                null,
+                null,
                 null,
                 null,
                 0,
@@ -106,6 +122,17 @@ public record DisbursementTransaction(
         return value;
     }
 
+    /**
+     * Returns the value when it is a valid core reference: not blank and at most 64 characters.
+     */
+    public static String requireCoreReferenceNo(String value) {
+        if (value == null || value.isBlank() || value.length() > CORE_REFERENCE_NO_MAX_LENGTH) {
+            throw new IllegalArgumentException(
+                    "coreReferenceNo must not be blank and must have at most 64 characters");
+        }
+        return value;
+    }
+
     private static void requireValidLease(
             DisbursementExecutionStatus status,
             String leaseOwner,
@@ -131,6 +158,31 @@ public record DisbursementTransaction(
         } else if (STATUSES_AFTER_FEE.contains(status)) {
             throw new IllegalArgumentException(
                     "feeTransactionRef is required after the fee is collected");
+        }
+    }
+
+    private static void requireValidCoreTrace(
+            DisbursementExecutionStatus status,
+            UUID coreTraceNo) {
+        if (STATUSES_AFTER_CORE_START.contains(status) != (coreTraceNo != null)) {
+            throw new IllegalArgumentException(
+                    "coreTraceNo must be set if and only if the core transfer has started");
+        }
+        if (coreTraceNo != null) {
+            requireUuidV4(coreTraceNo, "coreTraceNo");
+        }
+    }
+
+    private static void requireValidCoreReference(
+            DisbursementExecutionStatus status,
+            String coreReferenceNo) {
+        boolean completed = status == DisbursementExecutionStatus.COMPLETED;
+        if (completed != (coreReferenceNo != null)) {
+            throw new IllegalArgumentException(
+                    "coreReferenceNo must be set if and only if the status is COMPLETED");
+        }
+        if (coreReferenceNo != null) {
+            requireCoreReferenceNo(coreReferenceNo);
         }
     }
 
