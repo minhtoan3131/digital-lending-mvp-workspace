@@ -69,4 +69,12 @@ public interface LoanApplicationStore {
      */
     boolean failDisbursement(FailDisbursementCommand command);
 
+    /**
+     * Moves a DISBURSING application to DISBURSED, only if its version is still the expected one.
+     *
+     * <p>{@code false} means no row changed. It does not say why. The caller treats it as a
+     * concurrent change and rolls back its own transaction.</p>
+     */
+    boolean completeDisbursement(CompleteDisbursementCommand command);
+
 }

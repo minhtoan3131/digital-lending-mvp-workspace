@@ -14,6 +14,7 @@ import com.digitalbank.lending.saga.audit.api.SecurityAuditResourceType;
 import com.digitalbank.lending.saga.loanapplication.api.ApplyContractSignatureCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ApplyUnderwritingDecisionCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ApplicationStateConflictException;
+import com.digitalbank.lending.saga.loanapplication.api.CompleteDisbursementCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
 import com.digitalbank.lending.saga.loanapplication.api.ContractOtpVerificationPort;
 import com.digitalbank.lending.saga.loanapplication.api.ContractOtpVerificationUnavailableException;
@@ -508,6 +509,12 @@ class SignLoanContractServiceTest {
         public boolean failDisbursement(FailDisbursementCommand command) {
             throw new UnsupportedOperationException(
                     "failDisbursement is not used by this test");
+        }
+
+        @Override
+        public boolean completeDisbursement(CompleteDisbursementCommand command) {
+            throw new UnsupportedOperationException(
+                    "completeDisbursement is not used by this test");
         }
     }
 

@@ -13,6 +13,7 @@ import com.digitalbank.lending.saga.audit.api.SecurityAuditReasonCode;
 import com.digitalbank.lending.saga.audit.api.SecurityAuditResourceType;
 import com.digitalbank.lending.saga.loanapplication.api.ApplyContractSignatureCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ApplyUnderwritingDecisionCommand;
+import com.digitalbank.lending.saga.loanapplication.api.CompleteDisbursementCommand;
 import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationQuery;
 import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationResult;
 import com.digitalbank.lending.saga.loanapplication.api.FailDisbursementCommand;
@@ -233,6 +234,12 @@ class GetLoanApplicationServiceTest {
         public boolean failDisbursement(FailDisbursementCommand command) {
             throw new UnsupportedOperationException(
                     "failDisbursement is not used by this test");
+        }
+
+        @Override
+        public boolean completeDisbursement(CompleteDisbursementCommand command) {
+            throw new UnsupportedOperationException(
+                    "completeDisbursement is not used by this test");
         }
     }
     /**
