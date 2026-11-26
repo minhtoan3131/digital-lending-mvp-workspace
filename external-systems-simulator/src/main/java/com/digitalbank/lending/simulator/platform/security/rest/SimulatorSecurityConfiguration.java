@@ -73,6 +73,8 @@ class SimulatorSecurityConfiguration {
                                         "CLIENT_" + properties.trustedBffClientId()
                                 )
                         ))
+                        .requestMatchers(HttpMethod.POST, "/simulator/v1/core/transactions")
+                        .hasAuthority("SCOPE_simulator.core.disburse")
                         .requestMatchers(HttpMethod.POST, "/simulator/v1/aml/screening-cases")
                         .access(AuthorizationManagers.allOf(
                                 AuthorityAuthorizationManager.hasAuthority(
