@@ -77,6 +77,17 @@ class DisbursementOrchestrationServiceTest {
         verifyNoInteractions(loanApplicationStore, feePort, transaction);
     }
 
+    /**
+     * Only a status with a step may run. Any other status stops before any read or call.
+     */
+    @Test
+    void execute_ShouldThrowWithoutAnyCall_WhenStatusHasNoStep() {
+        assertThatThrownBy(() -> service.execute(feeCollectedTicket()))
+                .isInstanceOf(IllegalStateException.class);
+
+        verifyNoInteractions(loanApplicationStore, feePort, transaction);
+    }
+
     @Test
     void execute_ShouldNotCallFee_WhenApplicationDoesNotExist() {
         given(loanApplicationStore.findById(APPLICATION_ID)).willReturn(Optional.empty());
@@ -183,6 +194,23 @@ class DisbursementOrchestrationServiceTest {
                 null,
                 null,
                 1,
+                CREATED_AT,
+                CREATED_AT);
+    }
+
+    private static DisbursementTransaction feeCollectedTicket() {
+        return new DisbursementTransaction(
+                TICKET_ID,
+                APPLICATION_ID,
+                DisbursementExecutionStatus.FEE_COLLECTED,
+                FEE_OPERATION_ID,
+                CORRELATION_ID,
+                "worker-a",
+                NOW.plusSeconds(15),
+                1,
+                "FEE-TXN-1",
+                null,
+                2,
                 CREATED_AT,
                 CREATED_AT);
     }

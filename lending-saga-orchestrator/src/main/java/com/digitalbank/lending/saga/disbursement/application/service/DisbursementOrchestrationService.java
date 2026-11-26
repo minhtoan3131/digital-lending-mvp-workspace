@@ -18,11 +18,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Collects the fee for one claimed disbursement transaction and saves the result.
+ * Runs the next step of one claimed disbursement transaction and saves the result.
  *
- * <p>It is not transactional on purpose. The fee call must run outside any database transaction.
- * Each save uses a short transaction in {@link DisbursementExecutionTransaction}. The class
- * assumes the transaction is a new one that the worker has just claimed.</p>
+ * <p>The step depends on the transaction status. A new transaction collects its fee.</p>
+ *
+ * <p>It is not transactional on purpose. A call to another system must run outside any database
+ * transaction. Each save uses a short transaction in {@link DisbursementExecutionTransaction}.
+ * The class assumes the worker has just claimed the transaction.</p>
  *
  * <p>It does not catch save errors. The worker handles them. Logs never contain the account, the
  * fee amount or a token.</p>
@@ -55,9 +57,18 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
     @Override
     public void execute(DisbursementTransaction ticket) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("Fee collection must start outside a transaction");
+            throw new IllegalStateException("A disbursement step must start outside a transaction");
         }
 
+        switch (ticket.executionStatus()) {
+            case INIT -> collectFee(ticket);
+            default -> throw new IllegalStateException(
+                    "The disbursement transaction has no step for status "
+                            + ticket.executionStatus());
+        }
+    }
+
+    private void collectFee(DisbursementTransaction ticket) {
         LoanApplicationData application =
                 loanApplicationStore.findById(ticket.loanApplicationId()).orElse(null);
         if (application == null

@@ -106,7 +106,7 @@ public final class DisbursementWorker {
         try {
             executeUseCase.execute(ticket);
         } catch (StaleDisbursementTransactionException exception) {
-            LOGGER.info("Fee result was not saved because the claim is no longer current. "
+            LOGGER.info("The result was not saved because the claim is no longer current. "
                             + "applicationId={}, ticketId={}, correlationId={}, ticketStatus={}",
                     ticket.loanApplicationId(),
                     ticket.disbursementTransactionId(),
