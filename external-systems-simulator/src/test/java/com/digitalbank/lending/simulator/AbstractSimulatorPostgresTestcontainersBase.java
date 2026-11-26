@@ -13,6 +13,7 @@ public abstract class AbstractSimulatorPostgresTestcontainersBase {
 
     private static final List<String> TABLES_TO_CLEAN = List.of(
             "simulator_fee_operation",
+            "simulator_core_transaction",
             "simulator_dms_object",
             "simulator_call_journal",
             "simulator_seed_record",
