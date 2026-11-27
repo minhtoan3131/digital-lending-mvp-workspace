@@ -5,5 +5,6 @@ public enum ServiceTokenOperation {
     CIC,
     EKYC,
     RULE,
-    FEE
+    FEE,
+    CORE_DISBURSE
 }

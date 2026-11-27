@@ -4,12 +4,15 @@ import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.platform.runtime.SagaRuntimeProperties;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import java.net.http.HttpClient;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
 /**
- * Creates the fee value and the gRPC channel for fee collection calls.
+ * Creates the fee value, the gRPC channel for fee calls and the REST client for core calls.
  */
 @Configuration(proxyBeanMethods = false)
 class DisbursementProviderConfiguration {
@@ -36,5 +39,23 @@ class DisbursementProviderConfiguration {
             builder.usePlaintext();
         }
         return builder.build();
+    }
+
+    @Bean
+    @Qualifier("disbursementSimulatorRestClient")
+    RestClient disbursementSimulatorRestClient(
+            RestClient.Builder builder,
+            SagaRuntimeProperties runtimeProperties,
+            DisbursementProviderProperties providerProperties) {
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(providerProperties.restConnectTimeout())
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(providerProperties.restResponseTimeout());
+
+        return builder
+                .baseUrl(runtimeProperties.downstream().simulatorBaseUrl())
+                .requestFactory(requestFactory)
+                .build();
     }
 }

@@ -441,6 +441,16 @@ class SagaArchitectureTest {
                     .allowEmptyShould(true);
 
     @ArchTest
+    static final ArchRule disbursement_core_must_not_depend_on_service_token =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            "..disbursement.domain..",
+                            "..disbursement.application..")
+                    .should().dependOnClassesThat()
+                    .resideInAPackage("..platform.security.m2m..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
     static final ArchRule disbursement_orchestration_must_not_be_transactional =
             noClasses()
                     .that().haveSimpleName("DisbursementOrchestrationService")

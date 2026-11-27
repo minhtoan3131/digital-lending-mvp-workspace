@@ -290,7 +290,10 @@ class SimulatorFeeCollectionAdapterTest {
         return new SimulatorFeeCollectionAdapter(
                 channel,
                 tokenProvider,
-                new DisbursementProviderProperties(deadline));
+                new DisbursementProviderProperties(
+                        deadline,
+                        Duration.ofMillis(500),
+                        Duration.ofSeconds(2)));
     }
 
     private static ServiceToken validToken() {

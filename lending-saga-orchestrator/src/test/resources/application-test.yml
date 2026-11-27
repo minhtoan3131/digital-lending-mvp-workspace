@@ -81,6 +81,7 @@ digital-lending:
         ekyc: simulator.ekyc.invoke
         rule: simulator.rule.invoke
         fee: simulator.fee.invoke
+        core-disburse: simulator.core.disburse
 
     underwriting-provider:
       rest-connect-timeout: 500ms
@@ -89,6 +90,8 @@ digital-lending:
 
     disbursement-provider:
       grpc-deadline: 2s
+      rest-connect-timeout: 500ms
+      rest-response-timeout: 2s
 
     disbursement-fee:
       amount: 100000

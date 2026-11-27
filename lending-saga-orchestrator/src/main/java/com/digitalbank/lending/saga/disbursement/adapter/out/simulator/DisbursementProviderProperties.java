@@ -4,22 +4,31 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Network limits for fee collection calls. The upper limit stops a bad setting from holding a
- * worker for too long.
+ * Network limits for fee collection (gRPC) and core transfer (REST) calls. The upper limit stops
+ * a bad setting from holding a worker for too long.
  */
 @ConfigurationProperties(prefix = "digital-lending.saga.disbursement-provider")
-public record DisbursementProviderProperties(Duration grpcDeadline) {
+public record DisbursementProviderProperties(
+        Duration grpcDeadline,
+        Duration restConnectTimeout,
+        Duration restResponseTimeout) {
 
-    static final Duration MAX_GRPC_DEADLINE = Duration.ofSeconds(30);
+    static final Duration MAX_NETWORK_TIMEOUT = Duration.ofSeconds(30);
 
     public DisbursementProviderProperties {
-        if (grpcDeadline == null || grpcDeadline.isZero() || grpcDeadline.isNegative()) {
+        requirePositiveAndBounded(grpcDeadline, "grpc-deadline");
+        requirePositiveAndBounded(restConnectTimeout, "rest-connect-timeout");
+        requirePositiveAndBounded(restResponseTimeout, "rest-response-timeout");
+    }
+
+    private static void requirePositiveAndBounded(Duration value, String property) {
+        if (value == null || value.isZero() || value.isNegative()) {
             throw new IllegalStateException(
-                    "disbursement-provider.grpc-deadline must be positive");
+                    "disbursement-provider." + property + " must be positive");
         }
-        if (grpcDeadline.compareTo(MAX_GRPC_DEADLINE) > 0) {
+        if (value.compareTo(MAX_NETWORK_TIMEOUT) > 0) {
             throw new IllegalStateException(
-                    "disbursement-provider.grpc-deadline must not exceed 30 seconds");
+                    "disbursement-provider." + property + " must not exceed 30 seconds");
         }
     }
 }

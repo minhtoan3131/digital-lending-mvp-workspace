@@ -8,7 +8,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Checks that the lease is long enough for one fee call. Each value is already checked by itself.
+ * Checks that the lease is long enough for the longest provider call: the fee call or the core
+ * call. Each value is already checked by itself.
  */
 @Component
 final class DisbursementProviderConfigurationValidator implements ApplicationRunner {
@@ -40,14 +41,19 @@ final class DisbursementProviderConfigurationValidator implements ApplicationRun
 
         Duration tokenBudget = tokenProperties.connectTimeout()
                 .plus(tokenProperties.responseTimeout());
+        Duration feeCallBudget = providerProperties.grpcDeadline();
+        Duration coreCallBudget = providerProperties.restConnectTimeout()
+                .plus(providerProperties.restResponseTimeout());
+        Duration longestCallBudget =
+                feeCallBudget.compareTo(coreCallBudget) >= 0 ? feeCallBudget : coreCallBudget;
         Duration minimumSafeLease = tokenBudget
-                .plus(providerProperties.grpcDeadline())
+                .plus(longestCallBudget)
                 .plus(workerProperties.leaseSafetyMargin());
 
         if (workerProperties.leaseDuration().compareTo(minimumSafeLease) <= 0) {
             throw new IllegalStateException(
                     "disbursement-worker.lease-duration must be greater than "
-                            + "token budget + fee call deadline + lease-safety-margin");
+                            + "token budget + longest provider call + lease-safety-margin");
         }
     }
 }

@@ -129,7 +129,8 @@ class UnderwritingRuntimeConfigurationValidatorTest {
                         "simulator.cic.invoke",
                         "simulator.ekyc.invoke",
                         "simulator.rule.invoke",
-                        "simulator.fee.invoke"));
+                        "simulator.fee.invoke",
+                        "simulator.core.disburse"));
     }
 
     /**

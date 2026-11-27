@@ -112,6 +112,9 @@ class KeycloakClientCredentialsTokenProviderTest {
         server.enqueue(json("""
                 {"access_token":"fee-token","token_type":"Bearer","expires_in":300}
                 """));
+        server.enqueue(json("""
+                {"access_token":"core-token","token_type":"Bearer","expires_in":300}
+                """));
         KeycloakClientCredentialsTokenProvider provider = provider();
 
         ServiceToken aml = provider.getToken(ServiceTokenOperation.AML);
@@ -119,12 +122,14 @@ class KeycloakClientCredentialsTokenProviderTest {
         ServiceToken ekyc = provider.getToken(ServiceTokenOperation.EKYC);
         ServiceToken rule = provider.getToken(ServiceTokenOperation.RULE);
         ServiceToken fee = provider.getToken(ServiceTokenOperation.FEE);
+        ServiceToken core = provider.getToken(ServiceTokenOperation.CORE_DISBURSE);
 
         assertThat(aml.accessToken()).isEqualTo("aml-token");
         assertThat(cic.accessToken()).isEqualTo("cic-token");
         assertThat(ekyc.accessToken()).isEqualTo("ekyc-token");
         assertThat(rule.accessToken()).isEqualTo("rule-token");
         assertThat(fee.accessToken()).isEqualTo("fee-token");
+        assertThat(core.accessToken()).isEqualTo("core-token");
         assertThat(server.takeRequest().getBody().readUtf8())
                 .contains("scope=simulator.aml.invoke");
         assertThat(server.takeRequest().getBody().readUtf8())
@@ -135,10 +140,12 @@ class KeycloakClientCredentialsTokenProviderTest {
                 .contains("scope=simulator.rule.invoke");
         assertThat(server.takeRequest().getBody().readUtf8())
                 .contains("scope=simulator.fee.invoke");
+        assertThat(server.takeRequest().getBody().readUtf8())
+                .contains("scope=simulator.core.disburse");
 
         assertThat(provider.getToken(ServiceTokenOperation.AML)).isSameAs(aml);
         assertThat(provider.getToken(ServiceTokenOperation.CIC)).isSameAs(cic);
-        assertThat(server.getRequestCount()).isEqualTo(5);
+        assertThat(server.getRequestCount()).isEqualTo(6);
     }
 
 
@@ -269,7 +276,8 @@ class KeycloakClientCredentialsTokenProviderTest {
                         "simulator.cic.invoke",
                         "simulator.ekyc.invoke",
                         "simulator.rule.invoke",
-                        "simulator.fee.invoke"));
+                        "simulator.fee.invoke",
+                        "simulator.core.disburse"));
     }
 
     /**

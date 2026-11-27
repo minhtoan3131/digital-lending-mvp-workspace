@@ -10,8 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Protects the startup rules for the fee value and the fee call deadline. A bad value must stop
- * the application from starting.
+ * Protects the startup rules for the fee value and the provider call limits.
  */
 class DisbursementProviderConfigurationTest {
 
@@ -42,21 +41,43 @@ class DisbursementProviderConfigurationTest {
     }
 
     @Test
-    void providerProperties_ShouldAcceptDeadline_WhenDeadlineIsPositiveAndBounded() {
-        assertThat(new DisbursementProviderProperties(Duration.ofSeconds(2)).grpcDeadline())
-                .isEqualTo(Duration.ofSeconds(2));
+    void providerProperties_ShouldKeepTimeouts_WhenValuesArePositiveAndBounded() {
+        DisbursementProviderProperties properties = new DisbursementProviderProperties(
+                Duration.ofSeconds(2),
+                Duration.ofMillis(500),
+                Duration.ofSeconds(3));
+
+        assertThat(properties.grpcDeadline()).isEqualTo(Duration.ofSeconds(2));
+        assertThat(properties.restConnectTimeout()).isEqualTo(Duration.ofMillis(500));
+        assertThat(properties.restResponseTimeout()).isEqualTo(Duration.ofSeconds(3));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"PT0S", "-PT1S", "PT31S"})
-    void providerProperties_ShouldFail_WhenDeadlineIsNotPositiveOrTooLong(String deadline) {
-        assertThatThrownBy(() -> new DisbursementProviderProperties(Duration.parse(deadline)))
-                .isInstanceOf(IllegalStateException.class);
+    void providerProperties_ShouldFail_WhenATimeoutIsNotPositiveOrTooLong(String value) {
+        Duration bad = Duration.parse(value);
+        Duration good = Duration.ofSeconds(2);
+
+        assertThatThrownBy(() -> new DisbursementProviderProperties(bad, good, good))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("grpc-deadline");
+        assertThatThrownBy(() -> new DisbursementProviderProperties(good, bad, good))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("rest-connect-timeout");
+        assertThatThrownBy(() -> new DisbursementProviderProperties(good, good, bad))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("rest-response-timeout");
     }
 
     @Test
-    void providerProperties_ShouldFail_WhenDeadlineIsMissing() {
-        assertThatThrownBy(() -> new DisbursementProviderProperties(null))
+    void providerProperties_ShouldFail_WhenATimeoutIsMissing() {
+        Duration good = Duration.ofSeconds(2);
+
+        assertThatThrownBy(() -> new DisbursementProviderProperties(null, good, good))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new DisbursementProviderProperties(good, null, good))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new DisbursementProviderProperties(good, good, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

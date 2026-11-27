@@ -9,8 +9,9 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 /**
- * Protects the rule that the lease must be longer than one fee call. With a token budget of 2.5
- * seconds, a fee deadline of 2 seconds and a margin of 1 second, the minimum is 5.5 seconds.
+ * Protects the rule that the lease must be longer than the longest provider call. With a token
+ * budget of 2.5 seconds, a fee deadline of 2 seconds and a margin of 1 second, the minimum is
+ * 5.5 seconds. A core call of 2.5 seconds raises it to 6 seconds.
  */
 class DisbursementProviderConfigurationValidatorTest {
 
@@ -50,9 +51,45 @@ class DisbursementProviderConfigurationValidatorTest {
                 .hasMessageContaining("lease-duration");
     }
 
+    @Test
+    void validate_ShouldRejectConfiguration_WhenLeaseFitsFeeCallButNotCoreCall() {
+        DisbursementProviderConfigurationValidator validator = validator(
+                Duration.ofMillis(6_000),
+                Duration.ofSeconds(1),
+                Duration.ofMillis(500),
+                Duration.ofSeconds(2));
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("lease-duration");
+    }
+
+    @Test
+    void validate_ShouldAcceptConfiguration_WhenLeaseIsJustAboveCoreMinimum() {
+        DisbursementProviderConfigurationValidator validator = validator(
+                Duration.ofMillis(6_001),
+                Duration.ofSeconds(1),
+                Duration.ofMillis(500),
+                Duration.ofSeconds(2));
+
+        assertThatCode(validator::validate).doesNotThrowAnyException();
+    }
+
     private static DisbursementProviderConfigurationValidator validator(
             Duration leaseDuration,
             Duration feeDeadline) {
+        return validator(
+                leaseDuration,
+                feeDeadline,
+                Duration.ofMillis(100),
+                Duration.ofMillis(500));
+    }
+
+    private static DisbursementProviderConfigurationValidator validator(
+            Duration leaseDuration,
+            Duration feeDeadline,
+            Duration coreConnectTimeout,
+            Duration coreResponseTimeout) {
         return new DisbursementProviderConfigurationValidator(
                 new DisbursementWorkerProperties(
                         true,
@@ -61,7 +98,10 @@ class DisbursementProviderConfigurationValidatorTest {
                         10,
                         leaseDuration,
                         Duration.ofSeconds(1)),
-                new DisbursementProviderProperties(feeDeadline),
+                new DisbursementProviderProperties(
+                        feeDeadline,
+                        coreConnectTimeout,
+                        coreResponseTimeout),
                 tokenProperties());
     }
 
@@ -75,6 +115,7 @@ class DisbursementProviderConfigurationValidatorTest {
                         "simulator.cic.invoke",
                         "simulator.ekyc.invoke",
                         "simulator.rule.invoke",
-                        "simulator.fee.invoke"));
+                        "simulator.fee.invoke",
+                        "simulator.core.disburse"));
     }
 }

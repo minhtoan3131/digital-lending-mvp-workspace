@@ -115,6 +115,11 @@
       "name": "simulator.fee.invoke",
       "protocol": "openid-connect",
       "description": "Invoke disbursement fee collection in the Simulator"
+    },
+    {
+      "name": "simulator.core.disburse",
+      "protocol": "openid-connect",
+      "description": "Send disbursement transfers to the Simulator core system"
     }
   ],
 
@@ -314,7 +319,8 @@
         "simulator.cic.invoke",
         "simulator.ekyc.invoke",
         "simulator.rule.invoke",
-        "simulator.fee.invoke"
+        "simulator.fee.invoke",
+        "simulator.core.disburse"
       ],
       "protocolMappers": [
         {

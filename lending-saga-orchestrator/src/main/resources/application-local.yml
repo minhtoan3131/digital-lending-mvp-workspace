@@ -84,6 +84,7 @@ digital-lending:
         ekyc: ${SAGA_EKYC_TOKEN_SCOPE:simulator.ekyc.invoke}
         rule: ${SAGA_RULE_TOKEN_SCOPE:simulator.rule.invoke}
         fee: ${SAGA_FEE_TOKEN_SCOPE:simulator.fee.invoke}
+        core-disburse: ${SAGA_CORE_DISBURSE_TOKEN_SCOPE:simulator.core.disburse}
 
     underwriting-provider:
       rest-connect-timeout: ${SAGA_UNDERWRITING_REST_CONNECT_TIMEOUT:500ms}
@@ -92,6 +93,8 @@ digital-lending:
 
     disbursement-provider:
       grpc-deadline: ${SAGA_DISBURSEMENT_GRPC_DEADLINE:2s}
+      rest-connect-timeout: ${SAGA_DISBURSEMENT_REST_CONNECT_TIMEOUT:500ms}
+      rest-response-timeout: ${SAGA_DISBURSEMENT_REST_RESPONSE_TIMEOUT:2s}
 
     disbursement-fee:
       amount: ${SAGA_DISBURSEMENT_FEE_AMOUNT:100000}
