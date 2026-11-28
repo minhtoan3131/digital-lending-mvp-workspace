@@ -3,18 +3,29 @@ package com.digitalbank.lending.saga.disbursement.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.digitalbank.lending.saga.disbursement.application.port.out.CollectDisbursementFeePort;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementPreparation;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementRequest;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementResult;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementUnknownReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.DisburseThroughCorePort;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
@@ -33,11 +44,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Protects the order and the branches of fee collection. The tests need no Spring and no
- * database. The stores, the transaction and the fee port are mocks.
+ * Protects the order and the branches of the fee step and the core step. The tests need no Spring
+ * and no database. The stores, the transaction and the ports are mocks.
  */
 class DisbursementOrchestrationServiceTest {
 
@@ -52,15 +64,20 @@ class DisbursementOrchestrationServiceTest {
     private static final Instant CREATED_AT = Instant.parse("2026-11-20T10:00:00Z");
     private static final Instant NOW = Instant.parse("2026-11-20T10:00:05Z");
     private static final DisbursementFee FEE = new DisbursementFee(100_000L, "VND");
+    private static final UUID CORE_TRACE_NO =
+            UUID.fromString("55555555-5555-4555-8555-555555555555");
+    private static final PreparedCoreDisbursement PREPARED = new PreparedCoreDisbursement() { };
 
     private final LoanApplicationStore loanApplicationStore = mock(LoanApplicationStore.class);
     private final CollectDisbursementFeePort feePort = mock(CollectDisbursementFeePort.class);
+    private final DisburseThroughCorePort corePort = mock(DisburseThroughCorePort.class);
     private final DisbursementExecutionTransaction transaction =
             mock(DisbursementExecutionTransaction.class);
     private final DisbursementOrchestrationService service = new DisbursementOrchestrationService(
             loanApplicationStore,
             feePort,
             FEE,
+            corePort,
             transaction,
             Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -74,18 +91,35 @@ class DisbursementOrchestrationServiceTest {
             TransactionSynchronizationManager.setActualTransactionActive(false);
         }
 
-        verifyNoInteractions(loanApplicationStore, feePort, transaction);
+        verifyNoInteractions(loanApplicationStore, feePort, corePort, transaction);
+    }
+
+    @Test
+    void execute_ShouldFailBeforeMark_WhenCallerAlreadyHasTransactionForCoreStep() {
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            assertThatThrownBy(() -> service.execute(feeCollectedTicket()))
+                    .isInstanceOf(IllegalStateException.class);
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
+
+        verifyNoInteractions(loanApplicationStore, feePort, corePort, transaction);
     }
 
     /**
      * Only a status with a step may run. Any other status stops before any read or call.
      */
-    @Test
-    void execute_ShouldThrowWithoutAnyCall_WhenStatusHasNoStep() {
-        assertThatThrownBy(() -> service.execute(feeCollectedTicket()))
+    @ParameterizedTest
+    @EnumSource(
+            value = DisbursementExecutionStatus.class,
+            names = {"CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED", "FAILED"})
+    void execute_ShouldThrowWithoutAnyCall_WhenStatusHasNoStep(
+            DisbursementExecutionStatus status) {
+        assertThatThrownBy(() -> service.execute(ticketWithStatus(status)))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(loanApplicationStore, feePort, transaction);
+        verifyNoInteractions(loanApplicationStore, feePort, corePort, transaction);
     }
 
     @Test
@@ -175,10 +209,145 @@ class DisbursementOrchestrationServiceTest {
                 .isInstanceOf(StaleDisbursementTransactionException.class);
     }
 
+    @Test
+    void execute_ShouldNotPrepareCore_WhenApplicationDoesNotExistForCoreStep() {
+        given(loanApplicationStore.findById(APPLICATION_ID)).willReturn(Optional.empty());
+
+        service.execute(feeCollectedTicket());
+
+        verifyNoInteractions(corePort, transaction);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = LoanApplicationStatus.class,
+            names = "DISBURSING",
+            mode = EnumSource.Mode.EXCLUDE)
+    void execute_ShouldNotPrepareCore_WhenApplicationIsNotDisbursing(
+            LoanApplicationStatus status) {
+        given(loanApplicationStore.findById(APPLICATION_ID))
+                .willReturn(Optional.of(application(status)));
+
+        service.execute(feeCollectedTicket());
+
+        verifyNoInteractions(corePort, transaction);
+    }
+
+    @Test
+    void execute_ShouldSaveNothingAndSendNothing_WhenCoreIsUnavailable() {
+        givenDisbursingApplication();
+        given(corePort.prepare()).willReturn(new CoreDisbursementPreparation.Unavailable());
+
+        service.execute(feeCollectedTicket());
+
+        verify(corePort, never()).send(any(), any());
+        verifyNoInteractions(transaction);
+    }
+
+    /**
+     * The order is the promise: token, then the committed mark, then the send, then the save.
+     */
+    @Test
+    void execute_ShouldSaveBookedResult_WhenCoreBooksTheTransfer() {
+        LoanApplicationData application = givenDisbursingApplication();
+        DisbursementTransaction ticket = feeCollectedTicket();
+        DisbursementTransaction dispatched =
+                ticketWithStatus(DisbursementExecutionStatus.CORE_DISBURSING);
+        givenCoreReady();
+        given(transaction.recordCoreDispatching(ticket, NOW)).willReturn(dispatched);
+        given(corePort.send(eq(PREPARED), any()))
+                .willReturn(new CoreDisbursementResult.Booked("CORE-1"));
+
+        service.execute(ticket);
+
+        InOrder inOrder = inOrder(corePort, transaction);
+        inOrder.verify(corePort).prepare();
+        inOrder.verify(transaction).recordCoreDispatching(ticket, NOW);
+        inOrder.verify(corePort).send(eq(PREPARED), any());
+        inOrder.verify(transaction).recordCoreBooked(dispatched, "CORE-1", application, NOW);
+        verifyNoMoreInteractions(transaction);
+    }
+
+    @Test
+    void execute_ShouldSendApprovedAmountAndSavedTransferId_WhenCoreStepRuns() {
+        given(loanApplicationStore.findById(APPLICATION_ID))
+                .willReturn(Optional.of(
+                        application(LoanApplicationStatus.DISBURSING, 40_000_000L)));
+        DisbursementTransaction ticket = feeCollectedTicket();
+        givenCoreReady();
+        given(transaction.recordCoreDispatching(ticket, NOW))
+                .willReturn(ticketWithStatus(DisbursementExecutionStatus.CORE_DISBURSING));
+        given(corePort.send(eq(PREPARED), any()))
+                .willReturn(new CoreDisbursementResult.Unknown(
+                        CoreDisbursementUnknownReason.TIMEOUT));
+
+        service.execute(ticket);
+
+        verify(corePort).send(PREPARED, new CoreDisbursementRequest(
+                CORE_TRACE_NO, "ACC-000001", 40_000_000L, CORRELATION_ID));
+    }
+
+    @ParameterizedTest
+    @EnumSource(CoreDisbursementUnknownReason.class)
+    void execute_ShouldSaveUnknownResult_WhenCoreResultIsUnknown(
+            CoreDisbursementUnknownReason reason) {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket = feeCollectedTicket();
+        DisbursementTransaction dispatched =
+                ticketWithStatus(DisbursementExecutionStatus.CORE_DISBURSING);
+        givenCoreReady();
+        given(transaction.recordCoreDispatching(ticket, NOW)).willReturn(dispatched);
+        given(corePort.send(eq(PREPARED), any()))
+                .willReturn(new CoreDisbursementResult.Unknown(reason));
+
+        service.execute(ticket);
+
+        verify(transaction).recordCoreOutcomeUnknown(dispatched, NOW);
+        verify(transaction, never()).recordCoreBooked(any(), any(), any(), any());
+    }
+
+    @Test
+    void execute_ShouldNotSend_WhenMarkIsStale() {
+        givenDisbursingApplication();
+        givenCoreReady();
+        given(transaction.recordCoreDispatching(any(), any()))
+                .willThrow(new StaleDisbursementTransactionException());
+
+        assertThatThrownBy(() -> service.execute(feeCollectedTicket()))
+                .isInstanceOf(StaleDisbursementTransactionException.class);
+
+        verify(corePort, never()).send(any(), any());
+    }
+
+    /**
+     * The money has moved, so a stale save must not stop the worker or ask for another send.
+     */
+    @Test
+    void execute_ShouldNotThrow_WhenBookedResultIsStale() {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket = feeCollectedTicket();
+        givenCoreReady();
+        given(transaction.recordCoreDispatching(ticket, NOW))
+                .willReturn(ticketWithStatus(DisbursementExecutionStatus.CORE_DISBURSING));
+        given(corePort.send(eq(PREPARED), any()))
+                .willReturn(new CoreDisbursementResult.Booked("CORE-1"));
+        willThrow(new StaleDisbursementTransactionException())
+                .given(transaction).recordCoreBooked(any(), any(), any(), any());
+
+        service.execute(ticket);
+
+        verify(corePort, times(1)).send(any(), any());
+        verify(transaction, never()).recordCoreOutcomeUnknown(any(), any());
+    }
+
     private LoanApplicationData givenDisbursingApplication() {
         LoanApplicationData application = application(LoanApplicationStatus.DISBURSING);
         given(loanApplicationStore.findById(APPLICATION_ID)).willReturn(Optional.of(application));
         return application;
+    }
+
+    private void givenCoreReady() {
+        given(corePort.prepare()).willReturn(new CoreDisbursementPreparation.Ready(PREPARED));
     }
 
     private static DisbursementTransaction claimedTicket() {
@@ -201,19 +370,30 @@ class DisbursementOrchestrationServiceTest {
     }
 
     private static DisbursementTransaction feeCollectedTicket() {
+        return ticketWithStatus(DisbursementExecutionStatus.FEE_COLLECTED);
+    }
+
+    private static DisbursementTransaction ticketWithStatus(DisbursementExecutionStatus status) {
+        boolean finished = status == DisbursementExecutionStatus.FAILED
+                || status == DisbursementExecutionStatus.COMPLETED;
+        boolean failed = status == DisbursementExecutionStatus.FAILED;
+        boolean coreStarted = status == DisbursementExecutionStatus.CORE_DISBURSING
+                || status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN
+                || status == DisbursementExecutionStatus.COMPLETED;
+
         return new DisbursementTransaction(
                 TICKET_ID,
                 APPLICATION_ID,
-                DisbursementExecutionStatus.FEE_COLLECTED,
+                status,
                 FEE_OPERATION_ID,
                 CORRELATION_ID,
-                "worker-a",
-                NOW.plusSeconds(15),
+                finished ? null : "worker-a",
+                finished ? null : NOW.plusSeconds(15),
                 1,
-                "FEE-TXN-1",
-                null,
-                null,
-                null,
+                failed ? null : "FEE-TXN-1",
+                coreStarted ? CORE_TRACE_NO : null,
+                status == DisbursementExecutionStatus.COMPLETED ? "CORE-1" : null,
+                failed ? DisbursementFailureReason.FEE_COLLECTION_DEFINITIVE_FAILURE : null,
                 2,
                 CREATED_AT,
                 CREATED_AT);
@@ -224,13 +404,19 @@ class DisbursementOrchestrationServiceTest {
                 && status != LoanApplicationStatus.MANUAL_REVIEW
                 && status != LoanApplicationStatus.REJECTED;
 
+        return application(status, hasApprovedAmount ? 50_000_000L : null);
+    }
+
+    private static LoanApplicationData application(
+            LoanApplicationStatus status,
+            Long approvedAmount) {
         return new LoanApplicationData(
                 APPLICATION_ID,
                 "customer-user-001",
                 "CIF000001",
                 "CONSUMER_CASH_LOAN_V1",
                 50_000_000L,
-                hasApprovedAmount ? 50_000_000L : null,
+                approvedAmount,
                 "VND",
                 24,
                 "Personal expenses",

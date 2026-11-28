@@ -18,14 +18,14 @@ interface DisbursementTransactionJpaRepository
         extends JpaRepository<DisbursementTransactionJpaEntity, UUID> {
 
     /**
-     * Finds and locks the oldest INIT transaction that nobody holds or whose lease has ended.
-     * "FOR UPDATE SKIP LOCKED" makes a worker skip a row that another worker has locked, so
-     * workers do not wait for each other.
+     * Finds and locks the oldest INIT or FEE_COLLECTED transaction that nobody holds or whose
+     * lease has ended. "FOR UPDATE SKIP LOCKED" makes a worker skip a row that another worker has
+     * locked, so workers do not wait for each other.
      */
     @Query(value = """
             SELECT id
             FROM disbursement_transaction
-            WHERE execution_status = 'INIT'
+            WHERE execution_status IN ('INIT', 'FEE_COLLECTED')
               AND (lease_until IS NULL OR lease_until <= :now)
             ORDER BY created_at, id
             FOR UPDATE SKIP LOCKED

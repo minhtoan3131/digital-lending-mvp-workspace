@@ -6,8 +6,8 @@ import java.util.Optional;
 public interface ClaimDisbursementTransactionUseCase {
 
     /**
-     * Gives the oldest new transaction to the worker, or returns empty when there is none. A
-     * returned transaction has a committed lease.
+     * Gives the oldest transaction that waits for a step to the worker, or returns empty when
+     * there is none. A returned transaction has a committed lease.
      */
     Optional<DisbursementTransaction> claimNext(ClaimDisbursementTransactionCommand command);
 }

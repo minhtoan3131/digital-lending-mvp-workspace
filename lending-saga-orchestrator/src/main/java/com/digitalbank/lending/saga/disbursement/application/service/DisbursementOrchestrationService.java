@@ -2,11 +2,17 @@ package com.digitalbank.lending.saga.disbursement.application.service;
 
 import com.digitalbank.lending.saga.disbursement.application.port.in.ExecuteDisbursementUseCase;
 import com.digitalbank.lending.saga.disbursement.application.port.out.CollectDisbursementFeePort;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementPreparation;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementRequest;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementResult;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementUnknownReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.DisburseThroughCorePort;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
@@ -20,14 +26,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * Runs the next step of one claimed disbursement transaction and saves the result.
  *
- * <p>The step depends on the transaction status. A new transaction collects its fee.</p>
+ * <p>The step depends on the transaction status. A new transaction collects its fee. A transaction
+ * with the fee collected sends the transfer to the core system, at most once.</p>
  *
  * <p>It is not transactional on purpose. A call to another system must run outside any database
  * transaction. Each save uses a short transaction in {@link DisbursementExecutionTransaction}.
  * The class assumes the worker has just claimed the transaction.</p>
  *
- * <p>It does not catch save errors. The worker handles them. Logs never contain the account, the
- * fee amount or a token.</p>
+ * <p>It does not catch save errors. The worker handles them. One case is the exception: when the
+ * core system booked the transfer but the result cannot be saved, it logs a warning and returns.
+ * Logs never contain the account, an amount or a token.</p>
  */
 @Component
 final class DisbursementOrchestrationService implements ExecuteDisbursementUseCase {
@@ -38,6 +46,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
     private final LoanApplicationStore loanApplicationStore;
     private final CollectDisbursementFeePort feePort;
     private final DisbursementFee fee;
+    private final DisburseThroughCorePort corePort;
     private final DisbursementExecutionTransaction transaction;
     private final Clock clock;
 
@@ -45,11 +54,13 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
             LoanApplicationStore loanApplicationStore,
             CollectDisbursementFeePort feePort,
             DisbursementFee fee,
+            DisburseThroughCorePort corePort,
             DisbursementExecutionTransaction transaction,
             Clock clock) {
         this.loanApplicationStore = loanApplicationStore;
         this.feePort = feePort;
         this.fee = fee;
+        this.corePort = corePort;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -62,6 +73,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
 
         switch (ticket.executionStatus()) {
             case INIT -> collectFee(ticket);
+            case FEE_COLLECTED -> disburseThroughCore(ticket);
             default -> throw new IllegalStateException(
                     "The disbursement transaction has no step for status "
                             + ticket.executionStatus());
@@ -100,6 +112,85 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
         }
     }
 
+    private void disburseThroughCore(DisbursementTransaction ticket) {
+        LoanApplicationData application =
+                loanApplicationStore.findById(ticket.loanApplicationId()).orElse(null);
+        if (application == null
+                || application.applicationStatus() != LoanApplicationStatus.DISBURSING) {
+            logCoreApplicationNotReady(ticket, application);
+            return;
+        }
+
+        // The token comes before the mark. A token error then sends nothing and leaves no mark.
+        if (!(corePort.prepare() instanceof CoreDisbursementPreparation.Ready ready)) {
+            logCoreUnavailable(ticket);
+            return;
+        }
+
+        // The mark is committed before the order is sent. Later saves use the ticket it returns.
+        DisbursementTransaction dispatched =
+                transaction.recordCoreDispatching(ticket, Instant.now(clock));
+
+        CoreDisbursementRequest request = new CoreDisbursementRequest(
+                dispatched.coreTraceNo(),
+                application.settlementAccountId(),
+                application.approvedAmount(),
+                dispatched.correlationId());
+
+        switch (corePort.send(ready.prepared(), request)) {
+            case CoreDisbursementResult.Booked booked ->
+                    saveBooked(dispatched, application, booked);
+            case CoreDisbursementResult.Unknown unknown -> saveUnknown(dispatched, unknown);
+        }
+    }
+
+    /**
+     * The money has moved. A stale save is not an error to retry: the order must not be sent
+     * again, so the ticket waits for a check of the core system.
+     */
+    private void saveBooked(
+            DisbursementTransaction dispatched,
+            LoanApplicationData application,
+            CoreDisbursementResult.Booked booked) {
+        try {
+            transaction.recordCoreBooked(
+                    dispatched, booked.coreReferenceNo(), application, Instant.now(clock));
+        } catch (StaleDisbursementTransactionException exception) {
+            LOGGER.warn(
+                    "Core booked the transfer, but the result was not saved. "
+                            + "The ticket stays in CORE_DISBURSING until it is checked. "
+                            + "applicationId={}, ticketId={}, correlationId={}, coreTraceNo={}",
+                    dispatched.loanApplicationId(),
+                    dispatched.disbursementTransactionId(),
+                    dispatched.correlationId(),
+                    dispatched.coreTraceNo());
+            return;
+        }
+        logCoreSaved(dispatched, "BOOKED");
+    }
+
+    private void saveUnknown(
+            DisbursementTransaction dispatched,
+            CoreDisbursementResult.Unknown unknown) {
+        transaction.recordCoreOutcomeUnknown(dispatched, Instant.now(clock));
+
+        CoreDisbursementUnknownReason reason = unknown.reason();
+        boolean expected = reason == CoreDisbursementUnknownReason.TIMEOUT
+                || reason == CoreDisbursementUnknownReason.TRANSPORT_FAILURE;
+        String message = "Core result is unknown. The ticket waits for a check. "
+                + "applicationId={}, ticketId={}, correlationId={}, coreTraceNo={}, outcome={}";
+
+        if (expected) {
+            LOGGER.warn(message, dispatched.loanApplicationId(),
+                    dispatched.disbursementTransactionId(), dispatched.correlationId(),
+                    dispatched.coreTraceNo(), reason);
+        } else {
+            LOGGER.error(message, dispatched.loanApplicationId(),
+                    dispatched.disbursementTransactionId(), dispatched.correlationId(),
+                    dispatched.coreTraceNo(), reason);
+        }
+    }
+
     private void logApplicationNotReady(
             DisbursementTransaction ticket,
             LoanApplicationData application) {
@@ -112,6 +203,42 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
                 ticket.correlationId(),
                 ticket.executionStatus(),
                 application == null ? "MISSING" : application.applicationStatus());
+    }
+
+    private void logCoreApplicationNotReady(
+            DisbursementTransaction ticket,
+            LoanApplicationData application) {
+        LOGGER.error(
+                "Core transfer not sent because the loan application is not disbursing. "
+                        + "applicationId={}, ticketId={}, correlationId={}, ticketStatus={}, "
+                        + "applicationStatus={}",
+                ticket.loanApplicationId(),
+                ticket.disbursementTransactionId(),
+                ticket.correlationId(),
+                ticket.executionStatus(),
+                application == null ? "MISSING" : application.applicationStatus());
+    }
+
+    private void logCoreUnavailable(DisbursementTransaction ticket) {
+        LOGGER.error(
+                "Core transfer not sent because no service token is available. "
+                        + "The ticket is tried again after its lease ends. "
+                        + "applicationId={}, ticketId={}, correlationId={}, ticketStatus={}",
+                ticket.loanApplicationId(),
+                ticket.disbursementTransactionId(),
+                ticket.correlationId(),
+                ticket.executionStatus());
+    }
+
+    private void logCoreSaved(DisbursementTransaction dispatched, String outcome) {
+        LOGGER.info(
+                "Core result saved. applicationId={}, ticketId={}, correlationId={}, "
+                        + "coreTraceNo={}, outcome={}",
+                dispatched.loanApplicationId(),
+                dispatched.disbursementTransactionId(),
+                dispatched.correlationId(),
+                dispatched.coreTraceNo(),
+                outcome);
     }
 
     private void logResult(DisbursementTransaction ticket, String outcome) {

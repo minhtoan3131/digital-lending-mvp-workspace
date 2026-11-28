@@ -8,17 +8,19 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.Disburseme
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
+import com.digitalbank.lending.saga.loanapplication.api.CompleteDisbursementCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
 import com.digitalbank.lending.saga.loanapplication.api.FailDisbursementCommand;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Owns the short database transactions of disbursement execution. It never calls the fee system.
+ * Owns the short database transactions of disbursement execution. It never calls another system.
  *
  * <p>Call it through the Spring bean, so each transaction starts. A save that finds the worker
  * has lost the claim throws, and the transaction rolls back.</p>
@@ -86,6 +88,67 @@ class DisbursementExecutionTransaction implements ClaimDisbursementTransactionUs
                         application.loanApplicationId(), application.version(), now));
         if (!applicationFailed) {
             throw new ConcurrentLoanApplicationUpdateException();
+        }
+    }
+
+    /**
+     * Creates the core transfer ID and saves it with the status CORE_DISBURSING. The save is
+     * committed when this method returns, so the caller may send the order after it.
+     *
+     * @return the transaction as saved. Use it for every later save.
+     * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
+     */
+    @Transactional
+    public DisbursementTransaction recordCoreDispatching(
+            DisbursementTransaction ticket,
+            Instant now) {
+        return ticketStore.recordCoreDispatching(
+                        DisbursementExecutionGuard.from(ticket), UUID.randomUUID(), now)
+                .orElseThrow(StaleDisbursementTransactionException::new);
+    }
+
+    /**
+     * Completes the ticket first, then the application. If either update changes no row, the
+     * exception rolls back both.
+     *
+     * @param dispatched the ticket that {@link #recordCoreDispatching} returned
+     * @param application the application as the caller read it before the core call
+     * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
+     * @throws ConcurrentLoanApplicationUpdateException when the application changed after it was
+     * read
+     */
+    @Transactional
+    public void recordCoreBooked(
+            DisbursementTransaction dispatched,
+            String coreReferenceNo,
+            LoanApplicationData application,
+            Instant now) {
+        boolean ticketCompleted = ticketStore.recordCoreBooked(
+                DisbursementExecutionGuard.from(dispatched), coreReferenceNo, now);
+        if (!ticketCompleted) {
+            throw new StaleDisbursementTransactionException();
+        }
+
+        boolean applicationCompleted = loanApplicationStore.completeDisbursement(
+                new CompleteDisbursementCommand(
+                        application.loanApplicationId(), application.version(), now));
+        if (!applicationCompleted) {
+            throw new ConcurrentLoanApplicationUpdateException();
+        }
+    }
+
+    /**
+     * Saves that the core result is unknown. The application does not change.
+     *
+     * @param dispatched the ticket that {@link #recordCoreDispatching} returned
+     * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
+     */
+    @Transactional
+    public void recordCoreOutcomeUnknown(DisbursementTransaction dispatched, Instant now) {
+        boolean saved = ticketStore.recordCoreOutcomeUnknown(
+                DisbursementExecutionGuard.from(dispatched), now);
+        if (!saved) {
+            throw new StaleDisbursementTransactionException();
         }
     }
 }

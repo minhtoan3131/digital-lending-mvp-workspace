@@ -18,9 +18,9 @@ public interface DisbursementTransactionStorePort {
     DisbursementTransaction insert(DisbursementTransaction transaction);
 
     /**
-     * Gives the oldest new transaction to a worker, or returns empty. A transaction is free when
-     * nobody holds it or its lease has ended. A transaction that another worker is claiming now
-     * is skipped, not waited for.
+     * Gives the oldest transaction that waits for a step to a worker, or returns empty. A
+     * transaction waits when its status is INIT or FEE_COLLECTED, and nobody holds it or its lease
+     * has ended. A transaction that another worker is claiming now is skipped, not waited for.
      *
      * <p>The result has the new lease owner, lease end, attempt count and version.</p>
      */

@@ -9,9 +9,15 @@ import com.digitalbank.lending.saga.disbursement.application.port.in.ClaimDisbur
 import com.digitalbank.lending.saga.disbursement.application.port.in.ConfirmDisbursementUseCase;
 import com.digitalbank.lending.saga.disbursement.application.port.in.ExecuteDisbursementUseCase;
 import com.digitalbank.lending.saga.disbursement.application.port.out.CollectDisbursementFeePort;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementPreparation;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementRequest;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementResult;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementUnknownReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.DisburseThroughCorePort;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
@@ -34,13 +40,14 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Checks fee collection on a real database with a fake fee system. The tests run outside a test
- * transaction, so they see the real saved result.
+ * Checks fee collection and the core transfer on a real database with fake outside systems. The
+ * tests run outside a test transaction, so they see the real saved result.
  *
- * <p>The test clock moves only inside the fee call, to show a lease that ends during the call.</p>
+ * <p>The test clock moves only inside a fake call, to show a lease that ends during the call.</p>
  */
 @Import(DisbursementExecutionIT.FeeTestConfiguration.class)
 class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
@@ -62,9 +69,13 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     @Autowired
     private FakeCollectDisbursementFeePort feePort;
 
+    @Autowired
+    private FakeDisburseThroughCorePort corePort;
+
     @BeforeEach
-    void resetFeePort() {
+    void resetFakes() {
         feePort.reset();
+        corePort.reset();
     }
 
     @Test
@@ -177,6 +188,118 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         assertThat(ticketRow(applicationId).get("fee_transaction_ref")).isNull();
     }
 
+    @Test
+    void execute_ShouldCompleteTicketAndApplication_WhenCoreBooksTheTransfer() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimFeeCollected();
+        corePort.result = new CoreDisbursementResult.Booked("CORE-0001");
+
+        executeUseCase.execute(ticket);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("COMPLETED");
+        assertThat(row.get("core_reference_no")).isEqualTo("CORE-0001");
+        assertThat(row.get("fee_transaction_ref")).isEqualTo("FEE-TXN-0001");
+        assertThat(row.get("lease_owner")).isNull();
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSED");
+        assertThat(applicationVersion(applicationId)).isEqualTo(2L);
+        assertThat(corePort.requests).hasSize(1);
+        CoreDisbursementRequest request = corePort.requests.get(0);
+        assertThat(request.settlementAccountId()).isEqualTo("ACC-000001");
+        assertThat(request.approvedAmount()).isEqualTo(50_000_000L);
+        assertThat(request.correlationId()).isEqualTo(ticket.correlationId());
+    }
+
+    /**
+     * The fake core system reads the database outside any transaction, so it sees only committed
+     * data. It must see the mark with the same transfer ID that it received.
+     */
+    @Test
+    void execute_ShouldCommitMarkBeforeCoreCall_WhenCoreStepRuns() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimFeeCollected();
+        corePort.result = new CoreDisbursementResult.Booked("CORE-0001");
+
+        executeUseCase.execute(ticket);
+
+        assertThat(corePort.transactionWasActive).isFalse();
+        CoreDisbursementRequest request = corePort.requests.get(0);
+        assertThat(corePort.rowsSeenDuringSend).hasSize(1);
+        assertThat(corePort.rowsSeenDuringSend.get(0))
+                .containsEntry("execution_status", "CORE_DISBURSING")
+                .containsEntry("core_trace_no", request.coreTraceNo());
+        assertThat(coreRow(applicationId).get("core_trace_no")).isEqualTo(request.coreTraceNo());
+    }
+
+    @Test
+    void execute_ShouldSaveUnknownAndKeepApplication_WhenCoreResultIsUnknown() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimFeeCollected();
+        corePort.result =
+                new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.TIMEOUT);
+
+        executeUseCase.execute(ticket);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
+        assertThat(row.get("core_trace_no")).isEqualTo(corePort.requests.get(0).coreTraceNo());
+        assertThat(row.get("core_reference_no")).isNull();
+        assertThat(row.get("fee_transaction_ref")).isEqualTo("FEE-TXN-0001");
+        assertThat(row.get("lease_owner")).isNull();
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+        assertThat(applicationVersion(applicationId)).isEqualTo(1L);
+    }
+
+    @Test
+    void execute_ShouldKeepFeeCollected_WhenCoreIsUnavailable() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimFeeCollected();
+        corePort.preparation = new CoreDisbursementPreparation.Unavailable();
+
+        executeUseCase.execute(ticket);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("FEE_COLLECTED");
+        assertThat(row.get("core_trace_no")).isNull();
+        assertThat(row.get("lease_owner")).isEqualTo(WORKER);
+        assertThat(corePort.requests).isEmpty();
+    }
+
+    @Test
+    void execute_ShouldRollbackTicket_WhenApplicationChangedDuringCoreCall() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimFeeCollected();
+        corePort.result = new CoreDisbursementResult.Booked("CORE-0001");
+        corePort.duringSend = () -> jdbcTemplate.update(
+                "UPDATE loan_application SET version = version + 1 WHERE id = ?", applicationId);
+
+        assertThatThrownBy(() -> executeUseCase.execute(ticket))
+                .isInstanceOf(ConcurrentLoanApplicationUpdateException.class);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_DISBURSING");
+        assertThat(row.get("core_reference_no")).isNull();
+        assertThat(row.get("lease_owner")).isEqualTo(WORKER);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+        assertThat(applicationVersion(applicationId)).isEqualTo(2L);
+    }
+
+    @Test
+    void execute_ShouldNotTouchApplication_WhenLeaseEndedDuringCoreCall() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimFeeCollected();
+        corePort.result = new CoreDisbursementResult.Booked("CORE-0001");
+        corePort.duringSend = () -> CLOCK.advance(LEASE.plusSeconds(1));
+
+        executeUseCase.execute(ticket);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_DISBURSING");
+        assertThat(row.get("core_reference_no")).isNull();
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+        assertThat(applicationVersion(applicationId)).isEqualTo(1L);
+    }
+
     /**
      * Makes an application in DISBURSING and a new ticket, using the real confirmation. The test
      * clock starts after the ticket exists, so the claim time is never before the creation time.
@@ -193,6 +316,24 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         return claimUseCase
                 .claimNext(new ClaimDisbursementTransactionCommand(WORKER, CLOCK.instant(), LEASE))
                 .orElseThrow();
+    }
+
+    /**
+     * Collects the fee with the fake fee system, then claims the ticket again. The second claim
+     * works because a ticket with the fee collected is free and waits for the core step.
+     */
+    private DisbursementTransaction claimFeeCollected() {
+        feePort.result = new FeeCollectionResult.Collected("FEE-TXN-0001");
+        executeUseCase.execute(claim());
+        return claim();
+    }
+
+    private Map<String, Object> coreRow(UUID applicationId) {
+        return jdbcTemplate.queryForMap(
+                "SELECT execution_status, lease_owner, fee_transaction_ref, core_trace_no, "
+                        + "core_reference_no FROM disbursement_transaction "
+                        + "WHERE loan_application_id = ?",
+                applicationId);
     }
 
     private void assertTicketStillHeld(UUID applicationId) {
@@ -245,6 +386,57 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         }
     }
 
+    /**
+     * A core system that returns a set result and records every call. During a send it reads the
+     * database on its own, so it sees only data that is already committed.
+     */
+    static final class FakeDisburseThroughCorePort implements DisburseThroughCorePort {
+
+        private static final PreparedCoreDisbursement PREPARED =
+                new PreparedCoreDisbursement() { };
+
+        private final JdbcTemplate jdbcTemplate;
+        private final List<CoreDisbursementRequest> requests = new ArrayList<>();
+        private final List<Map<String, Object>> rowsSeenDuringSend = new ArrayList<>();
+        private CoreDisbursementPreparation preparation;
+        private CoreDisbursementResult result;
+        private Runnable duringSend = () -> { };
+        private boolean transactionWasActive;
+
+        FakeDisburseThroughCorePort(JdbcTemplate jdbcTemplate) {
+            this.jdbcTemplate = jdbcTemplate;
+            reset();
+        }
+
+        void reset() {
+            requests.clear();
+            rowsSeenDuringSend.clear();
+            preparation = new CoreDisbursementPreparation.Ready(PREPARED);
+            result = null;
+            duringSend = () -> { };
+            transactionWasActive = false;
+        }
+
+        @Override
+        public CoreDisbursementPreparation prepare() {
+            return preparation;
+        }
+
+        @Override
+        public CoreDisbursementResult send(
+                PreparedCoreDisbursement prepared,
+                CoreDisbursementRequest request) {
+            transactionWasActive |= TransactionSynchronizationManager.isActualTransactionActive();
+            requests.add(request);
+            rowsSeenDuringSend.addAll(jdbcTemplate.queryForList(
+                    "SELECT execution_status, core_trace_no FROM disbursement_transaction "
+                            + "WHERE core_trace_no = ?",
+                    request.coreTraceNo()));
+            duringSend.run();
+            return result;
+        }
+    }
+
     /** A clock that tests can set and move forward. */
     private static final class TestClock extends Clock {
 
@@ -289,12 +481,19 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
 
         @Bean
         @Primary
+        FakeDisburseThroughCorePort fakeDisburseThroughCorePort(JdbcTemplate jdbcTemplate) {
+            return new FakeDisburseThroughCorePort(jdbcTemplate);
+        }
+
+        @Bean
+        @Primary
         DisbursementOrchestrationService testDisbursementOrchestrationService(
                 LoanApplicationStore loanApplicationStore,
                 FakeCollectDisbursementFeePort feePort,
+                FakeDisburseThroughCorePort corePort,
                 DisbursementExecutionTransaction transaction) {
             return new DisbursementOrchestrationService(
-                    loanApplicationStore, feePort, FEE, transaction, CLOCK);
+                    loanApplicationStore, feePort, FEE, corePort, transaction, CLOCK);
         }
     }
 }

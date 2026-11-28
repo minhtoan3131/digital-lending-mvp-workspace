@@ -119,12 +119,15 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
                 .isEqualTo(feePort.requests.get(0).feeOperationId());
     }
 
+    /**
+     * Builds a worker that handles one step per poll. This test has no fake core system yet.
+     */
     private DisbursementWorker worker(String workerId) {
         return new DisbursementWorker(
                 claimUseCase,
                 executeUseCase,
                 new DisbursementWorkerProperties(
-                        true, workerId, Duration.ofMillis(100), 10, LEASE, Duration.ofSeconds(1)),
+                        true, workerId, Duration.ofMillis(100), 1, LEASE, Duration.ofSeconds(1)),
                 clock);
     }
 
