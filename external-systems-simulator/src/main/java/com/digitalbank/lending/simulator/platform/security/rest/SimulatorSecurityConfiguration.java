@@ -75,6 +75,8 @@ class SimulatorSecurityConfiguration {
                         ))
                         .requestMatchers(HttpMethod.POST, "/simulator/v1/core/transactions")
                         .hasAuthority("SCOPE_simulator.core.disburse")
+                        .requestMatchers(HttpMethod.GET, "/simulator/v1/core/transactions/*")
+                        .hasAuthority("SCOPE_simulator.core.status.read")
                         .requestMatchers(HttpMethod.POST, "/simulator/v1/aml/screening-cases")
                         .access(AuthorizationManagers.allOf(
                                 AuthorityAuthorizationManager.hasAuthority(

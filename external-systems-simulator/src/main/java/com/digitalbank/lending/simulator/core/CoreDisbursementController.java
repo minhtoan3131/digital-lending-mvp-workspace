@@ -9,16 +9,20 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Core transfer endpoint. It books a transfer once for each client transaction reference.
- * A repeated reference gets the first stored transaction, even when the amount is different.
+ * Core transaction endpoints. A transfer is booked once for each client transaction reference.
+ * A repeated reference gets the first stored transaction, even when the amount is different. A
+ * caller can also ask for a booked transaction by its reference.
  *
  * <p>The security filter checks the caller and the scope before this controller runs.</p>
  */
@@ -55,6 +59,31 @@ public final class CoreDisbursementController {
             @RequestHeader(CORRELATION_HEADER) UUID correlationId) {
         CoreTransaction transaction = findOrBook(request, correlationId);
         return ResponseEntity.ok(CoreDisbursementResponse.from(transaction));
+    }
+
+    /**
+     * Returns the booked transaction of this reference. It never books or changes a transaction.
+     * Each accepted call writes one journal entry.
+     */
+    @GetMapping(
+            path = "/simulator/v1/core/transactions/{clientTransactionRef}",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<Object> findTransaction(
+            @PathVariable UUID clientTransactionRef,
+            @RequestHeader(CORRELATION_HEADER) UUID correlationId) {
+        Optional<CoreTransaction> stored = store.findByClientTransactionRef(clientTransactionRef);
+        if (stored.isEmpty()) {
+            journalStatusRead(clientTransactionRef, correlationId,
+                    "NOT_FOUND", "Core transaction was not found");
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(CoreProviderErrorResponse.transactionNotFound());
+        }
+
+        journalStatusRead(clientTransactionRef, correlationId,
+                "SUCCESS", "Stored core transaction was returned");
+        return ResponseEntity.ok(CoreDisbursementResponse.from(stored.get()));
     }
 
     private CoreTransaction findOrBook(CoreDisbursementRequest request, UUID correlationId) {
@@ -95,5 +124,19 @@ public final class CoreDisbursementController {
                 transaction.clientTransactionRef().toString(),
                 "REPLAYED",
                 "Stored core transaction was returned"));
+    }
+
+    private void journalStatusRead(
+            UUID clientTransactionRef,
+            UUID correlationId,
+            String resultStatus,
+            String detail) {
+        journalWriter.record(new SimulatorCallJournalWriteCommand(
+                "CORE_STATUS_GET",
+                correlationId,
+                clientTransactionRef.toString(),
+                resultStatus,
+                detail
+        ));
     }
 }

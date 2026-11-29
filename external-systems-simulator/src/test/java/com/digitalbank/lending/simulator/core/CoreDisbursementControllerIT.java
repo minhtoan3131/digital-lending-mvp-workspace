@@ -3,6 +3,7 @@ package com.digitalbank.lending.simulator.core;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.BDDMockito.willReturn;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.digitalbank.lending.simulator.AbstractSimulatorSpringBootIT;
@@ -28,15 +29,18 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Protects the core transfer endpoint: one stored transaction for each reference, a stored
- * transaction before the response, and no write for an invalid request.
+ * Protects the core transaction endpoints: one stored transaction for each reference, a stored
+ * transaction before the response, a status answer built from that transaction, and no write for
+ * an invalid request.
  */
 @AutoConfigureMockMvc
 class CoreDisbursementControllerIT extends AbstractSimulatorSpringBootIT {
 
     private static final String PATH = "/simulator/v1/core/transactions";
     private static final String TOKEN = "saga-core-disburse-token";
+    private static final String STATUS_TOKEN = "saga-core-status-token";
     private static final String CORRELATION_ID = "11111111-1111-4111-8111-111111111111";
+    private static final String STATUS_CORRELATION_ID = "22222222-2222-4222-8222-222222222222";
     private static final UUID CLIENT_TRANSACTION_REF =
             UUID.fromString("6f1c2c1e-6a3e-4b8e-9d55-3c1f0d2f9a10");
 
@@ -152,6 +156,64 @@ class CoreDisbursementControllerIT extends AbstractSimulatorSpringBootIT {
                 arguments("body is not JSON", CORRELATION_ID, "{"));
     }
 
+    @Test
+    void findTransaction_ShouldReturnBookedTransactionAndJournalSuccess_WhenReferenceIsStored()
+            throws Exception {
+        MvcResult booked = perform(CORRELATION_ID, validBody(50_000_000L));
+
+        MvcResult result = performFind(CLIENT_TRANSACTION_REF.toString(), STATUS_CORRELATION_ID);
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        assertThat(json(result)).isEqualTo(json(booked));
+        assertThat(statusJournalRows()).containsExactly(
+                STATUS_CORRELATION_ID + " " + CLIENT_TRANSACTION_REF + " SUCCESS");
+    }
+
+    @Test
+    void findTransaction_ShouldReturnNotFoundAndJournalNotFound_WhenReferenceIsUnknown()
+            throws Exception {
+        MvcResult result = performFind(CLIENT_TRANSACTION_REF.toString(), STATUS_CORRELATION_ID);
+
+        JsonNode error = json(result);
+        assertThat(result.getResponse().getStatus()).isEqualTo(404);
+        assertThat(error.size()).isEqualTo(1);
+        assertThat(error.path("errorCode").asText()).isEqualTo("TRANSACTION_NOT_FOUND");
+        assertThat(transactionCount()).isZero();
+        assertThat(statusJournalRows()).containsExactly(
+                STATUS_CORRELATION_ID + " " + CLIENT_TRANSACTION_REF + " NOT_FOUND");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidFindRequests")
+    void findTransaction_ShouldReturnInvalidRequestAndWriteNothing_WhenRequestBreaksContract(
+            String name, String reference, String correlationId) throws Exception {
+        MvcResult result = performFind(reference, correlationId);
+
+        JsonNode error = json(result);
+        assertThat(result.getResponse().getStatus()).isEqualTo(400);
+        assertThat(error.size()).isEqualTo(1);
+        assertThat(error.path("errorCode").asText()).isEqualTo("INVALID_REQUEST");
+        assertThat(journalStatuses()).isEmpty();
+    }
+
+    private static Stream<Arguments> invalidFindRequests() {
+        String ref = CLIENT_TRANSACTION_REF.toString();
+        return Stream.of(
+                arguments("reference is not a UUID", "not-a-uuid", STATUS_CORRELATION_ID),
+                arguments("correlation header is missing", ref, null),
+                arguments("correlation header is not a UUID", ref, "not-a-uuid"));
+    }
+
+    private MvcResult performFind(String reference, String correlationId) throws Exception {
+        MockHttpServletRequestBuilder request = get(PATH + "/{reference}", reference)
+                .accept(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + STATUS_TOKEN);
+        if (correlationId != null) {
+            request.header("X-Correlation-ID", correlationId);
+        }
+        return mockMvc.perform(request).andReturn();
+    }
+
     private MvcResult perform(String correlationId, String body) throws Exception {
         MockHttpServletRequestBuilder request = post(PATH)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -206,5 +268,12 @@ class CoreDisbursementControllerIT extends AbstractSimulatorSpringBootIT {
     private List<String> journalStatuses() {
         return jdbcTemplate.queryForList(
                 "SELECT result_status FROM simulator_call_journal", String.class);
+    }
+
+    private List<String> statusJournalRows() {
+        return jdbcTemplate.queryForList(
+                "SELECT concat_ws(' ', correlation_id, operation_id, result_status) "
+                        + "FROM simulator_call_journal WHERE call_name = 'CORE_STATUS_GET'",
+                String.class);
     }
 }

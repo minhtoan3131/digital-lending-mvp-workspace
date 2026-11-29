@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
- * Turns request contract failures of the core transfer endpoint into one {@code 400} response.
+ * Turns request contract failures of the core transaction endpoints into one {@code 400}
+ * response.
  *
  * <p>It applies only to {@link CoreDisbursementController}. The balance endpoint keeps its own
  * error behavior.</p>

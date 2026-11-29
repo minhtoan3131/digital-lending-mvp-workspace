@@ -63,6 +63,9 @@ public class TestSimulatorJwtDecoderConfiguration {
             case "saga-core-disburse-token" ->
                     serviceJwt(token, "lending-saga-orchestrator", "simulator.core.disburse");
 
+            case "saga-core-status-token" ->
+                    serviceJwt(token, "lending-saga-orchestrator", "simulator.core.status.read");
+
             case "saga-core-balance-token" ->
                     serviceJwt(token, "lending-saga-orchestrator", "simulator.core.balance.read");
 
