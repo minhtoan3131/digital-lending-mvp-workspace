@@ -113,6 +113,7 @@ digital-lending:
       batch-size: 10
       lease-duration: 15s
       lease-safety-margin: 1s
+      core-status-poll-interval: 5s
 
 
 

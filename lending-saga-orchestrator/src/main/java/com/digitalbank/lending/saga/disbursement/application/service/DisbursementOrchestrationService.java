@@ -10,6 +10,7 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.DisburseTh
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
+import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
@@ -47,6 +48,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
     private final CollectDisbursementFeePort feePort;
     private final DisbursementFee fee;
     private final DisburseThroughCorePort corePort;
+    private final CoreStatusPollInterval coreStatusPollInterval;
     private final DisbursementExecutionTransaction transaction;
     private final Clock clock;
 
@@ -55,12 +57,14 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
             CollectDisbursementFeePort feePort,
             DisbursementFee fee,
             DisburseThroughCorePort corePort,
+            CoreStatusPollInterval coreStatusPollInterval,
             DisbursementExecutionTransaction transaction,
             Clock clock) {
         this.loanApplicationStore = loanApplicationStore;
         this.feePort = feePort;
         this.fee = fee;
         this.corePort = corePort;
+        this.coreStatusPollInterval = coreStatusPollInterval;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -172,7 +176,9 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
     private void saveUnknown(
             DisbursementTransaction dispatched,
             CoreDisbursementResult.Unknown unknown) {
-        transaction.recordCoreOutcomeUnknown(dispatched, Instant.now(clock));
+        Instant now = Instant.now(clock);
+        transaction.recordCoreOutcomeUnknown(
+                dispatched, coreStatusPollInterval.nextAttemptAt(now), now);
 
         CoreDisbursementUnknownReason reason = unknown.reason();
         boolean expected = reason == CoreDisbursementUnknownReason.TIMEOUT

@@ -138,15 +138,19 @@ class DisbursementExecutionTransaction implements ClaimDisbursementTransactionUs
     }
 
     /**
-     * Saves that the core result is unknown. The application does not change.
+     * Saves that the core result is unknown and when to check it again. The application does not
+     * change.
      *
      * @param dispatched the ticket that {@link #recordCoreDispatching} returned
      * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
      */
     @Transactional
-    public void recordCoreOutcomeUnknown(DisbursementTransaction dispatched, Instant now) {
+    public void recordCoreOutcomeUnknown(
+            DisbursementTransaction dispatched,
+            Instant nextAttemptAt,
+            Instant now) {
         boolean saved = ticketStore.recordCoreOutcomeUnknown(
-                DisbursementExecutionGuard.from(dispatched), now);
+                DisbursementExecutionGuard.from(dispatched), nextAttemptAt, now);
         if (!saved) {
             throw new StaleDisbursementTransactionException();
         }

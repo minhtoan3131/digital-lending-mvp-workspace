@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * no maximum attempts setting.
  *
  * @param leaseSafetyMargin time kept for saving the result after the fee call
+ * @param coreStatusPollInterval wait before the next core status check of one transaction
  */
 @ConfigurationProperties(prefix = "digital-lending.saga.disbursement-worker")
 public record DisbursementWorkerProperties(
@@ -17,12 +18,14 @@ public record DisbursementWorkerProperties(
         Duration pollingInterval,
         int batchSize,
         Duration leaseDuration,
-        Duration leaseSafetyMargin) {
+        Duration leaseSafetyMargin,
+        Duration coreStatusPollInterval) {
 
     private static final Duration MAX_POLLING_INTERVAL = Duration.ofMinutes(1);
     private static final int MAX_BATCH_SIZE = 100;
     private static final Duration MAX_LEASE_DURATION = Duration.ofMinutes(5);
     private static final Duration MAX_LEASE_SAFETY_MARGIN = Duration.ofSeconds(30);
+    private static final Duration MAX_CORE_STATUS_POLL_INTERVAL = Duration.ofMinutes(5);
 
     public DisbursementWorkerProperties {
         if (workerId == null
@@ -40,6 +43,11 @@ public record DisbursementWorkerProperties(
                 leaseDuration, MAX_LEASE_DURATION, "lease-duration", "5 minutes");
         requirePositiveAndBounded(
                 leaseSafetyMargin, MAX_LEASE_SAFETY_MARGIN, "lease-safety-margin", "30 seconds");
+        requirePositiveAndBounded(
+                coreStatusPollInterval,
+                MAX_CORE_STATUS_POLL_INTERVAL,
+                "core-status-poll-interval",
+                "5 minutes");
 
         if (batchSize < 1 || batchSize > MAX_BATCH_SIZE) {
             throw new IllegalStateException(

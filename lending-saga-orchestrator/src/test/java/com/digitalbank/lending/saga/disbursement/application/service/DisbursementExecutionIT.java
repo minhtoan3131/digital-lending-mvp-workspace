@@ -18,12 +18,14 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollect
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
 import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
+import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
 import com.digitalbank.lending.saga.fixture.LoanApplicationRowFixture;
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -55,6 +57,8 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     private static final String WORKER = "worker-a";
     private static final Duration LEASE = Duration.ofSeconds(15);
     private static final DisbursementFee FEE = new DisbursementFee(100_000L, "VND");
+    private static final CoreStatusPollInterval POLL_INTERVAL =
+            new CoreStatusPollInterval(Duration.ofSeconds(5));
     private static final TestClock CLOCK = new TestClock();
 
     @Autowired
@@ -246,6 +250,9 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         assertThat(row.get("core_reference_no")).isNull();
         assertThat(row.get("fee_transaction_ref")).isEqualTo("FEE-TXN-0001");
         assertThat(row.get("lease_owner")).isNull();
+        Instant savedAt = ((Timestamp) row.get("updated_at")).toInstant();
+        assertThat(((Timestamp) row.get("next_attempt_at")).toInstant())
+                .isEqualTo(savedAt.plus(POLL_INTERVAL.value()));
         assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
         assertThat(applicationVersion(applicationId)).isEqualTo(1L);
     }
@@ -331,8 +338,8 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     private Map<String, Object> coreRow(UUID applicationId) {
         return jdbcTemplate.queryForMap(
                 "SELECT execution_status, lease_owner, fee_transaction_ref, core_trace_no, "
-                        + "core_reference_no FROM disbursement_transaction "
-                        + "WHERE loan_application_id = ?",
+                        + "core_reference_no, next_attempt_at, updated_at "
+                        + "FROM disbursement_transaction WHERE loan_application_id = ?",
                 applicationId);
     }
 
@@ -493,7 +500,13 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
                 FakeDisburseThroughCorePort corePort,
                 DisbursementExecutionTransaction transaction) {
             return new DisbursementOrchestrationService(
-                    loanApplicationStore, feePort, FEE, corePort, transaction, CLOCK);
+                    loanApplicationStore,
+                    feePort,
+                    FEE,
+                    corePort,
+                    POLL_INTERVAL,
+                    transaction,
+                    CLOCK);
         }
     }
 }

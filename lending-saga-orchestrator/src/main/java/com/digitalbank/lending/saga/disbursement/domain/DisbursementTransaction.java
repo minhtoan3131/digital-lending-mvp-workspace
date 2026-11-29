@@ -18,6 +18,9 @@ import java.util.UUID;
  * <p>{@code coreTraceNo} is the transfer reference sent to the core system. It is created once
  * and never changes. {@code coreReferenceNo} is the core transaction ID. It exists only when the
  * ticket is completed.</p>
+ *
+ * <p>{@code nextAttemptAt} is the earliest time of the next core status check. It exists only
+ * when the core result is unknown.</p>
  */
 public record DisbursementTransaction(
         UUID disbursementTransactionId,
@@ -28,6 +31,7 @@ public record DisbursementTransaction(
         String leaseOwner,
         Instant leaseUntil,
         int attemptCount,
+        Instant nextAttemptAt,
         String feeTransactionRef,
         UUID coreTraceNo,
         String coreReferenceNo,
@@ -73,6 +77,7 @@ public record DisbursementTransaction(
         requireValidCoreTrace(executionStatus, coreTraceNo);
         requireValidCoreReference(executionStatus, coreReferenceNo);
         requireValidFailureReason(executionStatus, failureReason);
+        requireValidNextAttempt(executionStatus, nextAttemptAt);
     }
 
     public static DisbursementTransaction initial(
@@ -90,6 +95,7 @@ public record DisbursementTransaction(
                 null,
                 null,
                 0,
+                null,
                 null,
                 null,
                 null,
@@ -193,6 +199,16 @@ public record DisbursementTransaction(
         if (failed != (failureReason != null)) {
             throw new IllegalArgumentException(
                     "failureReason must be set if and only if the status is FAILED");
+        }
+    }
+
+    private static void requireValidNextAttempt(
+            DisbursementExecutionStatus status,
+            Instant nextAttemptAt) {
+        boolean unknown = status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN;
+        if (unknown != (nextAttemptAt != null)) {
+            throw new IllegalArgumentException(
+                    "nextAttemptAt must be set if and only if the status is CORE_TIMEOUT_UNKNOWN");
         }
     }
 

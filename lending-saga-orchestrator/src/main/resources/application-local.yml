@@ -116,5 +116,6 @@ digital-lending:
       batch-size: ${SAGA_DISBURSEMENT_BATCH_SIZE:10}
       lease-duration: ${SAGA_DISBURSEMENT_LEASE_DURATION:15s}
       lease-safety-margin: ${SAGA_DISBURSEMENT_LEASE_SAFETY_MARGIN:1s}
+      core-status-poll-interval: ${SAGA_DISBURSEMENT_CORE_STATUS_POLL_INTERVAL:5s}
 
 

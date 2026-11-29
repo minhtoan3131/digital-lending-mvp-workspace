@@ -1,5 +1,7 @@
 package com.digitalbank.lending.saga.disbursement.adapter.out.simulator;
 
+import com.digitalbank.lending.saga.disbursement.adapter.in.worker.DisbursementWorkerProperties;
+import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.platform.runtime.SagaRuntimeProperties;
 import io.grpc.ManagedChannel;
@@ -12,7 +14,8 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Creates the fee value, the gRPC channel for fee calls and the REST client for core calls.
+ * Creates the fee value, the core status poll interval, the gRPC channel for fee calls and the
+ * REST client for core calls.
  */
 @Configuration(proxyBeanMethods = false)
 class DisbursementProviderConfiguration {
@@ -23,6 +26,11 @@ class DisbursementProviderConfiguration {
     @Bean
     DisbursementFee disbursementFee(DisbursementFeeProperties properties) {
         return new DisbursementFee(properties.amount(), properties.currency());
+    }
+
+    @Bean
+    CoreStatusPollInterval coreStatusPollInterval(DisbursementWorkerProperties properties) {
+        return new CoreStatusPollInterval(properties.coreStatusPollInterval());
     }
 
     /**

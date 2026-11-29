@@ -8,7 +8,9 @@ import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionSta
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,6 +32,11 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
 
     private static final String APPLICATION_CONSTRAINT =
             "uk_disbursement_transaction_application";
+
+    private static final Set<DisbursementExecutionStatus> STATUSES_WAITING_FOR_CORE_RESULT =
+            EnumSet.of(
+                    DisbursementExecutionStatus.CORE_DISBURSING,
+                    DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN);
 
     private final DisbursementTransactionJpaRepository repository;
 
@@ -120,17 +127,28 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
             DisbursementExecutionGuard guard,
             String coreReferenceNo,
             Instant now) {
-        requireGuardStatus(guard, DisbursementExecutionStatus.CORE_DISBURSING);
+        requireWaitingForCoreResult(guard);
         DisbursementTransaction.requireCoreReferenceNo(coreReferenceNo);
-        return recordCoreResult(guard, DisbursementExecutionStatus.COMPLETED, coreReferenceNo, now);
+        return recordCoreResult(
+                guard, DisbursementExecutionStatus.COMPLETED, coreReferenceNo, null, now);
     }
 
     @Override
     @Transactional
-    public boolean recordCoreOutcomeUnknown(DisbursementExecutionGuard guard, Instant now) {
-        requireGuardStatus(guard, DisbursementExecutionStatus.CORE_DISBURSING);
+    public boolean recordCoreOutcomeUnknown(
+            DisbursementExecutionGuard guard,
+            Instant nextAttemptAt,
+            Instant now) {
+        requireWaitingForCoreResult(guard);
+        if (nextAttemptAt == null) {
+            throw new IllegalArgumentException("nextAttemptAt must not be null");
+        }
         return recordCoreResult(
-                guard, DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN, null, now);
+                guard,
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
+                null,
+                nextAttemptAt,
+                now);
     }
 
     private DisbursementTransaction claim(UUID transactionId, DisbursementClaimRequest request) {
@@ -166,6 +184,7 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
             DisbursementExecutionGuard guard,
             DisbursementExecutionStatus newStatus,
             String coreReferenceNo,
+            Instant nextAttemptAt,
             Instant now) {
         int updated = repository.recordCoreResult(
                 guard.disbursementTransactionId(),
@@ -174,6 +193,7 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
                 guard.leaseOwner(),
                 newStatus,
                 coreReferenceNo,
+                nextAttemptAt,
                 now);
         return updated == 1;
     }
@@ -183,6 +203,13 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
             DisbursementExecutionStatus requiredStatus) {
         if (guard.expectedStatus() != requiredStatus) {
             throw new IllegalArgumentException("The guard must expect status " + requiredStatus);
+        }
+    }
+
+    private static void requireWaitingForCoreResult(DisbursementExecutionGuard guard) {
+        if (!STATUSES_WAITING_FOR_CORE_RESULT.contains(guard.expectedStatus())) {
+            throw new IllegalArgumentException(
+                    "The guard must expect CORE_DISBURSING or CORE_TIMEOUT_UNKNOWN");
         }
     }
 

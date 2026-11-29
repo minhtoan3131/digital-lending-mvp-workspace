@@ -27,6 +27,7 @@ class DisbursementTransactionCoreResultIT extends AbstractSagaSpringBootIT {
     private static final Instant CREATED_AT = Instant.parse("2026-11-17T10:00:00Z");
     private static final Instant CLAIMED_AT = Instant.parse("2026-11-17T10:01:00Z");
     private static final Instant LEASE_UNTIL = CLAIMED_AT.plusSeconds(15);
+    private static final Instant NEXT_ATTEMPT_AT = CLAIMED_AT.plusSeconds(7);
     private static final String FEE_TRANSACTION_REF = "FEE-TX-1";
     private static final String CORE_REFERENCE_NO = "CORE-7d0f3b0a2c9e4f51";
 
@@ -164,11 +165,14 @@ class DisbursementTransactionCoreResultIT extends AbstractSagaSpringBootIT {
         DisbursementTransaction dispatching = coreDispatchingTransaction("worker-a");
 
         boolean saved = store.recordCoreOutcomeUnknown(
-                DisbursementExecutionGuard.from(dispatching), CLAIMED_AT.plusSeconds(2));
+                DisbursementExecutionGuard.from(dispatching),
+                NEXT_ATTEMPT_AT,
+                CLAIMED_AT.plusSeconds(2));
 
         assertThat(saved).isTrue();
         assertThat(row(dispatching.disbursementTransactionId()))
                 .containsEntry("execution_status", "CORE_TIMEOUT_UNKNOWN")
+                .containsEntry("next_attempt_at", Timestamp.from(NEXT_ATTEMPT_AT))
                 .containsEntry("core_reference_no", null)
                 .containsEntry("core_trace_no", dispatching.coreTraceNo())
                 .containsEntry("fee_transaction_ref", FEE_TRANSACTION_REF)
@@ -199,11 +203,14 @@ class DisbursementTransactionCoreResultIT extends AbstractSagaSpringBootIT {
         DisbursementTransaction dispatching = coreDispatchingTransaction("worker-a");
 
         boolean saved = store.recordCoreOutcomeUnknown(
-                DisbursementExecutionGuard.from(dispatching), dispatching.leaseUntil());
+                DisbursementExecutionGuard.from(dispatching),
+                NEXT_ATTEMPT_AT,
+                dispatching.leaseUntil());
 
         assertThat(saved).isFalse();
         assertThat(row(dispatching.disbursementTransactionId()))
                 .containsEntry("execution_status", "CORE_DISBURSING")
+                .containsEntry("next_attempt_at", null)
                 .containsEntry("lease_owner", "worker-a")
                 .containsEntry("version", dispatching.version());
     }
@@ -230,7 +237,7 @@ class DisbursementTransactionCoreResultIT extends AbstractSagaSpringBootIT {
     void recordCoreBooked_ShouldReturnFalse_WhenResultWasAlreadyStored() {
         DisbursementTransaction dispatching = coreDispatchingTransaction("worker-a");
         DisbursementExecutionGuard guard = DisbursementExecutionGuard.from(dispatching);
-        store.recordCoreOutcomeUnknown(guard, CLAIMED_AT.plusSeconds(2));
+        store.recordCoreOutcomeUnknown(guard, NEXT_ATTEMPT_AT, CLAIMED_AT.plusSeconds(2));
 
         boolean savedAgain =
                 store.recordCoreBooked(guard, CORE_REFERENCE_NO, CLAIMED_AT.plusSeconds(3));
@@ -255,11 +262,88 @@ class DisbursementTransactionCoreResultIT extends AbstractSagaSpringBootIT {
     }
 
     @Test
-    void recordCoreBooked_ShouldRejectGuard_WhenStatusIsNotCoreDisbursing() {
+    void recordCoreBooked_ShouldRejectGuard_WhenStatusIsNotWaitingForCore() {
         DisbursementExecutionGuard feeCollected = feeCollectedTransaction("worker-a");
         Instant saveTime = CLAIMED_AT.plusSeconds(2);
 
         assertThatThrownBy(() -> store.recordCoreBooked(feeCollected, CORE_REFERENCE_NO, saveTime))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(row(feeCollected.disbursementTransactionId()))
+                .containsEntry("execution_status", "FEE_COLLECTED");
+    }
+
+    @Test
+    void recordCoreOutcomeUnknown_ShouldSetNewNextAttempt_WhenTicketIsAlreadyUnknown() {
+        DisbursementExecutionGuard guard = unknownGuard("worker-b");
+        Instant saveTime = NEXT_ATTEMPT_AT.plusSeconds(1);
+        Instant newNextAttemptAt = saveTime.plusSeconds(5);
+
+        boolean saved = store.recordCoreOutcomeUnknown(guard, newNextAttemptAt, saveTime);
+
+        assertThat(saved).isTrue();
+        assertThat(row(guard.disbursementTransactionId()))
+                .containsEntry("execution_status", "CORE_TIMEOUT_UNKNOWN")
+                .containsEntry("next_attempt_at", Timestamp.from(newNextAttemptAt))
+                .containsEntry("lease_owner", null)
+                .containsEntry("version", guard.expectedVersion() + 1);
+    }
+
+    @Test
+    void recordCoreBooked_ShouldCompleteAndClearNextAttempt_WhenTicketIsUnknown() {
+        DisbursementExecutionGuard guard = unknownGuard("worker-b");
+
+        boolean saved = store.recordCoreBooked(
+                guard, CORE_REFERENCE_NO, NEXT_ATTEMPT_AT.plusSeconds(1));
+
+        assertThat(saved).isTrue();
+        assertThat(row(guard.disbursementTransactionId()))
+                .containsEntry("execution_status", "COMPLETED")
+                .containsEntry("core_reference_no", CORE_REFERENCE_NO)
+                .containsEntry("next_attempt_at", null)
+                .containsEntry("lease_owner", null);
+    }
+
+    /**
+     * Two workers may both think they hold one ticket. Only the current holder can save.
+     */
+    @Test
+    void recordCoreBooked_ShouldLetOnlyNewHolderSave_WhenAnotherWorkerClaimedUnknownTicket() {
+        DisbursementExecutionGuard guardB = unknownGuard("worker-b");
+        UUID transactionId = guardB.disbursementTransactionId();
+        Instant afterLease = NEXT_ATTEMPT_AT.plusSeconds(16);
+        long versionC = reassignLease(transactionId, "worker-c", afterLease.plusSeconds(15));
+        DisbursementExecutionGuard guardC = new DisbursementExecutionGuard(
+                transactionId,
+                versionC,
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
+                "worker-c");
+        Instant saveTime = afterLease.plusSeconds(1);
+
+        assertThat(store.recordCoreBooked(guardB, CORE_REFERENCE_NO, saveTime)).isFalse();
+        assertThat(store.recordCoreOutcomeUnknown(guardB, saveTime.plusSeconds(5), saveTime))
+                .isFalse();
+        assertThat(store.recordCoreBooked(guardC, CORE_REFERENCE_NO, saveTime)).isTrue();
+    }
+
+    @Test
+    void recordCoreOutcomeUnknown_ShouldRejectValue_WhenNextAttemptIsNull() {
+        DisbursementTransaction dispatching = coreDispatchingTransaction("worker-a");
+        DisbursementExecutionGuard guard = DisbursementExecutionGuard.from(dispatching);
+        Instant saveTime = CLAIMED_AT.plusSeconds(2);
+
+        assertThatThrownBy(() -> store.recordCoreOutcomeUnknown(guard, null, saveTime))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(row(dispatching.disbursementTransactionId()))
+                .containsEntry("execution_status", "CORE_DISBURSING");
+    }
+
+    @Test
+    void recordCoreOutcomeUnknown_ShouldRejectGuard_WhenStatusIsNotWaitingForCore() {
+        DisbursementExecutionGuard feeCollected = feeCollectedTransaction("worker-a");
+        Instant saveTime = CLAIMED_AT.plusSeconds(2);
+
+        assertThatThrownBy(() -> store.recordCoreOutcomeUnknown(
+                feeCollected, NEXT_ATTEMPT_AT, saveTime))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(row(feeCollected.disbursementTransactionId()))
                 .containsEntry("execution_status", "FEE_COLLECTED");
@@ -302,6 +386,24 @@ class DisbursementTransactionCoreResultIT extends AbstractSagaSpringBootIT {
                 .orElseThrow();
     }
 
+    // An unknown ticket with a new lease, set with SQL.
+    private DisbursementExecutionGuard unknownGuard(String leaseOwner) {
+        DisbursementTransaction dispatching = coreDispatchingTransaction("worker-a");
+        store.recordCoreOutcomeUnknown(
+                DisbursementExecutionGuard.from(dispatching),
+                NEXT_ATTEMPT_AT,
+                CLAIMED_AT.plusSeconds(2));
+        long version = reassignLease(
+                dispatching.disbursementTransactionId(),
+                leaseOwner,
+                NEXT_ATTEMPT_AT.plusSeconds(15));
+        return new DisbursementExecutionGuard(
+                dispatching.disbursementTransactionId(),
+                version,
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
+                leaseOwner);
+    }
+
     // Gives the lease to another worker, as a new claim does. Returns the new version.
     private long reassignLease(UUID transactionId, String leaseOwner, Instant leaseUntil) {
         jdbcTemplate.update(
@@ -327,7 +429,7 @@ class DisbursementTransactionCoreResultIT extends AbstractSagaSpringBootIT {
         return jdbcTemplate.queryForMap(
                 """
                 SELECT execution_status, fee_transaction_ref, core_trace_no, core_reference_no,
-                       lease_owner, lease_until, version
+                       lease_owner, lease_until, next_attempt_at, version
                 FROM disbursement_transaction
                 WHERE id = ?
                 """,

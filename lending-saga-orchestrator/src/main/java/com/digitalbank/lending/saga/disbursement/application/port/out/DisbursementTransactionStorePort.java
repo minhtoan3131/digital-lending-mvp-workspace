@@ -65,13 +65,14 @@ public interface DisbursementTransactionStorePort {
             Instant now);
 
     /**
-     * Stores the core reference, sets the status to COMPLETED and releases the lease.
+     * Stores the core reference, sets the status to COMPLETED and releases the lease. It clears
+     * the next attempt time.
      *
-     * <p>The guard must expect CORE_DISBURSING.</p>
+     * <p>The guard must expect CORE_DISBURSING or CORE_TIMEOUT_UNKNOWN.</p>
      *
      * @return false, with no change, when the worker has lost the lease or the guard no longer
      * matches the row
-     * @throws IllegalArgumentException when the guard does not expect CORE_DISBURSING
+     * @throws IllegalArgumentException when the guard expects another status
      */
     boolean recordCoreBooked(
             DisbursementExecutionGuard guard,
@@ -79,15 +80,18 @@ public interface DisbursementTransactionStorePort {
             Instant now);
 
     /**
-     * Sets the status to CORE_TIMEOUT_UNKNOWN and releases the lease.
+     * Sets the status to CORE_TIMEOUT_UNKNOWN, stores the next attempt time and releases the
+     * lease.
      *
-     * <p>The guard must expect CORE_DISBURSING.</p>
+     * <p>The guard must expect CORE_DISBURSING or CORE_TIMEOUT_UNKNOWN.</p>
      *
      * @return false, with no change, when the worker has lost the lease or the guard no longer
      * matches the row
-     * @throws IllegalArgumentException when the guard does not expect CORE_DISBURSING
+     * @throws IllegalArgumentException when the guard expects another status or
+     * {@code nextAttemptAt} is null
      */
     boolean recordCoreOutcomeUnknown(
             DisbursementExecutionGuard guard,
+            Instant nextAttemptAt,
             Instant now);
 }

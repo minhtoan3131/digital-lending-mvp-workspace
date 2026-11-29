@@ -42,6 +42,9 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
     @Column(name = "attempt_count", nullable = false)
     private int attemptCount;
 
+    @Column(name = "next_attempt_at")
+    private Instant nextAttemptAt;
+
     @Column(name = "fee_transaction_ref", length = 64)
     private String feeTransactionRef;
 
@@ -68,6 +71,7 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
         leaseOwner = transaction.leaseOwner();
         leaseUntil = transaction.leaseUntil();
         attemptCount = transaction.attemptCount();
+        nextAttemptAt = transaction.nextAttemptAt();
         feeTransactionRef = transaction.feeTransactionRef();
         coreTraceNo = transaction.coreTraceNo();
         coreReferenceNo = transaction.coreReferenceNo();
@@ -111,6 +115,7 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
                 leaseOwner,
                 leaseUntil,
                 attemptCount,
+                nextAttemptAt,
                 feeTransactionRef,
                 coreTraceNo,
                 coreReferenceNo,

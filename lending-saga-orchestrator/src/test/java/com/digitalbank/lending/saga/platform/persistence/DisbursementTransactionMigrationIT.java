@@ -52,7 +52,8 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 "fee_transaction_ref",
                 "core_trace_no",
                 "core_reference_no",
-                "failure_reason");
+                "failure_reason",
+                "next_attempt_at");
     }
 
     @ParameterizedTest
@@ -319,6 +320,35 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 .hasMessageContaining("uk_disbursement_transaction_core_trace");
     }
 
+    @Test
+    void update_ShouldRejectRow_WhenUnknownTransactionHasNoNextAttempt() {
+        UUID applicationId = insertApplication();
+        insertTransaction(applicationId, UUID.randomUUID(), "CORE_TIMEOUT_UNKNOWN");
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE disbursement_transaction SET next_attempt_at = NULL "
+                        + "WHERE loan_application_id = ?",
+                applicationId))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_next_attempt_presence");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class,
+            names = "CORE_TIMEOUT_UNKNOWN", mode = EnumSource.Mode.EXCLUDE)
+    void update_ShouldRejectRow_WhenOtherStatusHasNextAttempt(DisbursementExecutionStatus status) {
+        UUID applicationId = insertApplication();
+        insertTransaction(applicationId, UUID.randomUUID(), status.name());
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE disbursement_transaction SET next_attempt_at = ? "
+                        + "WHERE loan_application_id = ?",
+                Timestamp.from(NOW),
+                applicationId))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_next_attempt_presence");
+    }
+
     private UUID insertApplication() {
         UUID applicationId = UUID.randomUUID();
         LoanApplicationRowFixture.insertApprovedSigned(jdbcTemplate, applicationId);
@@ -376,9 +406,9 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                     id, version, loan_application_id, execution_status,
                     fee_operation_id, correlation_id, created_at, updated_at,
                     lease_owner, lease_until, attempt_count, fee_transaction_ref,
-                    core_trace_no, core_reference_no, failure_reason
+                    core_trace_no, core_reference_no, failure_reason, next_attempt_at
                 )
-                VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 UUID.randomUUID(),
                 applicationId,
@@ -393,7 +423,8 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 feeTransactionRef,
                 coreTraceNo,
                 coreReferenceNo,
-                failureReason);
+                failureReason,
+                nextAttemptAtFor(status));
     }
 
     private static UUID coreTraceNoFor(String status) {
@@ -412,5 +443,9 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
 
     private static String failureReasonFor(String status) {
         return "FAILED".equals(status) ? "FEE_COLLECTION_DEFINITIVE_FAILURE" : null;
+    }
+
+    private static Timestamp nextAttemptAtFor(String status) {
+        return "CORE_TIMEOUT_UNKNOWN".equals(status) ? Timestamp.from(NOW) : null;
     }
 }

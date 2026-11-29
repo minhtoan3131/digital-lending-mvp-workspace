@@ -32,7 +32,13 @@ class DisbursementWorkerTest {
 
     private static DisbursementWorkerProperties properties(int batchSize) {
         return new DisbursementWorkerProperties(
-                true, WORKER_ID, Duration.ofMillis(500), batchSize, LEASE, Duration.ofSeconds(1));
+                true,
+                WORKER_ID,
+                Duration.ofMillis(500),
+                batchSize,
+                LEASE,
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(5));
     }
 
     private static DisbursementWorker worker(

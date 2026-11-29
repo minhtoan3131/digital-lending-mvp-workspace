@@ -278,7 +278,13 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
                 claimUseCase,
                 executeUseCase,
                 new DisbursementWorkerProperties(
-                        true, workerId, Duration.ofMillis(100), 10, LEASE, Duration.ofSeconds(1)),
+                        true,
+                        workerId,
+                        Duration.ofMillis(100),
+                        10,
+                        LEASE,
+                        Duration.ofSeconds(1),
+                        Duration.ofSeconds(5)),
                 clock);
     }
 

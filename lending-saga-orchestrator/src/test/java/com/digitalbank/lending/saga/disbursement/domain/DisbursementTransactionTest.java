@@ -73,6 +73,7 @@ class DisbursementTransactionTest {
                 null,
                 null,
                 null,
+                null,
                 0,
                 NOW,
                 NOW.minusSeconds(1)))
@@ -291,6 +292,31 @@ class DisbursementTransactionTest {
                 .hasMessage("coreReferenceNo must not be blank and must have at most 64 characters");
     }
 
+    @Test
+    void constructor_ShouldRejectValue_WhenUnknownTransactionHasNoNextAttempt() {
+        assertThatThrownBy(() -> transaction(
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
+                null, null, 1, null, FEE_TRANSACTION_REF, CORE_TRACE_NO, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(
+                        "nextAttemptAt must be set if and only if the status is "
+                                + "CORE_TIMEOUT_UNKNOWN");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class,
+            names = "CORE_TIMEOUT_UNKNOWN", mode = EnumSource.Mode.EXCLUDE)
+    void constructor_ShouldRejectValue_WhenOtherStatusHasNextAttempt(
+            DisbursementExecutionStatus status) {
+        assertThatThrownBy(() -> transaction(
+                status, null, null, 1, NOW, feeRefFor(status), coreTraceNoFor(status),
+                coreReferenceNoFor(status), failureReasonFor(status)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(
+                        "nextAttemptAt must be set if and only if the status is "
+                                + "CORE_TIMEOUT_UNKNOWN");
+    }
+
     private static DisbursementTransaction transaction(
             DisbursementExecutionStatus status,
             String leaseOwner,
@@ -312,6 +338,21 @@ class DisbursementTransactionTest {
             UUID coreTraceNo,
             String coreReferenceNo,
             DisbursementFailureReason failureReason) {
+        return transaction(
+                status, leaseOwner, leaseUntil, attemptCount, nextAttemptAtFor(status),
+                feeTransactionRef, coreTraceNo, coreReferenceNo, failureReason);
+    }
+
+    private static DisbursementTransaction transaction(
+            DisbursementExecutionStatus status,
+            String leaseOwner,
+            Instant leaseUntil,
+            int attemptCount,
+            Instant nextAttemptAt,
+            String feeTransactionRef,
+            UUID coreTraceNo,
+            String coreReferenceNo,
+            DisbursementFailureReason failureReason) {
         return new DisbursementTransaction(
                 TRANSACTION_ID,
                 APPLICATION_ID,
@@ -321,6 +362,7 @@ class DisbursementTransactionTest {
                 leaseOwner,
                 leaseUntil,
                 attemptCount,
+                nextAttemptAt,
                 feeTransactionRef,
                 coreTraceNo,
                 coreReferenceNo,
@@ -328,6 +370,10 @@ class DisbursementTransactionTest {
                 0,
                 NOW,
                 NOW);
+    }
+
+    private static Instant nextAttemptAtFor(DisbursementExecutionStatus status) {
+        return status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN ? NOW : null;
     }
 
     private static DisbursementTransaction completedWithCoreReferenceNo(String coreReferenceNo) {

@@ -257,5 +257,22 @@ class SagaFlywayMigrationIT extends AbstractSagaSpringBootIT {
         assertThat(migrationCount).isEqualTo(1);
     }
 
+    /**
+     * Verifies that Flyway records the V10 migration as successful.
+     */
+    @Test
+    void flywayMigration_ShouldRecordDisbursementNextAttemptMigration_WhenItSucceeds() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE script = 'V10__add_disbursement_next_attempt.sql'
+                  AND success = true
+                """,
+                Integer.class);
+
+        assertThat(migrationCount).isEqualTo(1);
+    }
+
 
 }

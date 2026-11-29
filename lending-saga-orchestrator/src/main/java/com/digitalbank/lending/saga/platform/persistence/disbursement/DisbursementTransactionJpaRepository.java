@@ -93,14 +93,16 @@ interface DisbursementTransactionJpaRepository
 
     /**
      * Stores the core result, sets the new status and releases the lease. The core reference is
-     * null when the result is not known. The fee reference is not touched. The guard is the same
-     * as in {@code recordCoreDispatching}.
+     * null when the result is not known. The next attempt time is null when the transfer is
+     * booked. The fee reference is not touched. The guard is the same as in
+     * {@code recordCoreDispatching}.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             UPDATE DisbursementTransactionJpaEntity ticket
             SET ticket.executionStatus = :newStatus,
                 ticket.coreReferenceNo = :coreReferenceNo,
+                ticket.nextAttemptAt = :nextAttemptAt,
                 ticket.leaseOwner = NULL,
                 ticket.leaseUntil = NULL,
                 ticket.updatedAt = :now,
@@ -118,5 +120,6 @@ interface DisbursementTransactionJpaRepository
             @Param("leaseOwner") String leaseOwner,
             @Param("newStatus") DisbursementExecutionStatus newStatus,
             @Param("coreReferenceNo") String coreReferenceNo,
+            @Param("nextAttemptAt") Instant nextAttemptAt,
             @Param("now") Instant now);
 }

@@ -24,6 +24,7 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollect
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
 import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
+import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
@@ -35,6 +36,7 @@ import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
 import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentReferenceData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentType;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -64,6 +66,8 @@ class DisbursementOrchestrationServiceTest {
     private static final Instant CREATED_AT = Instant.parse("2026-11-20T10:00:00Z");
     private static final Instant NOW = Instant.parse("2026-11-20T10:00:05Z");
     private static final DisbursementFee FEE = new DisbursementFee(100_000L, "VND");
+    private static final CoreStatusPollInterval POLL_INTERVAL =
+            new CoreStatusPollInterval(Duration.ofSeconds(5));
     private static final UUID CORE_TRACE_NO =
             UUID.fromString("55555555-5555-4555-8555-555555555555");
     private static final PreparedCoreDisbursement PREPARED = new PreparedCoreDisbursement() { };
@@ -78,6 +82,7 @@ class DisbursementOrchestrationServiceTest {
             feePort,
             FEE,
             corePort,
+            POLL_INTERVAL,
             transaction,
             Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -302,7 +307,7 @@ class DisbursementOrchestrationServiceTest {
 
         service.execute(ticket);
 
-        verify(transaction).recordCoreOutcomeUnknown(dispatched, NOW);
+        verify(transaction).recordCoreOutcomeUnknown(dispatched, NOW.plusSeconds(5), NOW);
         verify(transaction, never()).recordCoreBooked(any(), any(), any(), any());
     }
 
@@ -337,7 +342,7 @@ class DisbursementOrchestrationServiceTest {
         service.execute(ticket);
 
         verify(corePort, times(1)).send(any(), any());
-        verify(transaction, never()).recordCoreOutcomeUnknown(any(), any());
+        verify(transaction, never()).recordCoreOutcomeUnknown(any(), any(), any());
     }
 
     private LoanApplicationData givenDisbursingApplication() {
@@ -364,6 +369,7 @@ class DisbursementOrchestrationServiceTest {
                 null,
                 null,
                 null,
+                null,
                 1,
                 CREATED_AT,
                 CREATED_AT);
@@ -377,8 +383,9 @@ class DisbursementOrchestrationServiceTest {
         boolean finished = status == DisbursementExecutionStatus.FAILED
                 || status == DisbursementExecutionStatus.COMPLETED;
         boolean failed = status == DisbursementExecutionStatus.FAILED;
+        boolean unknown = status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN;
         boolean coreStarted = status == DisbursementExecutionStatus.CORE_DISBURSING
-                || status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN
+                || unknown
                 || status == DisbursementExecutionStatus.COMPLETED;
 
         return new DisbursementTransaction(
@@ -390,6 +397,7 @@ class DisbursementOrchestrationServiceTest {
                 finished ? null : "worker-a",
                 finished ? null : NOW.plusSeconds(15),
                 1,
+                unknown ? NOW : null,
                 failed ? null : "FEE-TXN-1",
                 coreStarted ? CORE_TRACE_NO : null,
                 status == DisbursementExecutionStatus.COMPLETED ? "CORE-1" : null,
