@@ -85,6 +85,7 @@ digital-lending:
         rule: ${SAGA_RULE_TOKEN_SCOPE:simulator.rule.invoke}
         fee: ${SAGA_FEE_TOKEN_SCOPE:simulator.fee.invoke}
         core-disburse: ${SAGA_CORE_DISBURSE_TOKEN_SCOPE:simulator.core.disburse}
+        core-status-read: ${SAGA_CORE_STATUS_READ_TOKEN_SCOPE:simulator.core.status.read}
 
     underwriting-provider:
       rest-connect-timeout: ${SAGA_UNDERWRITING_REST_CONNECT_TIMEOUT:500ms}

@@ -35,6 +35,11 @@ public record SagaServiceTokenProperties(
         requireExact(scopes.rule(), "simulator.rule.invoke", "scopes.rule");
         requireExact(scopes.fee(), "simulator.fee.invoke", "scopes.fee");
         requireExact(scopes.coreDisburse(), "simulator.core.disburse", "scopes.core-disburse");
+        requireExact(
+                scopes.coreStatusRead(),
+                "simulator.core.status.read",
+                "scopes.core-status-read");
+
     }
 
 
@@ -58,6 +63,7 @@ public record SagaServiceTokenProperties(
             case RULE -> scopes.rule();
             case FEE -> scopes.fee();
             case CORE_DISBURSE -> scopes.coreDisburse();
+            case CORE_STATUS_READ -> scopes.coreStatusRead();
         };
     }
 
@@ -67,7 +73,8 @@ public record SagaServiceTokenProperties(
             String ekyc,
             String rule,
             String fee,
-            String coreDisburse) {
+            String coreDisburse,
+            String coreStatusRead) {
     }
 
     private static void requirePositive(Duration value, String property) {

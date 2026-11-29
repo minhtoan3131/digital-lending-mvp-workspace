@@ -1,9 +1,11 @@
 package com.digitalbank.lending.saga.disbursement.adapter.out.simulator;
 
+import com.digitalbank.lending.saga.disbursement.application.port.out.CheckCoreStatusPort;
 import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementPreparation;
 import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementUnknownReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreStatusRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.DisburseThroughCorePort;
 import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceToken;
@@ -13,10 +15,12 @@ import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenUnavailabl
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -26,17 +30,19 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Sends the transfer order to the Simulator core system over REST.
+ * Sends the transfer order to the Simulator core system over REST, and asks for its status.
  *
  * <p>Only a valid BOOKED answer is {@link CoreDisbursementResult.Booked}. Every other answer is
  * {@link CoreDisbursementResult.Unknown}, even a {@code 4xx} status. The adapter never sends
  * again, because the core system may already have booked the transfer.</p>
  *
- * <p>{@link #prepare()} gets the service token. {@link #send} uses that token and does not ask
- * for another one, so no token problem can happen after the caller saved its mark.</p>
+ * <p>{@link #prepare()} gets the service token for the order. {@link #send} uses that token and
+ * does not ask for another one, so no token problem can happen after the caller saved its mark.
+ * {@link #check} gets its own token with the read scope.</p>
  */
 @Component
-final class SimulatorCoreDisbursementAdapter implements DisburseThroughCorePort {
+final class SimulatorCoreDisbursementAdapter
+        implements DisburseThroughCorePort, CheckCoreStatusPort {
 
     private static final Logger LOGGER =
             LoggerFactory.getLogger(SimulatorCoreDisbursementAdapter.class);
@@ -92,28 +98,51 @@ final class SimulatorCoreDisbursementAdapter implements DisburseThroughCorePort 
                     .body(body)
                     .retrieve()
                     .body(CoreWireResponse.class);
-            return classify(response, request);
+            return classify(response, request.coreTraceNo());
         } catch (RestClientResponseException exception) {
-            return fromStatus(exception.getStatusCode(), request);
+            return fromStatus(exception.getStatusCode(), CoreCall.TRANSFER,
+                    request.coreTraceNo(), request.correlationId());
         } catch (RestClientException exception) {
             return fromClientFailure(exception);
         } catch (RuntimeException exception) {
-            LOGGER.error(
-                    "Sending to the core system failed unexpectedly. "
-                            + "correlationId={}, coreTraceNo={}, errorType={}",
-                    request.correlationId(),
-                    request.coreTraceNo(),
-                    exception.getClass().getSimpleName());
-            return unknown(CoreDisbursementUnknownReason.TRANSPORT_FAILURE);
+            return fromUnexpectedFailure(exception, CoreCall.TRANSFER,
+                    request.coreTraceNo(), request.correlationId());
         }
     }
 
-    private static CoreDisbursementResult classify(
-            CoreWireResponse response,
-            CoreDisbursementRequest request) {
+    @Override
+    public CoreDisbursementResult check(CoreStatusRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("request must not be null");
+        }
+        // A check changes nothing in the core system. Every problem becomes Unknown.
+        try {
+            ServiceToken token = tokenProvider.getToken(ServiceTokenOperation.CORE_STATUS_READ);
+            CoreWireResponse response = restClient.get()
+                    .uri(PATH + "/{coreTraceNo}", request.coreTraceNo())
+                    .header(HttpHeaders.AUTHORIZATION, token.authorizationHeaderValue())
+                    .header(CORRELATION_ID_HEADER, request.correlationId().toString())
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(CoreWireResponse.class);
+            return classify(response, request.coreTraceNo());
+        } catch (ServiceTokenUnavailableException exception) {
+            return unknown(CoreDisbursementUnknownReason.TOKEN_UNAVAILABLE);
+        } catch (RestClientResponseException exception) {
+            return fromStatus(exception.getStatusCode(), CoreCall.STATUS_CHECK,
+                    request.coreTraceNo(), request.correlationId());
+        } catch (RestClientException exception) {
+            return fromClientFailure(exception);
+        } catch (RuntimeException exception) {
+            return fromUnexpectedFailure(exception, CoreCall.STATUS_CHECK,
+                    request.coreTraceNo(), request.correlationId());
+        }
+    }
+
+    private static CoreDisbursementResult classify(CoreWireResponse response, UUID coreTraceNo) {
         if (response == null
                 || !BOOKED_STATUS.equals(response.transactionStatus())
-                || !request.coreTraceNo().toString().equals(response.clientTransactionRef())) {
+                || !coreTraceNo.toString().equals(response.clientTransactionRef())) {
             return unknown(CoreDisbursementUnknownReason.INVALID_RESPONSE);
         }
         try {
@@ -123,14 +152,24 @@ final class SimulatorCoreDisbursementAdapter implements DisburseThroughCorePort 
         }
     }
 
+    /**
+     * For a status check, {@code 404} means that the core system has no such transfer. This is an
+     * expected answer, so the adapter does not log it.
+     */
     private static CoreDisbursementResult fromStatus(
             HttpStatusCode status,
-            CoreDisbursementRequest request) {
+            CoreCall call,
+            UUID coreTraceNo,
+            UUID correlationId) {
+        if (call == CoreCall.STATUS_CHECK && status.isSameCodeAs(HttpStatus.NOT_FOUND)) {
+            return unknown(CoreDisbursementUnknownReason.NOT_FOUND);
+        }
         LOGGER.error(
                 "The core system returned an error status. "
-                        + "correlationId={}, coreTraceNo={}, status={}",
-                request.correlationId(),
-                request.coreTraceNo(),
+                        + "correlationId={}, coreTraceNo={}, call={}, status={}",
+                correlationId,
+                coreTraceNo,
+                call,
                 status.value());
         return unknown(status.is4xxClientError()
                 ? CoreDisbursementUnknownReason.PROVIDER_REJECTED
@@ -151,6 +190,21 @@ final class SimulatorCoreDisbursementAdapter implements DisburseThroughCorePort 
         return unknown(CoreDisbursementUnknownReason.INVALID_RESPONSE);
     }
 
+    private static CoreDisbursementResult fromUnexpectedFailure(
+            RuntimeException exception,
+            CoreCall call,
+            UUID coreTraceNo,
+            UUID correlationId) {
+        LOGGER.error(
+                "A core call failed unexpectedly. "
+                        + "correlationId={}, coreTraceNo={}, call={}, errorType={}",
+                correlationId,
+                coreTraceNo,
+                call,
+                exception.getClass().getSimpleName());
+        return unknown(CoreDisbursementUnknownReason.TRANSPORT_FAILURE);
+    }
+
     private static boolean hasTimeoutCause(Throwable exception) {
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
             if (cause instanceof SocketTimeoutException || cause instanceof HttpTimeoutException) {
@@ -162,6 +216,11 @@ final class SimulatorCoreDisbursementAdapter implements DisburseThroughCorePort 
 
     private static CoreDisbursementResult unknown(CoreDisbursementUnknownReason reason) {
         return new CoreDisbursementResult.Unknown(reason);
+    }
+
+    private enum CoreCall {
+        TRANSFER,
+        STATUS_CHECK
     }
 
     private record SimulatorPreparedCoreDisbursement(ServiceToken token)

@@ -3,7 +3,8 @@ package com.digitalbank.lending.saga.disbursement.application.port.out;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 
 /**
- * The result of sending one transfer order. It has exactly two forms.
+ * The result of one core call: sending a transfer order, or asking for its status. It has exactly
+ * two forms.
  *
  * <p>Only {@link Booked} means the core system booked the transfer. Every other case is
  * {@link Unknown}. The order must never be sent again.</p>

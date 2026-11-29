@@ -3,11 +3,7 @@ package com.digitalbank.lending.saga.disbursement.adapter.out.simulator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementPreparation;
-import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementRequest;
-import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementResult;
-import com.digitalbank.lending.saga.disbursement.application.port.out.CoreDisbursementUnknownReason;
-import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
+import com.digitalbank.lending.saga.disbursement.application.port.out.*;
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceToken;
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenOperation;
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenProvider;
@@ -172,6 +168,7 @@ class SimulatorCoreDisbursementAdapterTest {
             "400, PROVIDER_REJECTED",
             "401, PROVIDER_REJECTED",
             "403, PROVIDER_REJECTED",
+            "404, PROVIDER_REJECTED",
             "500, PROVIDER_ERROR",
             "503, PROVIDER_ERROR"
     })
@@ -231,6 +228,123 @@ class SimulatorCoreDisbursementAdapterTest {
         assertThat(server.getRequestCount()).isZero();
     }
 
+    @Test
+    void check_ShouldAskWithStoredTraceNoAndReadToken_WhenCalled() throws Exception {
+        server.enqueue(answer(
+                200, answerBody(CORE_TRACE_NO.toString(), HOST_TRANSACTION_ID, "BOOKED")));
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
+
+        adapter.check(statusRequest());
+
+        RecordedRequest recorded = server.takeRequest();
+        assertThat(recorded.getMethod()).isEqualTo("GET");
+        assertThat(recorded.getPath()).isEqualTo(PATH + "/" + CORE_TRACE_NO);
+        assertThat(recorded.getHeader("Authorization")).isEqualTo("Bearer core-token");
+        assertThat(recorded.getHeader("X-Correlation-ID")).isEqualTo(CORRELATION_ID.toString());
+        assertThat(recorded.getBodySize()).isZero();
+        assertThat(askedOperations).containsExactly(ServiceTokenOperation.CORE_STATUS_READ);
+    }
+
+    @Test
+    void check_ShouldReturnBooked_WhenAnswerIsValid() {
+        server.enqueue(answer(
+                200, answerBody(CORE_TRACE_NO.toString(), HOST_TRANSACTION_ID, "BOOKED")));
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
+
+        CoreDisbursementResult result = adapter.check(statusRequest());
+
+        assertThat(result).isEqualTo(new CoreDisbursementResult.Booked(HOST_TRANSACTION_ID));
+    }
+
+    @ParameterizedTest(name = "[{index}] unknown for status answer: {0}")
+    @MethodSource("invalidSuccessBodies")
+    void check_ShouldReturnInvalidResponse_WhenSuccessAnswerIsNotAValidBooking(String body) {
+        server.enqueue(answer(200, body));
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
+
+        CoreDisbursementResult result = adapter.check(statusRequest());
+
+        assertThat(result).isEqualTo(unknown(CoreDisbursementUnknownReason.INVALID_RESPONSE));
+    }
+
+    @ParameterizedTest(name = "[{index}] status {0} gives {1}")
+    @CsvSource({
+            "404, NOT_FOUND",
+            "400, PROVIDER_REJECTED",
+            "401, PROVIDER_REJECTED",
+            "403, PROVIDER_REJECTED",
+            "500, PROVIDER_ERROR",
+            "503, PROVIDER_ERROR"
+    })
+    void check_ShouldReturnUnknown_WhenCoreReturnsAnErrorStatus(
+            int status,
+            CoreDisbursementUnknownReason reason) {
+        server.enqueue(new MockResponse().setResponseCode(status));
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
+
+        CoreDisbursementResult result = adapter.check(statusRequest());
+
+        assertThat(result).isEqualTo(unknown(reason));
+    }
+
+    @Test
+    void check_ShouldReturnTimeout_WhenCoreDoesNotAnswerInTime() {
+        server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE));
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofMillis(200));
+
+        CoreDisbursementResult result = adapter.check(statusRequest());
+
+        assertThat(result).isEqualTo(unknown(CoreDisbursementUnknownReason.TIMEOUT));
+    }
+
+    @Test
+    void check_ShouldReturnTransportFailure_WhenConnectionIsClosed() {
+        // The HTTP client may send a GET again by itself, so every try gets a closed connection.
+        for (int attempt = 0; attempt < 5; attempt++) {
+            server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START));
+        }
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
+
+        CoreDisbursementResult result = adapter.check(statusRequest());
+
+        assertThat(result).isEqualTo(unknown(CoreDisbursementUnknownReason.TRANSPORT_FAILURE));
+    }
+
+    @Test
+    void check_ShouldReturnTokenUnavailableAndCallNothing_WhenTokenIsNotAvailable() {
+        ServiceTokenProvider failing = operation -> {
+            throw new ServiceTokenUnavailableException("identity provider is down");
+        };
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2), failing);
+
+        CoreDisbursementResult result = adapter.check(statusRequest());
+
+        assertThat(result).isEqualTo(unknown(CoreDisbursementUnknownReason.TOKEN_UNAVAILABLE));
+        assertThat(server.getRequestCount()).isZero();
+    }
+
+    @Test
+    void check_ShouldReturnTransportFailure_WhenTokenProviderFailsUnexpectedly() {
+        ServiceTokenProvider broken = operation -> {
+            throw new IllegalStateException("unexpected");
+        };
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2), broken);
+
+        CoreDisbursementResult result = adapter.check(statusRequest());
+
+        assertThat(result).isEqualTo(unknown(CoreDisbursementUnknownReason.TRANSPORT_FAILURE));
+        assertThat(server.getRequestCount()).isZero();
+    }
+
+    @Test
+    void check_ShouldThrowAndCallNothing_WhenRequestIsNull() {
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
+
+        assertThatThrownBy(() -> adapter.check(null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(server.getRequestCount()).isZero();
+    }
+
     private SimulatorCoreDisbursementAdapter adapter(Duration readTimeout) {
         return adapter(readTimeout, operation -> {
             askedOperations.add(operation);
@@ -263,6 +377,10 @@ class SimulatorCoreDisbursementAdapterTest {
                 "ACC-000001",
                 50_000_000L,
                 CORRELATION_ID);
+    }
+
+    private static CoreStatusRequest statusRequest() {
+        return new CoreStatusRequest(CORE_TRACE_NO, CORRELATION_ID);
     }
 
     private static ServiceToken validToken() {

@@ -6,5 +6,6 @@ public enum ServiceTokenOperation {
     EKYC,
     RULE,
     FEE,
-    CORE_DISBURSE
+    CORE_DISBURSE,
+    CORE_STATUS_READ
 }

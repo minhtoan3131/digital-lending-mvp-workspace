@@ -82,6 +82,7 @@ digital-lending:
         rule: simulator.rule.invoke
         fee: simulator.fee.invoke
         core-disburse: simulator.core.disburse
+        core-status-read: simulator.core.status.read
 
     underwriting-provider:
       rest-connect-timeout: 500ms

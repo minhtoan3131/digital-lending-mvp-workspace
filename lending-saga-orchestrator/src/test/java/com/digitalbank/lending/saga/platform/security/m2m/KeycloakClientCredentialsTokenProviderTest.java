@@ -1,8 +1,5 @@
 package com.digitalbank.lending.saga.platform.security.m2m;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import com.digitalbank.lending.saga.platform.runtime.SagaRuntimeProperties;
 
 import java.time.*;
@@ -15,6 +12,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
+
+import static org.assertj.core.api.Assertions.*;
 
 /**
  * Unit tests for {@link KeycloakClientCredentialsTokenProvider}.
@@ -115,6 +114,9 @@ class KeycloakClientCredentialsTokenProviderTest {
         server.enqueue(json("""
                 {"access_token":"core-token","token_type":"Bearer","expires_in":300}
                 """));
+        server.enqueue(json("""
+                {"access_token":"status-token","token_type":"Bearer","expires_in":300}
+                """));
         KeycloakClientCredentialsTokenProvider provider = provider();
 
         ServiceToken aml = provider.getToken(ServiceTokenOperation.AML);
@@ -123,6 +125,7 @@ class KeycloakClientCredentialsTokenProviderTest {
         ServiceToken rule = provider.getToken(ServiceTokenOperation.RULE);
         ServiceToken fee = provider.getToken(ServiceTokenOperation.FEE);
         ServiceToken core = provider.getToken(ServiceTokenOperation.CORE_DISBURSE);
+        ServiceToken status = provider.getToken(ServiceTokenOperation.CORE_STATUS_READ);
 
         assertThat(aml.accessToken()).isEqualTo("aml-token");
         assertThat(cic.accessToken()).isEqualTo("cic-token");
@@ -130,6 +133,7 @@ class KeycloakClientCredentialsTokenProviderTest {
         assertThat(rule.accessToken()).isEqualTo("rule-token");
         assertThat(fee.accessToken()).isEqualTo("fee-token");
         assertThat(core.accessToken()).isEqualTo("core-token");
+        assertThat(status.accessToken()).isEqualTo("status-token");
         assertThat(server.takeRequest().getBody().readUtf8())
                 .contains("scope=simulator.aml.invoke");
         assertThat(server.takeRequest().getBody().readUtf8())
@@ -142,10 +146,12 @@ class KeycloakClientCredentialsTokenProviderTest {
                 .contains("scope=simulator.fee.invoke");
         assertThat(server.takeRequest().getBody().readUtf8())
                 .contains("scope=simulator.core.disburse");
+        assertThat(server.takeRequest().getBody().readUtf8())
+                .contains("scope=simulator.core.status.read");
 
         assertThat(provider.getToken(ServiceTokenOperation.AML)).isSameAs(aml);
         assertThat(provider.getToken(ServiceTokenOperation.CIC)).isSameAs(cic);
-        assertThat(server.getRequestCount()).isEqualTo(6);
+        assertThat(server.getRequestCount()).isEqualTo(7);
     }
 
 
@@ -204,6 +210,22 @@ class KeycloakClientCredentialsTokenProviderTest {
                 .isInstanceOf(ServiceTokenUnavailableException.class)
                 .hasMessage("Identity provider returned an unusable service token")
                 .hasMessageNotContaining("raw-secret");
+    }
+    @Test
+    void validate_ShouldAcceptProperties_WhenEveryScopeIsExact() {
+        assertThatCode(tokenProperties()::validate).doesNotThrowAnyException();
+    }
+
+    /**
+     * The read operation must not get a token that can send a transfer.
+     */
+    @Test
+    void validate_ShouldFail_WhenCoreStatusReadScopeIsWrong() {
+        SagaServiceTokenProperties properties = tokenProperties("simulator.core.disburse");
+
+        assertThatThrownBy(properties::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("scopes.core-status-read");
     }
 
 
@@ -267,6 +289,10 @@ class KeycloakClientCredentialsTokenProviderTest {
      * @return mock service token properties
      */
     private static SagaServiceTokenProperties tokenProperties() {
+        return tokenProperties("simulator.core.status.read");
+    }
+
+    private static SagaServiceTokenProperties tokenProperties(String coreStatusReadScope) {
         return new SagaServiceTokenProperties(
                 Duration.ofMillis(500),
                 Duration.ofSeconds(2),
@@ -277,7 +303,8 @@ class KeycloakClientCredentialsTokenProviderTest {
                         "simulator.ekyc.invoke",
                         "simulator.rule.invoke",
                         "simulator.fee.invoke",
-                        "simulator.core.disburse"));
+                        "simulator.core.disburse",
+                        coreStatusReadScope));
     }
 
     /**

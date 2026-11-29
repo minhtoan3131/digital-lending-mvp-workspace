@@ -120,6 +120,11 @@
       "name": "simulator.core.disburse",
       "protocol": "openid-connect",
       "description": "Send disbursement transfers to the Simulator core system"
+    },
+    {
+      "name": "simulator.core.status.read",
+      "protocol": "openid-connect",
+      "description": "Read disbursement transfer status from the Simulator core system"
     }
   ],
 
@@ -320,7 +325,8 @@
         "simulator.ekyc.invoke",
         "simulator.rule.invoke",
         "simulator.fee.invoke",
-        "simulator.core.disburse"
+        "simulator.core.disburse",
+        "simulator.core.status.read"
       ],
       "protocolMappers": [
         {

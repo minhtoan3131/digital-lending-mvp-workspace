@@ -117,6 +117,7 @@ class DisbursementProviderConfigurationValidatorTest {
                         "simulator.ekyc.invoke",
                         "simulator.rule.invoke",
                         "simulator.fee.invoke",
-                        "simulator.core.disburse"));
+                        "simulator.core.disburse",
+                        "simulator.core.status.read"));
     }
 }
