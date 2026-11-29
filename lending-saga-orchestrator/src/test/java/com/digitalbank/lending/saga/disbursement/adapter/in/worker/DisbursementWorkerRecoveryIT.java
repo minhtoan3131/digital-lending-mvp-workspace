@@ -45,18 +45,22 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.CheckCoreS
 import com.digitalbank.lending.saga.disbursement.application.port.out.CoreStatusRequest;
 
 /**
- * Checks the worker against a real database with a fake fee system and a fake core system.
+ * Checks the worker against a real database with a fake fee system, a fake core transfer and a
+ * fake core status check.
  *
- * <p>Most tests create the ticket before they build the worker. This models a restart: the worker
- * keeps no state, so a new worker must find the ticket by claiming it.</p>
+ * <p>A new worker object models a restart: the worker keeps no state, so a new worker must find
+ * the ticket in the database.</p>
  *
- * <p>The test moves the clock to end a lease. It never sleeps.</p>
+ * <p>The test moves the clock to end a lease or to reach the next check. It never sleeps.</p>
  */
 @Timeout(20)
 @Import(DisbursementWorkerRecoveryIT.WorkerTestConfiguration.class)
 class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
 
     private static final Duration LEASE = Duration.ofSeconds(15);
+
+    /** The same value as core-status-poll-interval in application-test.yml. */
+    private static final Duration CHECK_INTERVAL = Duration.ofSeconds(5);
 
     @Autowired
     private ConfirmDisbursementUseCase confirmUseCase;
@@ -285,6 +289,129 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     }
 
     /**
+     * The transfer is booked, but the answer is lost. After a restart the new worker waits for the
+     * check time, then asks until the core system confirms the transfer.
+     */
+    @Test
+    void poll_ShouldCompleteByStatusCheck_WhenCoreBooksButAnswerIsLost() {
+        UUID applicationId = startDisbursement();
+        feePort.results.add(new FeeCollectionResult.Collected("FEE-TXN-0001"));
+        corePort.results.add(
+                new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.TIMEOUT));
+        statusPort.answerNotFound(1);
+        statusPort.results.add(new CoreDisbursementResult.Booked("CORE-0001"));
+
+        worker("worker-before-restart").poll();
+        DisbursementWorker restarted = worker("worker-after-restart");
+        restarted.poll();
+
+        assertThat(statusPort.requests).isEmpty();
+
+        pollWhenCheckIsDue(restarted);
+
+        assertThat(ticketRow(applicationId).get("execution_status"))
+                .isEqualTo("CORE_TIMEOUT_UNKNOWN");
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+
+        pollWhenCheckIsDue(restarted);
+
+        Map<String, Object> row = ticketRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("COMPLETED");
+        assertThat(row.get("core_reference_no")).isEqualTo("CORE-0001");
+        assertThat(row.get("next_attempt_at")).isNull();
+        assertThat(row.get("lease_owner")).isNull();
+        assertThat(row.get("attempt_count")).isEqualTo(4);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSED");
+        assertThat(corePort.requests).hasSize(1);
+        assertThat(row.get("core_trace_no"))
+                .isEqualTo(corePort.requests.get(0).coreTraceNo());
+        assertThat(statusPort.requests)
+                .hasSize(2)
+                .extracting(CoreStatusRequest::coreTraceNo)
+                .containsOnly(corePort.requests.get(0).coreTraceNo());
+    }
+
+    /**
+     * The booked result cannot be saved because the lease ended. The ticket stays in
+     * CORE_DISBURSING, and the next claim completes it with a status check.
+     */
+    @Test
+    void poll_ShouldCompleteInSamePoll_WhenBookedResultWasDropped() {
+        UUID applicationId = startDisbursement();
+        feePort.results.add(new FeeCollectionResult.Collected("FEE-TXN-0001"));
+        corePort.results.add(new CoreDisbursementResult.Booked("CORE-0001"));
+        corePort.duringSend = () -> clock.advance(LEASE.plusSeconds(1));
+        statusPort.results.add(new CoreDisbursementResult.Booked("CORE-0001"));
+
+        worker("worker-a").poll();
+
+        Map<String, Object> row = ticketRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("COMPLETED");
+        assertThat(row.get("core_reference_no")).isEqualTo("CORE-0001");
+        assertThat(row.get("attempt_count")).isEqualTo(3);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSED");
+        assertThat(corePort.requests).hasSize(1);
+        assertThat(statusPort.requests).hasSize(1);
+    }
+
+    /**
+     * The old worker stops while it holds the ticket. A new worker must wait for the lease to end,
+     * then completes the ticket with a status check.
+     */
+    @Test
+    void poll_ShouldCompleteDisbursement_WhenOldWorkerStoppedDuringSend() {
+        UUID applicationId = startDisbursement();
+        feePort.results.add(new FeeCollectionResult.Collected("FEE-TXN-0001"));
+        corePort.duringSend = () -> {
+            throw new IllegalStateException("The test stops the send");
+        };
+        statusPort.results.add(new CoreDisbursementResult.Booked("CORE-0001"));
+
+        worker("worker-before-restart").poll();
+        DisbursementWorker restarted = worker("worker-after-restart");
+        restarted.poll();
+
+        assertThat(statusPort.requests).isEmpty();
+        assertThat(ticketRow(applicationId).get("lease_owner"))
+                .isEqualTo("worker-before-restart");
+
+        pollAfterLeaseEnds(restarted, 1);
+
+        Map<String, Object> row = ticketRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("COMPLETED");
+        assertThat(row.get("attempt_count")).isEqualTo(3);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSED");
+        assertThat(corePort.requests).hasSize(1);
+        assertThat(statusPort.requests).hasSize(1);
+    }
+
+    /** No unknown reason ever fails the ticket or sends the transfer again. */
+    @Test
+    void poll_ShouldOnlyAskForStatus_WhenCoreStaysUnknownForManyRounds() {
+        UUID applicationId = startDisbursement();
+        feePort.results.add(new FeeCollectionResult.Collected("FEE-TXN-0001"));
+        corePort.results.add(
+                new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.TIMEOUT));
+        for (CoreDisbursementUnknownReason reason : CoreDisbursementUnknownReason.values()) {
+            statusPort.results.add(new CoreDisbursementResult.Unknown(reason));
+        }
+        int rounds = CoreDisbursementUnknownReason.values().length;
+        DisbursementWorker worker = worker("worker-a");
+
+        worker.poll();
+        for (int round = 0; round < rounds; round++) {
+            pollWhenCheckIsDue(worker);
+        }
+
+        Map<String, Object> row = ticketRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
+        assertThat(row.get("attempt_count")).isEqualTo(2 + rounds);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+        assertThat(corePort.requests).hasSize(1);
+        assertThat(statusPort.requests).hasSize(rounds);
+    }
+
+    /**
      * Builds a worker that handles up to ten tickets per poll, as the real configuration does.
      */
     private DisbursementWorker worker(String workerId) {
@@ -298,7 +425,7 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
                         10,
                         LEASE,
                         Duration.ofSeconds(1),
-                        Duration.ofSeconds(5)),
+                        CHECK_INTERVAL),
                 clock);
     }
 
@@ -320,6 +447,12 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         }
     }
 
+    private void pollWhenCheckIsDue(DisbursementWorker worker) {
+        clock.advance(CHECK_INTERVAL);
+        worker.poll();
+    }
+
+
     /**
      * Makes an approved application and confirms the disbursement. The real confirmation creates
      * the new ticket.
@@ -340,7 +473,7 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     private Map<String, Object> ticketRow(UUID applicationId) {
         return jdbcTemplate.queryForMap(
                 "SELECT execution_status, lease_owner, fee_transaction_ref, core_trace_no, "
-                        + "core_reference_no, attempt_count "
+                        + "core_reference_no, attempt_count, next_attempt_at "
                         + "FROM disbursement_transaction WHERE loan_application_id = ?",
                 applicationId);
     }
