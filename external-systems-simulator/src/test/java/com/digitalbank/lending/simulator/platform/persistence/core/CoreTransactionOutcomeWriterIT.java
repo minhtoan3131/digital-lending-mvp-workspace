@@ -32,7 +32,7 @@ class CoreTransactionOutcomeWriterIT extends AbstractSimulatorSpringBootIT {
     void record_ShouldStoreTransactionAndJournalSuccess_WhenReferenceIsNew() {
         CoreTransaction booked = CoreTransactionTestData.booked(CLIENT_TRANSACTION_REF);
 
-        CoreTransaction returned = writer.record(booked, CORRELATION_ID);
+        CoreTransaction returned = writer.record(booked, CORRELATION_ID, false);
 
         assertThat(returned).isEqualTo(booked);
         assertThat(store.findByClientTransactionRef(CLIENT_TRANSACTION_REF)).contains(booked);
@@ -52,14 +52,28 @@ class CoreTransactionOutcomeWriterIT extends AbstractSimulatorSpringBootIT {
         CoreTransaction first = CoreTransactionTestData.booked(CLIENT_TRANSACTION_REF);
         CoreTransaction second = CoreTransactionTestData.booked(
                 CLIENT_TRANSACTION_REF, "CORE-0000000000000002", 1_000L);
-        writer.record(first, CORRELATION_ID);
+        writer.record(first, CORRELATION_ID, false);
 
-        CoreTransaction returned = writer.record(second, CORRELATION_ID);
+        CoreTransaction returned = writer.record(second, CORRELATION_ID, false);
 
         assertThat(returned).isEqualTo(first);
         assertThat(store.findByClientTransactionRef(CLIENT_TRANSACTION_REF)).contains(first);
         assertThat(transactionCount()).isEqualTo(1);
         assertThat(journalStatuses()).containsExactlyInAnyOrder("SUCCESS", "REPLAYED");
+    }
+
+    @Test
+    void record_ShouldNameFaultInReplayedEntry_WhenUnknownOutcomeIsActive() {
+        CoreTransaction booked = CoreTransactionTestData.booked(CLIENT_TRANSACTION_REF);
+        writer.record(booked, CORRELATION_ID, false);
+
+        writer.record(booked, CORRELATION_ID, true);
+
+        String detail = jdbcTemplate.queryForObject(
+                "SELECT detail FROM simulator_call_journal WHERE result_status = 'REPLAYED'",
+                String.class);
+        assertThat(detail)
+                .isEqualTo("Stored core transaction was returned (CORE_UNKNOWN_OUTCOME)");
     }
 
     private int transactionCount() {

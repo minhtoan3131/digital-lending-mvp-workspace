@@ -1,10 +1,14 @@
 package com.digitalbank.lending.simulator.core;
 
+import com.digitalbank.lending.simulator.fault.SimulatorFaultProfile;
+import com.digitalbank.lending.simulator.fault.SimulatorFaultProfileService;
 import com.digitalbank.lending.simulator.journal.SimulatorCallJournalWriteCommand;
 import com.digitalbank.lending.simulator.journal.SimulatorCallJournalWriter;
 import com.digitalbank.lending.simulator.platform.persistence.core.CoreTransactionOutcomeWriter;
 import com.digitalbank.lending.simulator.platform.persistence.core.CoreTransactionStore;
+import com.digitalbank.lending.simulator.platform.runtime.SimulatorCoreProperties;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
@@ -24,6 +28,9 @@ import org.springframework.web.bind.annotation.RestController;
  * A repeated reference gets the first stored transaction, even when the amount is different. A
  * caller can also ask for a booked transaction by its reference.
  *
+ * <p>When {@code CORE_UNKNOWN_OUTCOME} is active, a transfer is saved first and answered late.
+ * The caller can time out although Core booked the transfer. The status read is never late.</p>
+ *
  * <p>The security filter checks the caller and the scope before this controller runs.</p>
  */
 @RestController
@@ -36,16 +43,22 @@ public final class CoreDisbursementController {
     private final CoreTransactionStore store;
     private final CoreTransactionOutcomeWriter outcomeWriter;
     private final SimulatorCallJournalWriter journalWriter;
+    private final SimulatorFaultProfileService faultProfileService;
+    private final SimulatorCoreProperties properties;
     private final Clock clock;
 
     public CoreDisbursementController(
             CoreTransactionStore store,
             CoreTransactionOutcomeWriter outcomeWriter,
             SimulatorCallJournalWriter journalWriter,
+            SimulatorFaultProfileService faultProfileService,
+            SimulatorCoreProperties properties,
             Clock clock) {
         this.store = store;
         this.outcomeWriter = outcomeWriter;
         this.journalWriter = journalWriter;
+        this.faultProfileService = faultProfileService;
+        this.properties = properties;
         this.clock = clock;
     }
 
@@ -57,7 +70,13 @@ public final class CoreDisbursementController {
     public ResponseEntity<CoreDisbursementResponse> disburse(
             @RequestBody CoreDisbursementRequest request,
             @RequestHeader(CORRELATION_HEADER) UUID correlationId) {
-        CoreTransaction transaction = findOrBook(request, correlationId);
+        // Read the profile once, so the journal and the delay always agree.
+        boolean unknownOutcome = isUnknownOutcomeActive();
+        CoreTransaction transaction = findOrBook(request, correlationId, unknownOutcome);
+        // The transaction is committed here. Never wait inside a database transaction.
+        if (unknownOutcome) {
+            delay(properties.unknownOutcomeDelay());
+        }
         return ResponseEntity.ok(CoreDisbursementResponse.from(transaction));
     }
 
@@ -86,17 +105,25 @@ public final class CoreDisbursementController {
         return ResponseEntity.ok(CoreDisbursementResponse.from(stored.get()));
     }
 
-    private CoreTransaction findOrBook(CoreDisbursementRequest request, UUID correlationId) {
+    private boolean isUnknownOutcomeActive() {
+        return faultProfileService.show().activeProfile()
+                == SimulatorFaultProfile.CORE_UNKNOWN_OUTCOME;
+    }
+
+    private CoreTransaction findOrBook(
+            CoreDisbursementRequest request,
+            UUID correlationId,
+            boolean unknownOutcome) {
         Optional<CoreTransaction> stored =
                 store.findByClientTransactionRef(request.clientTransactionRef());
         if (stored.isPresent()) {
-            journalReplayed(stored.get(), correlationId);
+            journalReplayed(stored.get(), correlationId, unknownOutcome);
             return stored.get();
         }
 
         // The writer saves the transaction and the journal entry in one transaction. If another
         // call saved first, it returns that stored transaction and writes REPLAYED itself.
-        return outcomeWriter.record(newTransaction(request), correlationId);
+        return outcomeWriter.record(newTransaction(request), correlationId, unknownOutcome);
     }
 
     private CoreTransaction newTransaction(CoreDisbursementRequest request) {
@@ -117,13 +144,18 @@ public final class CoreDisbursementController {
         return HOST_TRANSACTION_ID_PREFIX + hex.substring(0, HOST_TRANSACTION_ID_HEX_LENGTH);
     }
 
-    private void journalReplayed(CoreTransaction transaction, UUID correlationId) {
+    private void journalReplayed(
+            CoreTransaction transaction,
+            UUID correlationId,
+            boolean unknownOutcome) {
         journalWriter.record(new SimulatorCallJournalWriteCommand(
                 "CORE_POST",
                 correlationId,
                 transaction.clientTransactionRef().toString(),
                 "REPLAYED",
-                "Stored core transaction was returned"));
+                CoreTransactionOutcomeWriter.journalDetail(
+                        "Stored core transaction was returned", unknownOutcome)
+        ));
     }
 
     private void journalStatusRead(
@@ -138,5 +170,15 @@ public final class CoreDisbursementController {
                 resultStatus,
                 detail
         ));
+    }
+
+    private static void delay(Duration duration) {
+        try {
+            Thread.sleep(duration);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(
+                    "The unknown outcome delay was interrupted", exception);
+        }
     }
 }

@@ -37,7 +37,8 @@ class CoreTransactionOutcomeWriterRollbackIT extends AbstractSimulatorSpringBoot
 
         assertThatThrownBy(() -> writer.record(
                 CoreTransactionTestData.booked(CLIENT_TRANSACTION_REF),
-                CORRELATION_ID
+                CORRELATION_ID,
+                false
         )).isInstanceOf(IllegalStateException.class);
 
         Integer count = jdbcTemplate.queryForObject(

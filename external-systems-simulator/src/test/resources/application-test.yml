@@ -40,4 +40,6 @@ digital-lending:
     underwriting:
       grpc-port: 0
       cic-timeout-delay: 1s
+    core:
+      unknown-outcome-delay: 1s
 

@@ -99,7 +99,7 @@ class CoreDisbursementControllerIT extends AbstractSimulatorSpringBootIT {
     void disburse_ShouldReturnStoredTransaction_WhenAnotherCallSavedAfterTheLookup()
             throws Exception {
         CoreTransaction saved = CoreTransactionTestData.booked(CLIENT_TRANSACTION_REF);
-        outcomeWriter.record(saved, UUID.fromString(CORRELATION_ID));
+        outcomeWriter.record(saved, UUID.fromString(CORRELATION_ID), false);
         willReturn(Optional.empty()).willCallRealMethod()
                 .given(store).findByClientTransactionRef(CLIENT_TRANSACTION_REF);
 

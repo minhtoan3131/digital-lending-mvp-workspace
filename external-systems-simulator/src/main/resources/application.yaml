@@ -31,3 +31,6 @@ digital-lending:
     underwriting:
       grpc-port: ${SIMULATOR_GRPC_PORT:9092}
       cic-timeout-delay: ${SIMULATOR_CIC_TIMEOUT_DELAY:3s}
+    core:
+      # Must be longer than the Saga REST timeout (2s).
+      unknown-outcome-delay: ${SIMULATOR_CORE_UNKNOWN_OUTCOME_DELAY:5s}

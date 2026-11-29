@@ -1,6 +1,7 @@
 package com.digitalbank.lending.simulator.platform.persistence.core;
 
 import com.digitalbank.lending.simulator.core.CoreTransaction;
+import com.digitalbank.lending.simulator.fault.SimulatorFaultProfile;
 import com.digitalbank.lending.simulator.journal.SimulatorCallJournalWriteCommand;
 import com.digitalbank.lending.simulator.journal.SimulatorCallJournalWriter;
 import java.util.UUID;
@@ -31,17 +32,35 @@ public class CoreTransactionOutcomeWriter {
         this.journalWriter = journalWriter;
     }
 
+    /**
+     * Adds the fault profile name to a journal detail when the unknown outcome fault is active.
+     */
+    public static String journalDetail(String detail, boolean unknownOutcome) {
+        if (!unknownOutcome) {
+            return detail;
+        }
+        return detail + " (" + SimulatorFaultProfile.CORE_UNKNOWN_OUTCOME.name() + ")";
+    }
+
+    /**
+     * @param unknownOutcome true changes only the journal detail, not the stored transaction
+     */
     @Transactional
-    public CoreTransaction record(CoreTransaction transaction, UUID correlationId) {
+    public CoreTransaction record(
+            CoreTransaction transaction,
+            UUID correlationId,
+            boolean unknownOutcome) {
         if (store.insertIfAbsent(transaction)) {
-            journal(transaction, correlationId, "SUCCESS", "Core transaction was booked");
+            journal(transaction, correlationId, "SUCCESS",
+                    journalDetail("Core transaction was booked", unknownOutcome));
             return transaction;
         }
 
         CoreTransaction stored = store.findByClientTransactionRef(transaction.clientTransactionRef())
                 .orElseThrow(() -> new IllegalStateException(
                         "Core transaction is missing after a conflict"));
-        journal(stored, correlationId, "REPLAYED", "Stored core transaction was returned");
+        journal(stored, correlationId, "REPLAYED",
+                journalDetail("Stored core transaction was returned", unknownOutcome));
         return stored;
     }
 
