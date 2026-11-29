@@ -150,6 +150,10 @@ Có thể override bằng biến:
 KEYCLOAK_REALM
 ```
 
+Ngay sau `start-local.sh`, Keycloak có thể chưa nhận request (lần đầu còn phải import realm). Script tự thử
+lại tối đa hai phút, nên chạy được ngay sau khi start. Trong lúc chờ, mỗi lần thử hỏng in một dòng
+`curl: (52) Empty reply from server` hoặc lỗi tương tự; đó không phải kết quả cuối.
+
 Nếu thành công, output:
 
 ```text id="z65z63"

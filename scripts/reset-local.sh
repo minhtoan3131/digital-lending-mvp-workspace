@@ -7,6 +7,7 @@
 set -euo pipefail
 
 ENV_FILE=".env.local"
+DMS_VOLUME_NAME="digital_lending_dms_binary_volume"
 
 if [[ "${1:-}" != "--force" ]]; then
   echo "This command removes local containers and volumes for the MVP infrastructure." >&2
@@ -23,6 +24,9 @@ if [[ ! -f "${ENV_FILE}" ]]; then
 fi
 
 echo "Resetting local infrastructure volumes..."
-docker compose --env-file "${ENV_FILE}" down -v
+docker compose --env-file "${ENV_FILE}" down -v --remove-orphans
+
+# No service mounts the DMS volume, so "down -v" keeps it. Remove it here.
+docker volume rm --force "${DMS_VOLUME_NAME}" >/dev/null
 
 echo "LOCAL_INFRASTRUCTURE_RESET_OK"

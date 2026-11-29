@@ -11,7 +11,8 @@ Container local
 Docker Compose volumes
 Dữ liệu PostgreSQL
 Dữ liệu Keycloak
-Dữ liệu DMS volume nếu volume thuộc Compose project
+Dữ liệu DMS volume
+Container còn sót của service đã bỏ khỏi compose.yaml
 ```
 
 Đây là thao tác phá hủy dữ liệu local. Chỉ dùng khi muốn đưa môi trường về trạng thái sạch.
@@ -53,7 +54,8 @@ Nếu không truyền `--force`, script sẽ không chạy reset và chỉ in c�
 Khi chạy đúng cú pháp, script thực hiện:
 
 ```bash id="06u5ds"
-docker compose --env-file .env.local down -v
+docker compose --env-file .env.local down -v --remove-orphans
+docker volume rm --force digital_lending_dms_binary_volume
 ```
 
 Ý nghĩa:
@@ -63,8 +65,19 @@ down
 → Dừng và xóa container/network của Compose project.
 
 -v
-→ Xóa cả volume do Compose quản lý.
+→ Xóa volume mà các service trong compose.yaml đang dùng.
+
+--remove-orphans
+→ Xóa cả container của service không còn trong compose.yaml, để network được gỡ.
+
+docker volume rm
+→ DMS volume không gắn vào service nào nên `down -v` không xóa; phải xóa riêng.
 ```
+
+Ba application đang chạy không bị script này dừng. Chạy `./scripts/stop-apps.sh` trước.
+
+Volume cũ của service đã bỏ (ví dụ `digital_lending_redis_data`) không còn được script xóa; xóa tay bằng
+`docker volume rm <tên volume>`.
 
 Sau khi hoàn tất, script in:
 

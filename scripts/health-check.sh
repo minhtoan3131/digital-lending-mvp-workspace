@@ -70,7 +70,10 @@ fi
 
 echo "Checking Keycloak realm..."
 REALM="${KEYCLOAK_REALM:-digital-lending-mvp}"
-curl -fsS "http://127.0.0.1:8446/realms/${REALM}/.well-known/openid-configuration" |
+# Keycloak needs some time after start, longer on the first realm import. Wait up to two minutes.
+curl -fsS --retry 60 --retry-delay 2 --retry-max-time 120 --retry-all-errors \
+  --connect-timeout 3 --max-time 10 \
+  "http://127.0.0.1:8446/realms/${REALM}/.well-known/openid-configuration" |
   jq '{issuer, token_endpoint, jwks_uri}' >/tmp/digital-lending-keycloak-health.json
 record "keycloak-health.txt" "KEYCLOAK_REALM_OK"
 
