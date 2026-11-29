@@ -41,6 +41,9 @@ set -a
 source "${ENV_FILE}"
 set +a
 
+# An admin run must not take the gRPC port of the running Simulator. Port 0 picks a free port.
+export SIMULATOR_GRPC_PORT=0
+
 cd "${ROOT_DIR}/external-systems-simulator"
 
 case "${COMMAND}" in
