@@ -1,4 +1,0 @@
-scenario=different-version
-httpStatus=409
-correlationId=51acfb1c-f951-4c34-a90b-d31fdbe85c91
-providerCalls=0

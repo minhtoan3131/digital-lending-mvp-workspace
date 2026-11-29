@@ -1,8 +1,0 @@
-capturedAt=2026-10-24T04:15:36Z
-sourceCommit=fbb62c9bb56979cac7fa31df26f802ffe39a7f61
-sagaFocusedUnitAndArchitecture=PASS
-sagaFocusedIntegration=PASS
-bffFocusedArchitectureAndWeb=PASS
-sagaFullVerify=PASS
-bffFullVerify=PASS
-simulatorFullVerify=NOT_REQUIRED_NO_SOURCE_CHANGE

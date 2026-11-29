@@ -1,5 +1,0 @@
-SCENARIO_OK name=scenario-approve applicationId=4897b2b2-c7f1-48a7-ad5a-299cf039e7df finalStatus=APPROVED calls=4
-SCENARIO_OK name=scenario-fun-006-aml-hard-hit applicationId=51be95ac-54e9-4239-a500-44f94c3e3f7e finalStatus=REJECTED calls=1
-SCENARIO_OK name=scenario-fun-007-cic-timeout applicationId=4d0c44aa-488e-48a2-a28a-738c745cf9a2 finalStatus=MANUAL_REVIEW calls=2
-SCENARIO_OK name=scenario-fun-008-rule-reject applicationId=b29e9a19-3305-42a7-b372-34208cdd0d24 finalStatus=REJECTED calls=4
-VS_05_UNDERWRITING_OK scenarios=4

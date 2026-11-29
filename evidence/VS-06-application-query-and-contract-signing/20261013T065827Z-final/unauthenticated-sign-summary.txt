@@ -1,4 +1,0 @@
-scenario=unauthenticated-sign
-httpStatus=401
-correlationId=be4928d3-35a1-4383-8b03-cc30e9185dbb
-providerCalls=0

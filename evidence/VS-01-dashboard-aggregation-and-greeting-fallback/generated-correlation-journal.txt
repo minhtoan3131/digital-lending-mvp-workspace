@@ -1,5 +1,0 @@
-journalCommand=list
-recordCount=2
-entry id=a1514f4b-f5c3-493b-96c0-3d45d52bff86 callName=CRM_GET correlationId=1e42c205-10f8-42d8-be1c-5796f4a68ad5 operationId=null resultStatus=SUCCESS recordedAt=2026-07-15T17:34:53.660686Z detail=active customer record returned
-entry id=f891a4c0-5aa8-4b27-b5e3-54b599266cbe callName=CORE_BALANCE_GET correlationId=1e42c205-10f8-42d8-be1c-5796f4a68ad5 operationId=null resultStatus=SUCCESS recordedAt=2026-07-15T17:34:53.671798Z detail=active account balance returned
-SIMULATOR_JOURNAL_LIST_OK

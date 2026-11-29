@@ -1,4 +1,0 @@
-scenario=unauthenticated-read
-httpStatus=401
-correlationId=e26d2a22-b9a9-4fec-bb32-9d81f6c40144
-providerCalls=0

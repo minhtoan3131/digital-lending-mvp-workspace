@@ -1,4 +1,0 @@
-scenario=unknown-field
-httpStatus=400
-correlationId=3f554e8d-8449-4c7f-a239-eafbf6938c83
-providerCalls=0

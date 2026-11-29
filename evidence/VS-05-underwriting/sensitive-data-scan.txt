@@ -1,3 +1,0 @@
-tokenLikeMatches=0
-rawRequestBodyStored=false
-customerIdentityStored=false

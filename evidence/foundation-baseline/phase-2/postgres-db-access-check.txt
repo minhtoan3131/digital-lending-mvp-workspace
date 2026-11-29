@@ -1,7 +1,0 @@
-Expected databases:
-  saga_db
-  simulator_db
-  keycloak_db
-keycloak_db
-saga_db
-simulator_db

@@ -1,5 +1,0 @@
-journalCommand=list
-recordCount=2
-entry id=d9b3a7de-ec0c-49b9-b63e-c38620819983 callName=CRM_GET correlationId=ae80b37b-7e3b-4102-9cef-bb30935db73d operationId=null resultStatus=SUCCESS recordedAt=2026-07-16T16:25:42.636723Z detail=active customer record returned
-entry id=c7b983b2-bb57-40e1-a310-bec43f59840c callName=CORE_BALANCE_GET correlationId=ae80b37b-7e3b-4102-9cef-bb30935db73d operationId=null resultStatus=UNAVAILABLE recordedAt=2026-07-16T16:25:42.684001Z detail=core balance unavailable fault profile active
-SIMULATOR_JOURNAL_LIST_OK

@@ -1,7 +1,0 @@
-flywayV6SuccessfulRows=1
-securityAuditEventTables=1
-securityAuditEventColumns=13
-disbursementOrOutboxTables=0
-cleanAndUpgradeCoverage=SecurityAuditEventMigrationIT
-directConstraintCoverage=SecurityAuditEventMigrationIT
-appendCoverage=SecurityAuditEventPersistenceIT

@@ -1,5 +1,0 @@
-scenario=missing-read auditRows=0
-scenario=missing-sign auditRows=0
-scenario=invalid-otp auditRows=0
-scenario=unknown-field auditRows=0
-scenario=same-version-replay auditRows=0

@@ -1,5 +1,0 @@
-== Maven project inventory ==
-./external-systems-simulator/pom.xml
-./lending-bff-gateway/pom.xml
-./lending-saga-orchestrator/pom.xml
-PASSED: exactly 3 Maven projects found

@@ -1,8 +1,0 @@
-method=POST
-path=/api/v1/documents
-correlationId=e12a5924-f276-4a82-a22d-9a4f309a0832
-documentType=INCOME_PROOF
-originalFileName=income-proof.pdf
-contentType=application/pdf
-fixtureSizeBytes=13062
-fixtureChecksumSha256=6d1b6bad8eabe447572aaed33cc1e7d485c6ec7d2bdd86b85b34db442b772176

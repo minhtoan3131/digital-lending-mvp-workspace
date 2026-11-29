@@ -1,4 +1,0 @@
-scenario=same-version-replay
-httpStatus=200
-correlationId=4aae8f83-3e42-4b64-8a41-aabeb069a374
-providerCalls=0

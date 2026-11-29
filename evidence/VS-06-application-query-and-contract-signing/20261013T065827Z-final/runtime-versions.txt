@@ -1,5 +1,0 @@
-sourceCommit=334664b95587541b178c63cad5169e37fce384a7
-workingTree=clean
-java=openjdk version "21.0.6" 2025-01-21
-postgres=16.14
-mode=local-configured-fixture

@@ -1,3 +1,0 @@
-finalPackagePatternScan=PASS
-rawLogsIncluded=false
-rawXmlReportsIncluded=false

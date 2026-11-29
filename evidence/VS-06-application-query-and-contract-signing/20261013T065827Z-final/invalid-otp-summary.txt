@@ -1,4 +1,0 @@
-scenario=invalid-otp
-httpStatus=422
-correlationId=fd335239-a337-4403-b26e-f6d4dd1dc11a
-providerCalls=0

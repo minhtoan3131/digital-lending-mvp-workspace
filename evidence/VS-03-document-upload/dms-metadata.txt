@@ -1,8 +1,0 @@
-documentReference=DMS-OBJ-8b071967dbaf438bb08ed5e787c0a695
-documentType=INCOME_PROOF
-originalFileName=income-proof.pdf
-contentType=application/pdf
-sizeBytes=13062
-checksumSha256=6d1b6bad8eabe447572aaed33cc1e7d485c6ec7d2bdd86b85b34db442b772176
-storageKey=objects/DMS-OBJ-8b071967dbaf438bb08ed5e787c0a695.bin
-storedAt=2026-07-26 04:22:54.668256+00

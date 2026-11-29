@@ -1,4 +1,0 @@
-scenario=race-same-1
-httpStatus=200
-correlationId=aca32662-94c4-4814-b973-7bb7b0e88572
-providerCalls=0

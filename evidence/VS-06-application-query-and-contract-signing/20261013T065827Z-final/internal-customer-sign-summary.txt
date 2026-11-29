@@ -1,4 +1,0 @@
-scenario=internal-customer-sign
-httpStatus=401
-correlationId=653ad669-76fa-4c92-8452-444e76a10238
-providerCalls=0

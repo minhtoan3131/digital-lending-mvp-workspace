@@ -1,7 +1,0 @@
-knownTokenMatches=0
-knownIdentityMatches=0
-knownOtpMatches=0
-tokenLikeMatches=0
-rawLogsExported=false
-rawRequestsExported=false
-scanScope=stagedServiceEvidenceStandardApplicationLogsAndRunDatabaseRows

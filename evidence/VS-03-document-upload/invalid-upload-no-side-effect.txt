@@ -1,8 +1,0 @@
-correlationId=a41c5db3-cc4d-4995-bcb5-4d9f041558ed
-httpStatus=415
-dmsUploadJournalCount=0
-metadataCountBefore=1
-metadataCountAfter=1
-objectCountBefore=1
-objectCountAfter=1
-temporaryFileCount=0

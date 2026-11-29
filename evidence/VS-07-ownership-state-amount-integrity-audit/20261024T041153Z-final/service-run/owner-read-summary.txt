@@ -1,4 +1,0 @@
-scenario=owner-read
-httpStatus=404
-correlationId=d558b356-0b60-4f87-b2c0-35140f72018b
-providerCalls=0
