@@ -6,11 +6,13 @@ public interface ExecuteDisbursementUseCase {
 
     /**
      * Runs the next step of a claimed transaction and saves the result. A new transaction
-     * collects its fee. A transaction with the fee collected is sent to the core system.
+     * collects its fee. A transaction with the fee collected is sent to the core system. A
+     * transaction whose core transfer has started only asks the core system for its status.
      *
      * <p>The caller must not hold a database transaction. A call to another system runs outside
-     * any transaction. A system that asks for a retry saves nothing, so the lease ends later and
-     * another claim retries.</p>
+     * any transaction. A fee system that asks for a retry saves nothing, so the lease ends later
+     * and another claim retries. An unknown core result is saved with the time of the next
+     * check.</p>
      *
      * @throws com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException
      * when the worker no longer holds the transaction

@@ -19,10 +19,16 @@ public interface DisbursementTransactionStorePort {
 
     /**
      * Gives the oldest transaction that waits for a step to a worker, or returns empty. A
-     * transaction waits when its status is INIT or FEE_COLLECTED, and nobody holds it or its lease
-     * has ended. A transaction that another worker is claiming now is skipped, not waited for.
+     * transaction waits when nobody holds it or its lease has ended, and one of these is true:
      *
-     * <p>The result has the new lease owner, lease end, attempt count and version.</p>
+     * <ul>
+     * <li>its status is INIT, FEE_COLLECTED or CORE_DISBURSING;</li>
+     * <li>its status is CORE_TIMEOUT_UNKNOWN and its next attempt time has come.</li>
+     * </ul>
+     *
+     * <p>A transaction that another worker is claiming now is skipped, not waited for. The result
+     * has the new lease owner, lease end, attempt count and version. The next attempt time does
+     * not change.</p>
      */
     Optional<DisbursementTransaction> claimNext(DisbursementClaimRequest request);
 

@@ -27,7 +27,8 @@ import org.springframework.stereotype.Component;
  * not overlap in one instance. A failed transaction does not stop the next ones. A claim failure
  * stops only the current run.</p>
  *
- * <p>A failed transaction stays new. Another claim retries it after the lease ends.</p>
+ * <p>A failed transaction keeps its last saved status. A claim after the lease ends picks it up
+ * again.</p>
  */
 @Component
 @ConditionalOnProperty(

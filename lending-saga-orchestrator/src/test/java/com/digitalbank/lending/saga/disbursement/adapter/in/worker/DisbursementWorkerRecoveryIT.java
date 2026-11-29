@@ -41,6 +41,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CheckCoreStatusPort;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreStatusRequest;
 
 /**
  * Checks the worker against a real database with a fake fee system and a fake core system.
@@ -72,6 +74,9 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     private ScriptedCorePort corePort;
 
     @Autowired
+    private ScriptedStatusPort statusPort;
+
+    @Autowired
     private DisbursementTransactionStorePort ticketStore;
 
     @Autowired
@@ -81,6 +86,7 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     void resetTestDoubles() {
         feePort.reset();
         corePort.reset();
+        statusPort.reset();
         clock.set(Instant.now());
     }
 
@@ -183,13 +189,14 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         assertThat(corePort.requests).hasSize(1);
     }
 
-    /** An unknown result is saved. The ticket is never claimed again. */
+    /** An unknown result is saved. Later claims only ask for the status. */
     @Test
     void poll_ShouldNotSendAgain_WhenCoreResultIsUnknown() {
         UUID applicationId = startDisbursement();
         feePort.results.add(new FeeCollectionResult.Collected("FEE-TXN-0001"));
         corePort.results.add(
                 new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.TIMEOUT));
+        statusPort.answerNotFound(3);
 
         worker("worker-a").poll();
         pollAfterLeaseEnds(worker("worker-b"), 3);
@@ -197,14 +204,15 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         Map<String, Object> row = ticketRow(applicationId);
         assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
         assertThat(row.get("lease_owner")).isNull();
-        assertThat(row.get("attempt_count")).isEqualTo(2);
+        assertThat(row.get("attempt_count")).isEqualTo(5);
         assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
         assertThat(corePort.requests).hasSize(1);
+        assertThat(statusPort.requests).hasSize(3);
     }
 
     /**
      * The core system books the transfer, but the lease ends before the save. The result is
-     * dropped, and the ticket stays in CORE_DISBURSING.
+     * dropped. The same poll claims the ticket again and asks for the status.
      */
     @Test
     void poll_ShouldNotSendAgain_WhenBookedResultCannotBeSaved() {
@@ -212,21 +220,23 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         feePort.results.add(new FeeCollectionResult.Collected("FEE-TXN-0001"));
         corePort.results.add(new CoreDisbursementResult.Booked("CORE-0001"));
         corePort.duringSend = () -> clock.advance(LEASE.plusSeconds(1));
+        statusPort.answerNotFound(4);
 
         worker("worker-a").poll();
         pollAfterLeaseEnds(worker("worker-b"), 3);
 
         Map<String, Object> row = ticketRow(applicationId);
-        assertThat(row.get("execution_status")).isEqualTo("CORE_DISBURSING");
+        assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
         assertThat(row.get("core_reference_no")).isNull();
-        assertThat(row.get("attempt_count")).isEqualTo(2);
+        assertThat(row.get("attempt_count")).isEqualTo(6);
         assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
         assertThat(corePort.requests).hasSize(1);
+        assertThat(statusPort.requests).hasSize(4);
     }
 
     /**
      * The exception stands for a process that stops during the send. No result is saved, as after
-     * a real stop.
+     * a real stop. Later claims only ask for the status.
      */
     @Test
     void poll_ShouldNotSendAgain_WhenWorkerFailsDuringSend() {
@@ -235,21 +245,23 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         corePort.duringSend = () -> {
             throw new IllegalStateException("The test stops the send");
         };
+        statusPort.answerNotFound(3);
 
         worker("worker-a").poll();
         pollAfterLeaseEnds(worker("worker-b"), 3);
 
         Map<String, Object> row = ticketRow(applicationId);
-        assertThat(row.get("execution_status")).isEqualTo("CORE_DISBURSING");
-        assertThat(row.get("lease_owner")).isEqualTo("worker-a");
-        assertThat(row.get("attempt_count")).isEqualTo(2);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
+        assertThat(row.get("lease_owner")).isNull();
+        assertThat(row.get("attempt_count")).isEqualTo(5);
         assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
         assertThat(corePort.requests).hasSize(1);
+        assertThat(statusPort.requests).hasSize(3);
     }
 
     /**
      * A worker saves the mark and then stops before the send. No later worker sends the order,
-     * because it cannot know whether the order already left.
+     * because it cannot know whether the order already left. It only asks for the status.
      */
     @Test
     void poll_ShouldNeverSend_WhenMarkedTicketWasAbandonedBeforeSend() {
@@ -260,14 +272,16 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         ticketStore.recordCoreDispatching(
                         DisbursementExecutionGuard.from(ticket), UUID.randomUUID(), clock.instant())
                 .orElseThrow();
+        statusPort.answerNotFound(3);
 
         pollAfterLeaseEnds(worker("worker-b"), 3);
 
         Map<String, Object> row = ticketRow(applicationId);
-        assertThat(row.get("execution_status")).isEqualTo("CORE_DISBURSING");
-        assertThat(row.get("attempt_count")).isEqualTo(2);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
+        assertThat(row.get("attempt_count")).isEqualTo(5);
         assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
         assertThat(corePort.requests).isEmpty();
+        assertThat(statusPort.requests).hasSize(3);
     }
 
     /**
@@ -449,5 +463,37 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         MutableClock mutableClock() {
             return new MutableClock();
         }
+
+        @Bean
+        @Primary
+        ScriptedStatusPort scriptedStatusPort() {
+            return new ScriptedStatusPort();
+        }
     }
+
+    /** A core status check that returns the queued results in order and records every question. */
+    static final class ScriptedStatusPort implements CheckCoreStatusPort {
+
+        private final Queue<CoreDisbursementResult> results = new ArrayDeque<>();
+        private final List<CoreStatusRequest> requests = new ArrayList<>();
+
+        void reset() {
+            results.clear();
+            requests.clear();
+        }
+
+        void answerNotFound(int times) {
+            for (int index = 0; index < times; index++) {
+                results.add(new CoreDisbursementResult.Unknown(
+                        CoreDisbursementUnknownReason.NOT_FOUND));
+            }
+        }
+
+        @Override
+        public CoreDisbursementResult check(CoreStatusRequest request) {
+            requests.add(request);
+            return results.remove();
+        }
+    }
+
 }

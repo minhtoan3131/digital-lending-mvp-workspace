@@ -95,8 +95,7 @@ class DisbursementTransactionClaimIT extends AbstractSagaSpringBootIT {
     }
 
     @ParameterizedTest
-    @EnumSource(value = DisbursementExecutionStatus.class,
-            names = {"INIT", "FEE_COLLECTED"}, mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {"COMPLETED", "FAILED"})
     void claimNext_ShouldReturnEmpty_WhenStatusHasNoStep(DisbursementExecutionStatus status) {
         DisbursementTransaction inserted = insertTransaction(CREATED_AT);
         changeStatus(inserted.disbursementTransactionId(), status);
@@ -143,24 +142,77 @@ class DisbursementTransactionClaimIT extends AbstractSagaSpringBootIT {
         assertThat(second.disbursementTransactionId()).isEqualTo(newer.disbursementTransactionId());
     }
 
-    /**
-     * A core transaction may have sent the order. Even when its lease has ended, it must not be
-     * claimed again.
-     */
     @ParameterizedTest
     @EnumSource(value = DisbursementExecutionStatus.class,
             names = {"CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN"})
-    void claimNext_ShouldReturnEmpty_WhenCoreStatusHasExpiredLease(
+    void claimNext_ShouldGiveLeaseToWorker_WhenCoreStatusHasExpiredLease(
             DisbursementExecutionStatus status) {
         DisbursementTransaction inserted = insertTransaction(CREATED_AT);
         changeStatus(inserted.disbursementTransactionId(), status);
-        jdbcTemplate.update(
-                "UPDATE disbursement_transaction SET lease_owner = 'worker-a', lease_until = ? "
-                        + "WHERE id = ?",
-                Timestamp.from(CLAIMED_AT.minusSeconds(1)),
-                inserted.disbursementTransactionId());
+        setLease(inserted.disbursementTransactionId(), "worker-a", CLAIMED_AT.minusSeconds(1));
+
+        DisbursementTransaction claimed = claim("worker-b", CLAIMED_AT).orElseThrow();
+
+        assertThat(claimed.executionStatus()).isEqualTo(status);
+        assertThat(claimed.leaseOwner()).isEqualTo("worker-b");
+        assertThat(claimed.attemptCount()).isEqualTo(1);
+        assertThat(claimed.coreTraceNo()).isNotNull();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class,
+            names = {"CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN"})
+    void claimNext_ShouldReturnEmpty_WhenCoreStatusLeaseHasNotEnded(
+            DisbursementExecutionStatus status) {
+        DisbursementTransaction inserted = insertTransaction(CREATED_AT);
+        changeStatus(inserted.disbursementTransactionId(), status);
+        setLease(inserted.disbursementTransactionId(), "worker-a", CLAIMED_AT.plusSeconds(1));
 
         assertThat(claim("worker-b", CLAIMED_AT)).isEmpty();
+    }
+
+    @Test
+    void claimNext_ShouldReturnEmpty_WhenNextAttemptTimeHasNotCome() {
+        DisbursementTransaction inserted = insertTransaction(CREATED_AT);
+        changeStatus(inserted.disbursementTransactionId(),
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN);
+        setNextAttempt(inserted.disbursementTransactionId(), CLAIMED_AT.plusSeconds(1));
+
+        assertThat(claim("worker-a", CLAIMED_AT)).isEmpty();
+    }
+
+    @Test
+    void claimNext_ShouldKeepNextAttemptTime_WhenNextAttemptTimeIsNow() {
+        DisbursementTransaction inserted = insertTransaction(CREATED_AT);
+        changeStatus(inserted.disbursementTransactionId(),
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN);
+        setNextAttempt(inserted.disbursementTransactionId(), CLAIMED_AT);
+
+        DisbursementTransaction claimed = claim("worker-a", CLAIMED_AT).orElseThrow();
+
+        assertThat(claimed.nextAttemptAt()).isEqualTo(CLAIMED_AT);
+    }
+
+    @Test
+    void claimNext_ShouldClaimOldestFirst_WhenCoreAndNewTransactionsAreMixed() {
+        DisbursementTransaction newest = insertTransaction(CREATED_AT.plusSeconds(10));
+        DisbursementTransaction dispatching = insertTransaction(CREATED_AT.plusSeconds(5));
+        DisbursementTransaction unknown = insertTransaction(CREATED_AT);
+        changeStatus(dispatching.disbursementTransactionId(),
+                DisbursementExecutionStatus.CORE_DISBURSING);
+        changeStatus(unknown.disbursementTransactionId(),
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN);
+
+        DisbursementTransaction first = claim("worker-a", CLAIMED_AT).orElseThrow();
+        DisbursementTransaction second = claim("worker-a", CLAIMED_AT).orElseThrow();
+        DisbursementTransaction third = claim("worker-a", CLAIMED_AT).orElseThrow();
+
+        assertThat(first.disbursementTransactionId())
+                .isEqualTo(unknown.disbursementTransactionId());
+        assertThat(second.disbursementTransactionId())
+                .isEqualTo(dispatching.disbursementTransactionId());
+        assertThat(third.disbursementTransactionId())
+                .isEqualTo(newest.disbursementTransactionId());
     }
 
     private DisbursementTransaction insertTransaction(Instant createdAt) {
@@ -195,6 +247,22 @@ class DisbursementTransactionClaimIT extends AbstractSagaSpringBootIT {
                 coreStarted ? UUID.randomUUID() : null,
                 completed ? "CORE-1" : null,
                 unknown ? Timestamp.from(CREATED_AT) : null,
+                transactionId);
+    }
+
+    private void setLease(UUID transactionId, String leaseOwner, Instant leaseUntil) {
+        jdbcTemplate.update(
+                "UPDATE disbursement_transaction SET lease_owner = ?, lease_until = ? "
+                        + "WHERE id = ?",
+                leaseOwner,
+                Timestamp.from(leaseUntil),
+                transactionId);
+    }
+
+    private void setNextAttempt(UUID transactionId, Instant nextAttemptAt) {
+        jdbcTemplate.update(
+                "UPDATE disbursement_transaction SET next_attempt_at = ? WHERE id = ?",
+                Timestamp.from(nextAttemptAt),
                 transactionId);
     }
 

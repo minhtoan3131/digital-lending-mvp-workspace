@@ -111,7 +111,8 @@ class DisbursementExecutionTransaction implements ClaimDisbursementTransactionUs
      * Completes the ticket first, then the application. If either update changes no row, the
      * exception rolls back both.
      *
-     * @param dispatched the ticket that {@link #recordCoreDispatching} returned
+     * @param ticket a ticket with a started core transfer: the one that
+     * {@link #recordCoreDispatching} returned, or one claimed for a status check
      * @param application the application as the caller read it before the core call
      * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
      * @throws ConcurrentLoanApplicationUpdateException when the application changed after it was
@@ -119,12 +120,12 @@ class DisbursementExecutionTransaction implements ClaimDisbursementTransactionUs
      */
     @Transactional
     public void recordCoreBooked(
-            DisbursementTransaction dispatched,
+            DisbursementTransaction ticket,
             String coreReferenceNo,
             LoanApplicationData application,
             Instant now) {
         boolean ticketCompleted = ticketStore.recordCoreBooked(
-                DisbursementExecutionGuard.from(dispatched), coreReferenceNo, now);
+                DisbursementExecutionGuard.from(ticket), coreReferenceNo, now);
         if (!ticketCompleted) {
             throw new StaleDisbursementTransactionException();
         }
@@ -141,16 +142,17 @@ class DisbursementExecutionTransaction implements ClaimDisbursementTransactionUs
      * Saves that the core result is unknown and when to check it again. The application does not
      * change.
      *
-     * @param dispatched the ticket that {@link #recordCoreDispatching} returned
+     * @param ticket a ticket with a started core transfer: the one that
+     * {@link #recordCoreDispatching} returned, or one claimed for a status check
      * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
      */
     @Transactional
     public void recordCoreOutcomeUnknown(
-            DisbursementTransaction dispatched,
+            DisbursementTransaction ticket,
             Instant nextAttemptAt,
             Instant now) {
         boolean saved = ticketStore.recordCoreOutcomeUnknown(
-                DisbursementExecutionGuard.from(dispatched), nextAttemptAt, now);
+                DisbursementExecutionGuard.from(ticket), nextAttemptAt, now);
         if (!saved) {
             throw new StaleDisbursementTransactionException();
         }

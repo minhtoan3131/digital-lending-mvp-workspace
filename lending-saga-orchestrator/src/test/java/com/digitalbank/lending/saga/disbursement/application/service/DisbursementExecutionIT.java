@@ -44,6 +44,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CheckCoreStatusPort;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreStatusRequest;
 
 /**
  * Checks fee collection and the core transfer on a real database with fake outside systems. The
@@ -76,10 +78,14 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     @Autowired
     private FakeDisburseThroughCorePort corePort;
 
+    @Autowired
+    private FakeCheckCoreStatusPort statusPort;
+
     @BeforeEach
     void resetFakes() {
         feePort.reset();
         corePort.reset();
+        statusPort.reset();
     }
 
     @Test
@@ -307,6 +313,100 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         assertThat(applicationVersion(applicationId)).isEqualTo(1L);
     }
 
+    @Test
+    void execute_ShouldCompleteTicketAndApplication_WhenUnknownTransferIsBooked() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimUnknown();
+        statusPort.result = new CoreDisbursementResult.Booked("CORE-0001");
+
+        executeUseCase.execute(ticket);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("COMPLETED");
+        assertThat(row.get("core_reference_no")).isEqualTo("CORE-0001");
+        assertThat(row.get("next_attempt_at")).isNull();
+        assertThat(row.get("lease_owner")).isNull();
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSED");
+        assertThat(applicationVersion(applicationId)).isEqualTo(2L);
+        assertThat(statusPort.requests).containsExactly(new CoreStatusRequest(
+                (UUID) row.get("core_trace_no"), ticket.correlationId()));
+        assertThat(statusPort.transactionWasActive).isFalse();
+        assertThat(corePort.requests).hasSize(1);
+    }
+
+    @Test
+    void execute_ShouldCompleteTicketAndApplication_WhenDispatchedTransferIsBooked() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimDroppedBooking();
+        statusPort.result = new CoreDisbursementResult.Booked("CORE-0001");
+
+        executeUseCase.execute(ticket);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("COMPLETED");
+        assertThat(row.get("core_reference_no")).isEqualTo("CORE-0001");
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSED");
+        assertThat(corePort.requests).hasSize(1);
+    }
+
+    @Test
+    void execute_ShouldScheduleNewCheck_WhenUnknownTransferIsNotFound() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimUnknown();
+        statusPort.result =
+                new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.NOT_FOUND);
+
+        executeUseCase.execute(ticket);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
+        assertThat(row.get("core_reference_no")).isNull();
+        assertThat(row.get("lease_owner")).isNull();
+        assertThat(row.get("version")).isEqualTo(ticket.version() + 1);
+        Instant savedAt = ((Timestamp) row.get("updated_at")).toInstant();
+        assertThat(((Timestamp) row.get("next_attempt_at")).toInstant())
+                .isEqualTo(savedAt.plus(POLL_INTERVAL.value()));
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+        assertThat(applicationVersion(applicationId)).isEqualTo(1L);
+    }
+
+    @Test
+    void execute_ShouldMarkUnknown_WhenDispatchedTransferIsNotFound() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimDroppedBooking();
+        statusPort.result =
+                new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.NOT_FOUND);
+
+        executeUseCase.execute(ticket);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
+        assertThat(row.get("next_attempt_at")).isNotNull();
+        assertThat(row.get("lease_owner")).isNull();
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+    }
+
+    @Test
+    void execute_ShouldRollbackTicket_WhenApplicationChangedDuringStatusCheck() {
+        UUID applicationId = startDisbursement();
+        DisbursementTransaction ticket = claimUnknown();
+        Object oldNextAttemptAt = coreRow(applicationId).get("next_attempt_at");
+        statusPort.result = new CoreDisbursementResult.Booked("CORE-0001");
+        statusPort.duringCheck = () -> jdbcTemplate.update(
+                "UPDATE loan_application SET version = version + 1 WHERE id = ?", applicationId);
+
+        assertThatThrownBy(() -> executeUseCase.execute(ticket))
+                .isInstanceOf(ConcurrentLoanApplicationUpdateException.class);
+
+        Map<String, Object> row = coreRow(applicationId);
+        assertThat(row.get("execution_status")).isEqualTo("CORE_TIMEOUT_UNKNOWN");
+        assertThat(row.get("core_reference_no")).isNull();
+        assertThat(row.get("next_attempt_at")).isEqualTo(oldNextAttemptAt);
+        assertThat(row.get("lease_owner")).isEqualTo(WORKER);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+        assertThat(applicationVersion(applicationId)).isEqualTo(2L);
+    }
+
     /**
      * Makes an application in DISBURSING and a new ticket, using the real confirmation. The test
      * clock starts after the ticket exists, so the claim time is never before the creation time.
@@ -335,10 +435,32 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         return claim();
     }
 
+    /** Sends the transfer with no clear answer, then claims the ticket when the check is due. */
+    private DisbursementTransaction claimUnknown() {
+        DisbursementTransaction ticket = claimFeeCollected();
+        corePort.result =
+                new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.TIMEOUT);
+        executeUseCase.execute(ticket);
+        CLOCK.advance(POLL_INTERVAL.value());
+        return claim();
+    }
+
+    /**
+     * The core system books the transfer, but the lease ends before the save. Claims the ticket
+     * again while it is still CORE_DISBURSING.
+     */
+    private DisbursementTransaction claimDroppedBooking() {
+        DisbursementTransaction ticket = claimFeeCollected();
+        corePort.result = new CoreDisbursementResult.Booked("CORE-0001");
+        corePort.duringSend = () -> CLOCK.advance(LEASE.plusSeconds(1));
+        executeUseCase.execute(ticket);
+        return claim();
+    }
+
     private Map<String, Object> coreRow(UUID applicationId) {
         return jdbcTemplate.queryForMap(
                 "SELECT execution_status, lease_owner, fee_transaction_ref, core_trace_no, "
-                        + "core_reference_no, next_attempt_at, updated_at "
+                        + "core_reference_no, next_attempt_at, updated_at, version "
                         + "FROM disbursement_transaction WHERE loan_application_id = ?",
                 applicationId);
     }
@@ -444,6 +566,30 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         }
     }
 
+    /** A core status check that returns a set result and records every question. */
+    static final class FakeCheckCoreStatusPort implements CheckCoreStatusPort {
+
+        private final List<CoreStatusRequest> requests = new ArrayList<>();
+        private CoreDisbursementResult result;
+        private Runnable duringCheck = () -> { };
+        private boolean transactionWasActive;
+
+        void reset() {
+            requests.clear();
+            result = null;
+            duringCheck = () -> { };
+            transactionWasActive = false;
+        }
+
+        @Override
+        public CoreDisbursementResult check(CoreStatusRequest request) {
+            transactionWasActive |= TransactionSynchronizationManager.isActualTransactionActive();
+            requests.add(request);
+            duringCheck.run();
+            return result;
+        }
+    }
+
     /** A clock that tests can set and move forward. */
     private static final class TestClock extends Clock {
 
@@ -494,16 +640,24 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
 
         @Bean
         @Primary
+        FakeCheckCoreStatusPort fakeCheckCoreStatusPort() {
+            return new FakeCheckCoreStatusPort();
+        }
+
+        @Bean
+        @Primary
         DisbursementOrchestrationService testDisbursementOrchestrationService(
                 LoanApplicationStore loanApplicationStore,
                 FakeCollectDisbursementFeePort feePort,
                 FakeDisburseThroughCorePort corePort,
+                FakeCheckCoreStatusPort statusPort,
                 DisbursementExecutionTransaction transaction) {
             return new DisbursementOrchestrationService(
                     loanApplicationStore,
                     feePort,
                     FEE,
                     corePort,
+                    statusPort,
                     POLL_INTERVAL,
                     transaction,
                     CLOCK);

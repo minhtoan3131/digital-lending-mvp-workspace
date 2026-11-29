@@ -48,10 +48,16 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CheckCoreStatusPort;
+import com.digitalbank.lending.saga.disbursement.application.port.out.CoreStatusRequest;
+import java.util.Arrays;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Protects the order and the branches of the fee step and the core step. The tests need no Spring
- * and no database. The stores, the transaction and the ports are mocks.
+ * Protects the order and the branches of the fee step, the core step and the status check. The
+ * tests need no Spring and no database. The stores, the transaction and the ports are mocks.
  */
 class DisbursementOrchestrationServiceTest {
 
@@ -75,6 +81,7 @@ class DisbursementOrchestrationServiceTest {
     private final LoanApplicationStore loanApplicationStore = mock(LoanApplicationStore.class);
     private final CollectDisbursementFeePort feePort = mock(CollectDisbursementFeePort.class);
     private final DisburseThroughCorePort corePort = mock(DisburseThroughCorePort.class);
+    private final CheckCoreStatusPort coreStatusPort = mock(CheckCoreStatusPort.class);
     private final DisbursementExecutionTransaction transaction =
             mock(DisbursementExecutionTransaction.class);
     private final DisbursementOrchestrationService service = new DisbursementOrchestrationService(
@@ -82,6 +89,7 @@ class DisbursementOrchestrationServiceTest {
             feePort,
             FEE,
             corePort,
+            coreStatusPort,
             POLL_INTERVAL,
             transaction,
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -112,19 +120,15 @@ class DisbursementOrchestrationServiceTest {
         verifyNoInteractions(loanApplicationStore, feePort, corePort, transaction);
     }
 
-    /**
-     * Only a status with a step may run. Any other status stops before any read or call.
-     */
     @ParameterizedTest
-    @EnumSource(
-            value = DisbursementExecutionStatus.class,
-            names = {"CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED", "FAILED"})
+    @EnumSource(value = DisbursementExecutionStatus.class, names = {"COMPLETED", "FAILED"})
     void execute_ShouldThrowWithoutAnyCall_WhenStatusHasNoStep(
             DisbursementExecutionStatus status) {
         assertThatThrownBy(() -> service.execute(ticketWithStatus(status)))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(loanApplicationStore, feePort, corePort, transaction);
+        verifyNoInteractions(
+                loanApplicationStore, feePort, corePort, coreStatusPort, transaction);
     }
 
     @Test
@@ -343,6 +347,104 @@ class DisbursementOrchestrationServiceTest {
 
         verify(corePort, times(1)).send(any(), any());
         verify(transaction, never()).recordCoreOutcomeUnknown(any(), any(), any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = DisbursementExecutionStatus.class,
+            names = {"CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN"})
+    void execute_ShouldFailWithoutAnyRead_WhenCallerHasTransactionForStatusCheck(
+            DisbursementExecutionStatus status) {
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            assertThatThrownBy(() -> service.execute(ticketWithStatus(status)))
+                    .isInstanceOf(IllegalStateException.class);
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
+
+        verifyNoInteractions(loanApplicationStore, corePort, coreStatusPort, transaction);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = DisbursementExecutionStatus.class,
+            names = {"CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN"})
+    void execute_ShouldSaveBookedResultAndNeverSend_WhenStatusCheckFindsTransfer(
+            DisbursementExecutionStatus status) {
+        LoanApplicationData application = givenDisbursingApplication();
+        DisbursementTransaction ticket = ticketWithStatus(status);
+        given(coreStatusPort.check(any()))
+                .willReturn(new CoreDisbursementResult.Booked("CORE-1"));
+
+        service.execute(ticket);
+
+        verify(coreStatusPort).check(new CoreStatusRequest(CORE_TRACE_NO, CORRELATION_ID));
+        verify(transaction).recordCoreBooked(ticket, "CORE-1", application, NOW);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, corePort);
+    }
+
+    @ParameterizedTest
+    @MethodSource("coreStatusesWithEveryUnknownReason")
+    void execute_ShouldSaveUnknownAndNeverSend_WhenStatusCheckHasNoBookedAnswer(
+            DisbursementExecutionStatus status,
+            CoreDisbursementUnknownReason reason) {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket = ticketWithStatus(status);
+        given(coreStatusPort.check(any()))
+                .willReturn(new CoreDisbursementResult.Unknown(reason));
+
+        service.execute(ticket);
+
+        verify(transaction).recordCoreOutcomeUnknown(ticket, NOW.plusSeconds(5), NOW);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, corePort);
+    }
+
+    @Test
+    void execute_ShouldNotAskCore_WhenApplicationDoesNotExistForStatusCheck() {
+        given(loanApplicationStore.findById(APPLICATION_ID)).willReturn(Optional.empty());
+
+        service.execute(ticketWithStatus(DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN));
+
+        verifyNoInteractions(corePort, coreStatusPort, transaction);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = LoanApplicationStatus.class,
+            names = "DISBURSING",
+            mode = EnumSource.Mode.EXCLUDE)
+    void execute_ShouldNotAskCore_WhenApplicationIsNotDisbursing(LoanApplicationStatus status) {
+        given(loanApplicationStore.findById(APPLICATION_ID))
+                .willReturn(Optional.of(application(status)));
+
+        service.execute(ticketWithStatus(DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN));
+
+        verifyNoInteractions(corePort, coreStatusPort, transaction);
+    }
+
+    @Test
+    void execute_ShouldNotThrow_WhenStatusCheckBookedResultIsStale() {
+        givenDisbursingApplication();
+        given(coreStatusPort.check(any()))
+                .willReturn(new CoreDisbursementResult.Booked("CORE-1"));
+        willThrow(new StaleDisbursementTransactionException())
+                .given(transaction).recordCoreBooked(any(), any(), any(), any());
+
+        service.execute(ticketWithStatus(DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN));
+
+        verify(transaction, never()).recordCoreOutcomeUnknown(any(), any(), any());
+        verifyNoInteractions(corePort);
+    }
+
+    private static Stream<Arguments> coreStatusesWithEveryUnknownReason() {
+        return Stream.of(
+                        DisbursementExecutionStatus.CORE_DISBURSING,
+                        DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN)
+                .flatMap(status -> Arrays.stream(CoreDisbursementUnknownReason.values())
+                        .map(reason -> Arguments.of(status, reason)));
     }
 
     private LoanApplicationData givenDisbursingApplication() {
