@@ -86,10 +86,7 @@ class LoanApplicationArchitectureTest {
                     .that().resideInAnyPackage(
                             "..loanapplication.api..",
                             "..loanapplication.internal..")
-                    .should().dependOnClassesThat().resideInAnyPackage(
-                            "..disbursement..",
-                            "..outbox..",
-                            "..dlq..");
+                    .should().dependOnClassesThat().resideInAPackage("..disbursement..");
 
     @ArchTest
     static final ArchRule web_must_not_record_security_audit_directly =

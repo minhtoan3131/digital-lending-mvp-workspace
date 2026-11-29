@@ -15,7 +15,7 @@ cho production.
 ## 2. Điều kiện trước khi chạy
 
 - Chạy từ thư mục gốc của workspace trên macOS, có Docker Desktop và Java 21.
-- Khởi động PostgreSQL, Redis, Keycloak, Simulator, Saga và BFF.
+- Khởi động PostgreSQL, Keycloak, Simulator, Saga và BFF.
 - Dùng các file log chuẩn được tạo bởi `scripts/start-apps.sh`.
 - Hoàn thành W6 và áp dụng migration Flyway V5.
 - Gán hai scope (quyền truy cập) `lending.application.read` và

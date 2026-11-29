@@ -70,7 +70,6 @@ class SagaArchitectureTest {
                             "..platform.persistence..",
                             "..audit..",
                             "..idempotency..",
-                            "..outbox..",
                             "..fee..");
 
 
@@ -80,27 +79,6 @@ class SagaArchitectureTest {
                     .that().resideOutsideOfPackage("..idempotency..")
                     .should().dependOnClassesThat()
                     .resideInAPackage("..idempotency.internal..");
-
-    @ArchTest
-    static final ArchRule outbox_internal_must_not_be_used_by_other_modules =
-            noClasses()
-                    .that().resideOutsideOfPackage("..outbox..")
-                    .should().dependOnClassesThat()
-                    .resideInAPackage("..outbox.internal..");
-
-    @ArchTest
-    static final ArchRule dlq_internal_must_not_be_used_by_other_modules =
-            noClasses()
-                    .that().resideOutsideOfPackage("..dlq..")
-                    .should().dependOnClassesThat()
-                    .resideInAPackage("..dlq.internal..");
-
-    @ArchTest
-    static final ArchRule operations_internal_must_not_be_used_by_other_modules =
-            noClasses()
-                    .that().resideOutsideOfPackage("..operations..")
-                    .should().dependOnClassesThat()
-                    .resideInAPackage("..operations.internal..");
 
     @ArchTest
     static final ArchRule audit_internal_must_not_be_used_by_other_modules =
@@ -150,13 +128,6 @@ class SagaArchitectureTest {
                     .that().resideInAPackage("..audit..")
                     .should().beAnnotatedWith(RestController.class)
                     .allowEmptyShould(true);
-
-    @ArchTest
-    static final ArchRule query_internal_must_not_be_used_by_other_modules =
-            noClasses()
-                    .that().resideOutsideOfPackage("..query..")
-                    .should().dependOnClassesThat()
-                    .resideInAPackage("..query.internal..");
 
     @ArchTest
     static final ArchRule domain_must_not_depend_on_spring_web_or_persistence =
@@ -418,8 +389,6 @@ class SagaArchitectureTest {
                     .should().dependOnClassesThat()
                     .resideInAnyPackage(
                             "..disbursement..",
-                            "..outbox..",
-                            "..dlq..",
                             "..fee..")
                     .allowEmptyShould(true);
 

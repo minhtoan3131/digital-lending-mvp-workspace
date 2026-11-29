@@ -10,7 +10,6 @@ Script sẽ xóa:
 Container local
 Docker Compose volumes
 Dữ liệu PostgreSQL
-Dữ liệu Redis
 Dữ liệu Keycloak
 Dữ liệu DMS volume nếu volume thuộc Compose project
 ```
@@ -93,7 +92,7 @@ Nên dùng `reset-local.sh` khi:
 
 ```text id="kb9d72"
 Muốn xóa sạch dữ liệu local để test lại từ đầu.
-PostgreSQL/Keycloak/Redis local bị lệch trạng thái.
+PostgreSQL/Keycloak local bị lệch trạng thái.
 Đã sửa init script hoặc realm import và muốn chạy lại từ đầu.
 Muốn thu evidence trên môi trường sạch.
 ```

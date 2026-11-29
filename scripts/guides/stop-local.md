@@ -44,7 +44,6 @@ Vì không dùng `-v`, dữ liệu local vẫn được giữ lại, ví dụ:
 
 ```text id="macjc7"
 PostgreSQL data
-Redis data nếu đang dùng volume
 Keycloak data
 DMS binary volume
 ```

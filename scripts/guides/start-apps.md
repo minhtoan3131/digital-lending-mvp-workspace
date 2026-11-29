@@ -10,7 +10,7 @@ lending-saga-orchestrator
 lending-bff-gateway
 ```
 
-Script này không khởi động PostgreSQL, Redis hoặc Keycloak. Hạ tầng local phải được start trước bằng:
+Script này không khởi động PostgreSQL hoặc Keycloak. Hạ tầng local phải được start trước bằng:
 
 ```bash
 ./scripts/start-local.sh
@@ -173,7 +173,7 @@ Trước khi chạy, cần bảo đảm:
 ```text
 1. Đang đứng ở workspace root.
 2. .env.local đã tồn tại.
-3. PostgreSQL, Redis và Keycloak đã được start.
+3. PostgreSQL và Keycloak đã được start.
 4. ./scripts/health-check.sh đã pass.
 5. Ba application có Maven Wrapper hợp lệ.
 6. Port 8080, 8081, 8082 chưa bị process khác chiếm.

@@ -38,26 +38,6 @@
         retries: 10
         start_period: 10s
 
-    redis:
-      image: redis:7-alpine
-      container_name: digital-lending-redis
-      command:
-        - redis-server
-        - --appendonly
-        - "yes"
-      ports:
-        - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
-      volumes:
-        - redis_data:/data
-      networks:
-        - digital_lending_local
-      healthcheck:
-        test: [ "CMD", "redis-cli", "ping" ]
-        interval: 10s
-        timeout: 5s
-        retries: 10
-        start_period: 5s
-
     keycloak:
       image: quay.io/keycloak/keycloak:26.6.3
       container_name: digital-lending-keycloak
@@ -105,9 +85,6 @@
   volumes:
     postgres_data:
       name: digital_lending_postgres_data
-
-    redis_data:
-      name: digital_lending_redis_data
 
     keycloak_data:
       name: digital_lending_keycloak_data

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Script dừng các container local của MVP nhưng giữ nguyên volume dữ liệu.
-# Dùng khi muốn tắt môi trường local tạm thời mà không mất database, Redis data, Keycloak data hoặc DMS binary volume.
+# Dùng khi muốn tắt môi trường local tạm thời mà không mất database, Keycloak data hoặc DMS binary volume.
 
 set -euo pipefail
 

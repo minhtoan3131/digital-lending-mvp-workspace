@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Script kiểm tra readiness của hạ tầng local MVP.
-# Xác nhận Docker Compose hợp lệ, PostgreSQL/Redis/Keycloak hoạt động, token local cấp được và DMS volume đọc/ghi được.
+# Xác nhận Docker Compose hợp lệ, PostgreSQL/Keycloak hoạt động, token local cấp được và DMS volume đọc/ghi được.
 
 set -euo pipefail
 
@@ -23,7 +23,9 @@ set -a
 source "${ENV_FILE}"
 set +a
 
-mkdir -p "${EVIDENCE_DIR}"
+if [[ "${WRITE_EVIDENCE}" == "true" ]]; then
+  mkdir -p "${EVIDENCE_DIR}"
+fi
 
 record() {
   local name="$1"
@@ -65,10 +67,6 @@ echo "Checking PostgreSQL local databases..."
 if [[ "${WRITE_EVIDENCE}" == "true" ]]; then
   cp /tmp/digital-lending-postgres-db-check.txt "${EVIDENCE_DIR}/postgres-db-access-check.txt"
 fi
-
-echo "Checking Redis..."
-docker compose --env-file "${ENV_FILE}" exec -T redis redis-cli ping | grep -q '^PONG$'
-record "redis-health.txt" "REDIS_PING_OK"
 
 echo "Checking Keycloak realm..."
 REALM="${KEYCLOAK_REALM:-digital-lending-mvp}"

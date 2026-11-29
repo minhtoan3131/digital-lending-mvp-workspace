@@ -101,7 +101,6 @@ Các thành phần sau phải sẵn sàng:
 
 ~~~text
 PostgreSQL
-Redis
 Keycloak
 lending-bff-gateway
 lending-saga-orchestrator

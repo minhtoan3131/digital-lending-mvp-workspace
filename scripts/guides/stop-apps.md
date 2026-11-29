@@ -12,7 +12,7 @@ lending-saga-orchestrator
 external-systems-simulator
 ```
 
-Script này chỉ dừng application process. Script không dừng PostgreSQL, Redis hoặc Keycloak.
+Script này chỉ dừng application process. Script không dừng PostgreSQL hoặc Keycloak.
 
 ---
 

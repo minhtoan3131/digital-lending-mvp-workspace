@@ -8,7 +8,6 @@ Script hiện start các service sau:
 
 ```text
 postgresql
-redis
 keycloak
 ```
 
@@ -20,7 +19,7 @@ lending-saga-orchestrator
 external-systems-simulator
 ```
 
-Ở giai đoạn hiện tại, script chủ yếu phục vụ việc dựng infrastructure local để test PostgreSQL, Redis, Keycloak, token issuance và DMS volume.
+Ở giai đoạn hiện tại, script chủ yếu phục vụ việc dựng infrastructure local để test PostgreSQL, Keycloak, token issuance và DMS volume.
 
 ---
 
@@ -46,7 +45,7 @@ Khi chạy, script thực hiện các bước chính:
 1. Kiểm tra file .env.local có tồn tại không.
 2. Kiểm tra Docker có đang chạy và truy cập được không.
 3. Tạo DMS binary volume nếu chưa tồn tại.
-4. Start PostgreSQL, Redis và Keycloak bằng Docker Compose.
+4. Start PostgreSQL và Keycloak bằng Docker Compose.
 5. In danh sách container hiện tại.
 6. Gợi ý chạy health-check.sh để kiểm tra readiness.
 ```
@@ -75,7 +74,7 @@ Khi chạy thành công, terminal sẽ có dạng:
 
 ```text
 Ensuring DMS binary volume exists: digital_lending_dms_binary_volume
-Starting local infrastructure: postgresql redis keycloak
+Starting local infrastructure: postgresql keycloak
 Current containers:
 ...
 
@@ -105,7 +104,7 @@ Cần bảo đảm:
 1. Đang đứng ở workspace root.
 2. File .env.local đã tồn tại.
 3. Docker Desktop đang chạy.
-4. compose.yaml có cấu hình postgresql, redis và keycloak.
+4. compose.yaml có cấu hình postgresql và keycloak.
 ```
 
 Nếu chưa có `.env.local`, tạo từ file mẫu:
@@ -188,7 +187,7 @@ Dùng `start-local.sh` khi:
 Bắt đầu phiên làm việc local.
 Sau khi chạy stop-local.sh.
 Sau khi reset local và muốn dựng lại hạ tầng.
-Trước khi test token, PostgreSQL, Redis hoặc Keycloak.
+Trước khi test token, PostgreSQL hoặc Keycloak.
 ```
 
 Không dùng script này để reset dữ liệu. Nếu muốn reset sạch dữ liệu local, dùng:

@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Script khởi động ba Spring Boot application local của MVP bằng Maven Wrapper.
 
-# Hạ tầng PostgreSQL/Redis/Keycloak phải được start trước bằng scripts/start-local.sh.
+# Hạ tầng PostgreSQL/Keycloak phải được start trước bằng scripts/start-local.sh.
 
 # Hướng dẫn chi tiết: scripts/guides/start-apps.md
 

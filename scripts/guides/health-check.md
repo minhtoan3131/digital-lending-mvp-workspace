@@ -11,7 +11,6 @@ Docker Compose config
 Container đang chạy
 PostgreSQL readiness
 Database local bắt buộc
-Redis ping
 Keycloak realm
 Customer token issuance
 Operator token issuance
@@ -131,29 +130,7 @@ evidence/phase-2/postgres-db-access-check.txt
 
 ---
 
-### 4.5. Redis
-
-Script kiểm tra Redis bằng:
-
-```text id="c8dwtg"
-redis-cli ping
-```
-
-Kết quả mong đợi:
-
-```text id="tim9pz"
-PONG
-```
-
-Nếu thành công, output:
-
-```text id="dj9es2"
-REDIS_PING_OK
-```
-
----
-
-### 4.6. Keycloak realm
+### 4.5. Keycloak realm
 
 Script gọi well-known endpoint của realm Keycloak:
 
@@ -187,7 +164,7 @@ evidence/phase-2/keycloak-health.json
 
 ---
 
-### 4.7. Token issuance
+### 4.6. Token issuance
 
 Script kiểm tra Keycloak phát hành được ba loại token:
 
@@ -215,7 +192,7 @@ evidence/phase-2/keycloak-token-service.txt
 
 ---
 
-### 4.8. DMS binary volume
+### 4.7. DMS binary volume
 
 Script kiểm tra Docker volume:
 
@@ -255,7 +232,7 @@ LOCAL_INFRASTRUCTURE_HEALTH_OK
 
 Đây là dòng quan trọng nhất.
 
-Nếu script dừng giữa chừng, nghĩa là có một kiểm tra chưa đạt. Cần xem log ngay phía trên để biết lỗi nằm ở PostgreSQL, Redis, Keycloak, token hay DMS volume.
+Nếu script dừng giữa chừng, nghĩa là có một kiểm tra chưa đạt. Cần xem log ngay phía trên để biết lỗi nằm ở PostgreSQL, Keycloak, token hay DMS volume.
 
 ---
 
@@ -280,7 +257,6 @@ compose-config.txt
 compose-ps.txt
 postgres-ready.txt
 postgres-db-access-check.txt
-redis-health.txt
 keycloak-health.txt
 keycloak-health.json
 keycloak-token-customer.txt
@@ -301,7 +277,7 @@ Trước khi chạy script, cần bảo đảm:
 1. File .env.local tồn tại ở workspace root.
 2. Docker đang chạy.
 3. Đã chạy ./scripts/start-local.sh.
-4. PostgreSQL, Redis và Keycloak container đã được start.
+4. PostgreSQL và Keycloak container đã được start.
 5. Keycloak realm đã được import đúng.
 6. Máy có jq vì script dùng jq khi kiểm tra Keycloak và token.
 ```

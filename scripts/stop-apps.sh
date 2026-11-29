@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Script dừng ba Spring Boot application local của MVP dựa trên PID file.
-# Script này chỉ dừng app, không dừng PostgreSQL/Redis/Keycloak.
+# Script này chỉ dừng app, không dừng PostgreSQL/Keycloak.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 

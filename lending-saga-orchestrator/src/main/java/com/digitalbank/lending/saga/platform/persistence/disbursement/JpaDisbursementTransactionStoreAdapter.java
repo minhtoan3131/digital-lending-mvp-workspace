@@ -7,12 +7,12 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.DuplicateD
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.platform.persistence.ConstraintViolations;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,7 +52,7 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
         try {
             return repository.saveAndFlush(entity).toDomain();
         } catch (DataIntegrityViolationException exception) {
-            if (hasNamedConstraint(exception, APPLICATION_CONSTRAINT)) {
+            if (ConstraintViolations.hasConstraint(exception, APPLICATION_CONSTRAINT)) {
                 throw new DuplicateDisbursementTransactionException(exception);
             }
             throw exception;
@@ -211,17 +211,5 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
             throw new IllegalArgumentException(
                     "The guard must expect CORE_DISBURSING or CORE_TIMEOUT_UNKNOWN");
         }
-    }
-
-    private static boolean hasNamedConstraint(Throwable exception, String expectedConstraint) {
-        Throwable current = exception;
-        while (current != null) {
-            if (current instanceof ConstraintViolationException violation
-                    && expectedConstraint.equals(violation.getConstraintName())) {
-                return true;
-            }
-            current = current.getCause();
-        }
-        return false;
     }
 }

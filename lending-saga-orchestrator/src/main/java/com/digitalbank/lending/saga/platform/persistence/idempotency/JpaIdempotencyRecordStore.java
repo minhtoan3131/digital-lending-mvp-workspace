@@ -2,12 +2,12 @@ package com.digitalbank.lending.saga.platform.persistence.idempotency;
 
 import com.digitalbank.lending.saga.foundation.id.IdGenerator;
 import com.digitalbank.lending.saga.idempotency.api.*;
+import com.digitalbank.lending.saga.platform.persistence.ConstraintViolations;
 
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,30 +48,12 @@ class JpaIdempotencyRecordStore implements IdempotencyRecordStore {
         try {
             return repository.saveAndFlush(entity).toData();
         } catch (DataIntegrityViolationException exception) {
-            if (hasNamedConstraint(exception, LOGICAL_REQUEST_CONSTRAINT)) {
+            if (ConstraintViolations.hasConstraint(exception, LOGICAL_REQUEST_CONSTRAINT)) {
                 throw new DuplicateLogicalIdempotencyRecordException(exception);
             }
             throw exception;
         }
     }
-
-    private static boolean hasNamedConstraint(
-            Throwable exception,
-            String expectedConstraint) {
-        Throwable current = exception;
-        while (current != null) {
-            if (current instanceof ConstraintViolationException violation
-                    && expectedConstraint.equals(violation.getConstraintName())) {
-                return true;
-            }
-            current = current.getCause();
-        }
-        return false;
-    }
-
-
-
-
 
     @Override
     @Transactional

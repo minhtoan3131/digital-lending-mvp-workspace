@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Script khởi động hạ tầng local tối thiểu cho MVP.
-# Kiểm tra .env.local, kiểm tra Docker, tạo DMS binary volume nếu chưa có và start PostgreSQL, Redis, Keycloak.
+# Kiểm tra .env.local, kiểm tra Docker, tạo DMS binary volume nếu chưa có và start PostgreSQL, Keycloak.
 # Sau khi chạy xong, dùng health-check.sh để xác nhận môi trường đã sẵn sàng.
 
 set -euo pipefail
@@ -25,8 +25,8 @@ fi
 echo "Ensuring DMS binary volume exists: ${DMS_VOLUME_NAME}"
 docker volume create "${DMS_VOLUME_NAME}" >/dev/null
 
-echo "Starting local infrastructure: postgresql redis keycloak"
-docker compose --env-file "${ENV_FILE}" up -d postgresql redis keycloak
+echo "Starting local infrastructure: postgresql keycloak"
+docker compose --env-file "${ENV_FILE}" up -d postgresql keycloak
 
 echo "Current containers:"
 docker compose --env-file "${ENV_FILE}" ps
