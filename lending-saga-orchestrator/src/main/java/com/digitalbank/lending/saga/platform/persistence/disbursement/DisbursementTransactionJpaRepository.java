@@ -124,4 +124,15 @@ interface DisbursementTransactionJpaRepository
             @Param("coreReferenceNo") String coreReferenceNo,
             @Param("nextAttemptAt") Instant nextAttemptAt,
             @Param("now") Instant now);
+
+    /**
+     * Reads only the ID of the transaction of one application. The unique constraint on
+     * {@code loan_application_id} allows at most one row.
+     */
+    @Query("""
+            SELECT ticket.id
+            FROM DisbursementTransactionJpaEntity ticket
+            WHERE ticket.loanApplicationId = :loanApplicationId
+            """)
+    Optional<UUID> findIdByLoanApplicationId(@Param("loanApplicationId") UUID loanApplicationId);
 }

@@ -1,6 +1,9 @@
 package com.digitalbank.lending.saga.disbursement.application.service;
 
 import static com.digitalbank.lending.saga.disbursement.application.service.ConfirmDisbursementFixture.APPROVED_AMOUNT;
+import static com.digitalbank.lending.saga.disbursement.application.service.ConfirmDisbursementFixture.CIF_CODE;
+import static com.digitalbank.lending.saga.disbursement.application.service.ConfirmDisbursementFixture.CORRELATION_ID;
+import static com.digitalbank.lending.saga.disbursement.application.service.ConfirmDisbursementFixture.CUSTOMER_SUBJECT;
 import static com.digitalbank.lending.saga.disbursement.application.service.ConfirmDisbursementFixture.IDEMPOTENCY_KEY;
 import static com.digitalbank.lending.saga.disbursement.application.service.ConfirmDisbursementFixture.command;
 import static com.digitalbank.lending.saga.disbursement.application.service.ConfirmDisbursementFixture.commandFor;
@@ -14,6 +17,9 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.Disburseme
 import com.digitalbank.lending.saga.fixture.LoanApplicationRowFixture;
 import com.digitalbank.lending.saga.idempotency.api.IdempotencyPayloadConflictException;
 import com.digitalbank.lending.saga.loanapplication.api.ApplicationStateConflictException;
+import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationQuery;
+import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationResult;
+import com.digitalbank.lending.saga.loanapplication.api.GetLoanApplicationUseCase;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationNotFoundException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
 import java.time.Instant;
@@ -35,6 +41,9 @@ class ConfirmDisbursementIT extends AbstractSagaSpringBootIT {
 
     @Autowired
     private DisbursementTransactionStorePort ticketStore;
+
+    @Autowired
+    private GetLoanApplicationUseCase getUseCase;
 
     @Autowired
     private DisbursementTransactionFactory ticketFactory;
@@ -63,6 +72,23 @@ class ConfirmDisbursementIT extends AbstractSagaSpringBootIT {
         assertThat(record.get("resource_type")).isEqualTo("DISBURSEMENT_TRANSACTION");
         assertThat(record.get("resource_id")).isEqualTo(ticketId);
         assertThat(count("security_audit_event")).isZero();
+    }
+
+    /**
+     * Protects the link between the two customer views on a real database: after a confirmation,
+     * reading the application returns the same disbursement transaction ID as the confirmation.
+     */
+    @Test
+    void get_ShouldReturnConfirmedDisbursementTransactionId_WhenApplicationIsDisbursing() {
+        UUID applicationId = insertApplication();
+
+        ConfirmDisbursementResult confirmed = useCase.confirm(command(applicationId));
+        GetLoanApplicationResult read = getUseCase.get(new GetLoanApplicationQuery(
+                applicationId, CUSTOMER_SUBJECT, CIF_CODE, CORRELATION_ID));
+
+        assertThat(read.applicationStatus()).isEqualTo(LoanApplicationStatus.DISBURSING);
+        assertThat(read.disbursementTransactionId())
+                .isEqualTo(confirmed.acceptance().disbursementTransactionId());
     }
 
     @Test

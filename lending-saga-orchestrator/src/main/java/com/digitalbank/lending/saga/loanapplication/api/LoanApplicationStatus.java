@@ -11,5 +11,14 @@ public enum LoanApplicationStatus {
     DISBURSING,
     DISBURSED,
     DISBURSEMENT_FAILED,
-    REJECTED
+    REJECTED;
+
+    /**
+     * Returns whether the customer has confirmed a disbursement. In these states the application
+     * always has exactly one disbursement transaction, because confirming the disbursement stores
+     * the transaction and this status in the same database transaction.
+     */
+    public boolean hasDisbursementTransaction() {
+        return this == DISBURSING || this == DISBURSED || this == DISBURSEMENT_FAILED;
+    }
 }

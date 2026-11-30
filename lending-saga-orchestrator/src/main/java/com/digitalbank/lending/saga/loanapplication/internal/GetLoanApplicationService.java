@@ -15,6 +15,8 @@ import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationNotFoundException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationOwnershipGuard;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
+import com.digitalbank.lending.saga.loanapplication.api.LoanDisbursementReferenceReader;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -24,6 +26,11 @@ import org.springframework.stereotype.Component;
  *
  * <p>A missing row and an ownership mismatch give the same not-found result. An ownership mismatch
  * first commits one security audit event. Logs never hold ownership values or response data.</p>
+ *
+ * <p>The view holds the disbursement transaction ID exactly when the status shows that the
+ * customer has confirmed a disbursement. The status is read first and decides whether the ID is
+ * read at all, so a confirmation that commits between the two reads cannot produce an
+ * {@code APPROVED} view with an ID.</p>
  */
 @Component
 public class GetLoanApplicationService implements GetLoanApplicationUseCase {
@@ -32,12 +39,15 @@ public class GetLoanApplicationService implements GetLoanApplicationUseCase {
             LoggerFactory.getLogger(GetLoanApplicationService.class);
 
     private final LoanApplicationStore loanApplicationStore;
+    private final LoanDisbursementReferenceReader disbursementReferenceReader;
     private final RecordSecurityAuditEventUseCase auditUseCase;
 
     GetLoanApplicationService(
             LoanApplicationStore loanApplicationStore,
+            LoanDisbursementReferenceReader disbursementReferenceReader,
             RecordSecurityAuditEventUseCase auditUseCase) {
         this.loanApplicationStore = loanApplicationStore;
+        this.disbursementReferenceReader = disbursementReferenceReader;
         this.auditUseCase = auditUseCase;
     }
 
@@ -71,7 +81,7 @@ public class GetLoanApplicationService implements GetLoanApplicationUseCase {
                     application.contractSigned(),
                     application.submittedAt(),
                     application.updatedAt(),
-                    null);
+                    disbursementTransactionId(application));
             log.info(
                     "Application operation completed. operation=READ_APPLICATION "
                             + "outcome=SUCCESS correlationId={}",
@@ -90,6 +100,22 @@ public class GetLoanApplicationService implements GetLoanApplicationUseCase {
                     query.correlationId());
             throw exception;
         }
+    }
+
+    /**
+     * Returns {@code null} before the customer confirms a disbursement.
+     *
+     * @throws IllegalStateException when the status says a disbursement exists but no transaction
+     *         is stored; the read then fails as unavailable instead of hiding broken data
+     */
+    private UUID disbursementTransactionId(LoanApplicationData application) {
+        if (!application.applicationStatus().hasDisbursementTransaction()) {
+            return null;
+        }
+        return disbursementReferenceReader
+                .findDisbursementTransactionId(application.loanApplicationId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Disbursement transaction is missing for a disbursement status"));
     }
 
     private void recordOwnershipRejection(GetLoanApplicationQuery query) {

@@ -21,6 +21,7 @@ import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationNotFoundException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStore;
+import com.digitalbank.lending.saga.loanapplication.api.LoanDisbursementReferenceReader;
 import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentReferenceData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanDocumentType;
 import com.digitalbank.lending.saga.loanapplication.api.StartDisbursementCommand;
@@ -30,6 +31,8 @@ import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * Protects owned lookup and the public-safe read projection without Spring or a database.
@@ -43,6 +46,8 @@ class GetLoanApplicationServiceTest {
     private static final String CUSTOMER_SUBJECT = "customer-user-001";
     private static final String CIF_CODE = "CIF000001";
     private static final Instant NOW = Instant.parse("2026-08-22T03:00:00Z");
+    private static final UUID DISBURSEMENT_ID =
+            UUID.fromString("33333333-3333-4333-8333-333333333333");
 
     @Test
     void get_ShouldReturnPublicSafeResultWithoutAudit_WhenApplicationIsOwned() {
@@ -50,7 +55,7 @@ class GetLoanApplicationServiceTest {
                 new FakeLoanApplicationStore(application());
         RecordingAuditUseCase audit = new RecordingAuditUseCase();
         GetLoanApplicationService service =
-                new GetLoanApplicationService(store, audit);
+                new GetLoanApplicationService(store, new FakeDisbursementReader(null), audit);
 
         GetLoanApplicationResult result = service.get(query(
                 CUSTOMER_SUBJECT,
@@ -78,6 +83,7 @@ class GetLoanApplicationServiceTest {
         RecordingAuditUseCase audit = new RecordingAuditUseCase();
         GetLoanApplicationService service = new GetLoanApplicationService(
                 new FakeLoanApplicationStore(null),
+                new FakeDisbursementReader(null),
                 audit);
 
         assertThatThrownBy(() -> service.get(query(
@@ -94,6 +100,7 @@ class GetLoanApplicationServiceTest {
         RecordingAuditUseCase audit = new RecordingAuditUseCase();
         GetLoanApplicationService service = new GetLoanApplicationService(
                 new FakeLoanApplicationStore(application()),
+                new FakeDisbursementReader(DISBURSEMENT_ID),
                 audit);
 
         assertThatThrownBy(() -> service.get(query(
@@ -116,6 +123,63 @@ class GetLoanApplicationServiceTest {
     }
 
 
+    /**
+     * Protects the rule that the view shows the disbursement transaction ID once the customer has
+     * confirmed a disbursement, for every disbursement state.
+     */
+    @ParameterizedTest
+    @EnumSource(value = LoanApplicationStatus.class,
+            names = {"DISBURSING", "DISBURSED", "DISBURSEMENT_FAILED"})
+    void get_ShouldReturnDisbursementTransactionId_WhenCustomerConfirmedDisbursement(
+            LoanApplicationStatus status) {
+        FakeDisbursementReader reader = new FakeDisbursementReader(DISBURSEMENT_ID);
+        GetLoanApplicationService service = new GetLoanApplicationService(
+                new FakeLoanApplicationStore(application(status)),
+                reader,
+                new RecordingAuditUseCase());
+
+        GetLoanApplicationResult result = service.get(query(CUSTOMER_SUBJECT, CIF_CODE));
+
+        assertThat(result.applicationStatus()).isEqualTo(status);
+        assertThat(result.disbursementTransactionId()).isEqualTo(DISBURSEMENT_ID);
+        assertThat(reader.calls()).isEqualTo(1);
+    }
+
+    /**
+     * Protects the read order: the status decides whether the ID is read. A disbursement that
+     * commits after the status was read must not add an ID to an APPROVED view, because the BFF
+     * would then reject the whole response.
+     */
+    @Test
+    void get_ShouldNotReadDisbursementTransaction_WhenStatusIsBeforeDisbursement() {
+        FakeDisbursementReader reader = new FakeDisbursementReader(DISBURSEMENT_ID);
+        GetLoanApplicationService service = new GetLoanApplicationService(
+                new FakeLoanApplicationStore(application()),
+                reader,
+                new RecordingAuditUseCase());
+
+        GetLoanApplicationResult result = service.get(query(CUSTOMER_SUBJECT, CIF_CODE));
+
+        assertThat(result.disbursementTransactionId()).isNull();
+        assertThat(reader.calls()).isZero();
+    }
+
+    /**
+     * Protects against hiding broken data: a disbursement status without a stored transaction
+     * fails the read instead of returning a view with a missing ID.
+     */
+    @Test
+    void get_ShouldFail_WhenDisbursementStatusHasNoTransaction() {
+        GetLoanApplicationService service = new GetLoanApplicationService(
+                new FakeLoanApplicationStore(application(LoanApplicationStatus.DISBURSED)),
+                new FakeDisbursementReader(null),
+                new RecordingAuditUseCase());
+
+        assertThatThrownBy(() -> service.get(query(CUSTOMER_SUBJECT, CIF_CODE)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Disbursement transaction is missing for a disbursement status");
+    }
+
     @Test
     void query_ShouldRedactTrustedCustomerIdentity_FromToString() {
         String text = query(CUSTOMER_SUBJECT, CIF_CODE).toString();
@@ -136,6 +200,11 @@ class GetLoanApplicationServiceTest {
     }
 
     private static LoanApplicationData application() {
+        return application(LoanApplicationStatus.APPROVED);
+    }
+
+    private static LoanApplicationData application(LoanApplicationStatus status) {
+        boolean signed = status.hasDisbursementTransaction();
         return new LoanApplicationData(
                 APPLICATION_ID,
                 CUSTOMER_SUBJECT,
@@ -147,10 +216,10 @@ class GetLoanApplicationServiceTest {
                 24,
                 "Personal expenses",
                 "ACC-000001",
-                LoanApplicationStatus.APPROVED,
-                false,
-                null,
-                null,
+                status,
+                signed,
+                signed ? "1.0" : null,
+                signed ? NOW : null,
                 NOW,
                 0,
                 NOW,
@@ -242,6 +311,29 @@ class GetLoanApplicationServiceTest {
                     "completeDisbursement is not used by this test");
         }
     }
+    /**
+     * Returns a fixed disbursement transaction ID and counts how often it is asked.
+     */
+    private static final class FakeDisbursementReader implements LoanDisbursementReferenceReader {
+
+        private final UUID disbursementTransactionId;
+        private int calls;
+
+        private FakeDisbursementReader(UUID disbursementTransactionId) {
+            this.disbursementTransactionId = disbursementTransactionId;
+        }
+
+        int calls() {
+            return calls;
+        }
+
+        @Override
+        public Optional<UUID> findDisbursementTransactionId(UUID loanApplicationId) {
+            calls++;
+            return Optional.ofNullable(disbursementTransactionId);
+        }
+    }
+
     /**
      * Records canonical audit commands without using Spring or a database.
      */
