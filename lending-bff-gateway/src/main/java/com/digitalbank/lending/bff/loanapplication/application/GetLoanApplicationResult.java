@@ -8,9 +8,9 @@ import java.util.UUID;
  * persistence version, OTP or detailed contract data. It is not an HTTP DTO.
  *
  * <p>{@code approvedAmount} is {@code null} before approval or after rejection.
- * {@code disbursementTransactionId} is always {@code null}, also after the customer confirms
- * the disbursement. The customer follows the result with the application status. The ID is
- * returned only by the confirm disbursement response.</p>
+ * {@code disbursementTransactionId} is {@code null} until the customer confirms the
+ * disbursement. From then on it holds the same ID that the confirm disbursement response
+ * returned, in {@code DISBURSING}, {@code DISBURSED} and {@code DISBURSEMENT_FAILED}.</p>
  */
 public record GetLoanApplicationResult(
         UUID loanApplicationId,
@@ -39,6 +39,11 @@ public record GetLoanApplicationResult(
         /** Returns whether this state must contain an approved amount. */
         public boolean requiresApprovedAmount() {
             return this != PENDING_EVALUATION && this != MANUAL_REVIEW && this != REJECTED;
+        }
+
+        /** Returns whether this state must contain a disbursement transaction ID. */
+        public boolean hasDisbursementTransaction() {
+            return this == DISBURSING || this == DISBURSED || this == DISBURSEMENT_FAILED;
         }
     }
 }

@@ -33,6 +33,7 @@ import org.springframework.web.client.RestClient;
 abstract class SagaLoanApplicationAdapterTestSupport {
 
     static final UUID APPLICATION_ID = UUID.fromString("33333333-3333-4333-8333-333333333333");
+    static final UUID DISBURSEMENT_ID = UUID.fromString("44444444-4444-4444-8444-444444444444");
     static final String CORRELATION_ID = "11111111-1111-4111-8111-111111111111";
     static final Instant SUBMITTED_AT = Instant.parse("2026-08-19T09:55:00Z");
     static final Instant UPDATED_AT = Instant.parse("2026-08-19T09:56:00Z");

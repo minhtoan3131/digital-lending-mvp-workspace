@@ -136,11 +136,14 @@ public final class SagaLoanApplicationQueryAdapter implements LoadLoanApplicatio
         Instant submittedAt = instant(body, "submittedAt");
         Instant updatedAt = instant(body, "updatedAt");
         require(!updatedAt.isBefore(submittedAt));
-        require(body.get("disbursementTransactionId").isNull());
+        UUID disbursementTransactionId = body.get("disbursementTransactionId").isNull()
+                ? null : uuid(body, "disbursementTransactionId");
+        require(status.hasDisbursementTransaction() == (disbursementTransactionId != null));
 
         return new GetLoanApplicationResult(
                 loanApplicationId, productCode, requestedAmount, approvedAmount, currency,
-                (int) term, purpose, status, contractSigned, submittedAt, updatedAt, null);
+                (int) term, purpose, status, contractSigned, submittedAt, updatedAt,
+                disbursementTransactionId);
     }
 
     private static long amount(JsonNode body, String field) {

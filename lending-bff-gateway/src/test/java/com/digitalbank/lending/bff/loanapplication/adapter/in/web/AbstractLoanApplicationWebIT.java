@@ -42,6 +42,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 abstract class AbstractLoanApplicationWebIT extends AbstractBffWebIntegrationTest {
 
     static final UUID APPLICATION_ID = UUID.fromString("dc922f8f-e9b8-46e9-99a8-b632058a1c18");
+    static final UUID DISBURSEMENT_ID = UUID.fromString("5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a");
     static final String READ_PATH = "/api/v1/loan-applications/" + APPLICATION_ID;
     static final String SIGN_PATH = READ_PATH + "/contract-signatures";
     static final String CORRELATION_ID = "11111111-1111-4111-8111-111111111111";
@@ -109,7 +110,8 @@ abstract class AbstractLoanApplicationWebIT extends AbstractBffWebIntegrationTes
                 GetLoanApplicationResult.ApplicationStatus.DISBURSEMENT_FAILED).contains(status);
         return new GetLoanApplicationResult(APPLICATION_ID, "CONSUMER_CASH_LOAN_V1",
                 50000000L, hasApprovedAmount ? Long.valueOf(50000000L) : null,
-                "VND", 24, "Personal expenses", status, false, SUBMITTED_AT, UPDATED_AT, null);
+                "VND", 24, "Personal expenses", status, false, SUBMITTED_AT, UPDATED_AT,
+                status.hasDisbursementTransaction() ? DISBURSEMENT_ID : null);
     }
 
     static SignLoanContractResult signedResult(String version) {

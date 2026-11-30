@@ -33,7 +33,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Protects the public read contract and its trusted, scope-checked request boundary. */
 class GetLoanApplicationWebIT extends AbstractLoanApplicationWebIT {
 
-    /** All canonical states are readable; approval only changes the nullable amount. */
+    /**
+     * All canonical states are readable. Approval adds the amount; a confirmed disbursement adds
+     * the transaction ID.
+     */
     @ParameterizedTest
     @EnumSource(GetLoanApplicationResult.ApplicationStatus.class)
     void get_ShouldReturnExactPublicView_WhenApplicationIsReadable(
@@ -54,12 +57,13 @@ class GetLoanApplicationWebIT extends AbstractLoanApplicationWebIT {
                     "requestedAmount":50000000,"approvedAmount":%s,"currency":"VND",
                     "termMonths":24,"loanPurpose":"Personal expenses","applicationStatus":"%s",
                     "contractSigned":false,"submittedAt":"%s","updatedAt":"%s",
-                    "disbursementTransactionId":null
+                    "disbursementTransactionId":%s
                   },
                   "meta":{"correlationId":"%s","timestamp":"%s"}
                 }
                 """.formatted(APPLICATION_ID, result.approvedAmount(), applicationStatus,
-                SUBMITTED_AT, UPDATED_AT, CORRELATION_ID, RESPONSE_AT));
+                SUBMITTED_AT, UPDATED_AT, jsonValue(result.disbursementTransactionId()),
+                CORRELATION_ID, RESPONSE_AT));
         assertThat(objectMapper.readTree(response.getResponse().getContentAsString()))
                 .isEqualTo(expected);
         assertThat(response.getResponse().getContentType())
@@ -221,5 +225,9 @@ class GetLoanApplicationWebIT extends AbstractLoanApplicationWebIT {
                 ArgumentCaptor.forClass(GetLoanApplicationQuery.class);
         then(loadPort).should().load(captor.capture());
         assertThat(captor.getValue().requestContext().correlationId()).isEqualTo(trace);
+    }
+
+    private static String jsonValue(UUID value) {
+        return value == null ? "null" : "\"" + value + "\"";
     }
 }

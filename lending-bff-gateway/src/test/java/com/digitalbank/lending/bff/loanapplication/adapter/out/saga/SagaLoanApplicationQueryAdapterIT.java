@@ -95,6 +95,23 @@ class SagaLoanApplicationQueryAdapterIT extends SagaLoanApplicationAdapterTestSu
         assertThat(service(Duration.ofSeconds(2)).get(query()).contractSigned()).isTrue();
     }
 
+    /**
+     * Protects the link between the confirm and read views: once the customer has confirmed a
+     * disbursement, the read view passes on the transaction ID that Saga returns.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"DISBURSING", "DISBURSED", "DISBURSEMENT_FAILED"})
+    void get_ShouldMapDisbursementTransactionId_WhenCustomerConfirmedDisbursement(String status) {
+        ObjectNode body = queryBody().put("applicationStatus", status).put("contractSigned", true)
+                .put("disbursementTransactionId", DISBURSEMENT_ID.toString());
+        server.enqueue(jsonResponse(200, body.toString()));
+
+        var result = service(Duration.ofSeconds(2)).get(query());
+
+        assertThat(result.applicationStatus()).isEqualTo(ApplicationStatus.valueOf(status));
+        assertThat(result.disbursementTransactionId()).isEqualTo(DISBURSEMENT_ID);
+    }
+
     @ParameterizedTest
     @CsvSource({"10000000, 6", "100000000, 36"})
     void get_ShouldAcceptAmountBoundaries_WhenValuesAreValid(long amount, int term) {
@@ -170,8 +187,14 @@ class SagaLoanApplicationQueryAdapterIT extends SagaLoanApplicationAdapterTestSu
                         .put("updatedAt", "2026-08-19T11:00:00+01:00").toString()),
                 Arguments.of("time reversed", queryBody().put("updatedAt", "2026-08-18T09:00:00Z")
                         .toString()),
-                Arguments.of("unexpected disbursement", queryBody()
-                        .put("disbursementTransactionId", APPLICATION_ID.toString()).toString()),
+                Arguments.of("approved with disbursement", queryBody()
+                        .put("disbursementTransactionId", DISBURSEMENT_ID.toString()).toString()),
+                Arguments.of("disbursed without disbursement", queryBody()
+                        .put("applicationStatus", "DISBURSED").put("contractSigned", true)
+                        .toString()),
+                Arguments.of("invalid disbursement id", queryBody()
+                        .put("applicationStatus", "DISBURSED").put("contractSigned", true)
+                        .put("disbursementTransactionId", "bad").toString()),
                 Arguments.of("trailing object", queryBody() + " {}"),
                 Arguments.of("duplicate key", queryBody().toString().replace(
                         "\"contractSigned\":false",
