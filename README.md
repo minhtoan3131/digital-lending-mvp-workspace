@@ -26,6 +26,6 @@ Codebase sử dụng mô hình Polyrepo-in-Monorepo Workspace:
 | Directory | Mục đích |
 | --- | --- |
 | `infrastructure/` | Cấu hình hạ tầng local |
-| `scripts/` | Script build, start, stop, seed, demo và evidence |
+| `scripts/` | Script hạ tầng local, build, công cụ và demo (xem `scripts/README.md`) |
 | `evidence/` | Kết quả build, test và demo |
 | `docs/` | Tài liệu nguồn và ADR của dự án |
