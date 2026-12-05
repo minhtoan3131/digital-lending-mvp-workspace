@@ -6,6 +6,8 @@ import com.digitalbank.lending.simulator.fee.v1.CollectFeeRequest;
 import com.digitalbank.lending.simulator.fee.v1.CollectFeeResponse;
 import com.digitalbank.lending.simulator.fee.v1.FeeCollectionOutcome;
 import com.digitalbank.lending.simulator.fee.v1.FeePostingServiceGrpc;
+import com.digitalbank.lending.simulator.fee.v1.RefundFeeRequest;
+import com.digitalbank.lending.simulator.fee.v1.RefundFeeResponse;
 import com.digitalbank.lending.simulator.journal.SimulatorCallJournalWriteCommand;
 import com.digitalbank.lending.simulator.journal.SimulatorCallJournalWriter;
 import com.digitalbank.lending.simulator.platform.persistence.fee.FeeOperationOutcomeWriter;
@@ -22,7 +24,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Collects the disbursement fee once for each fee operation ID.
+ * Exposes both fee operations under one gRPC scope. The refund delegate keeps the
+ * refund rules separate from fee collection.
  *
  * <p>A repeated call gets the stored result. The active fault profile never changes a stored
  * result. {@code FEE_UNAVAILABLE} blocks every call and stores nothing.</p>
@@ -39,18 +42,21 @@ public final class FeeCollectionGrpcService
     private final FeeOperationOutcomeWriter outcomeWriter;
     private final SimulatorCallJournalWriter journalWriter;
     private final Clock clock;
+    private final FeeRefundGrpcOperation refundOperation;
 
     public FeeCollectionGrpcService(
             SimulatorFaultProfileService faultProfileService,
             FeeOperationStore store,
             FeeOperationOutcomeWriter outcomeWriter,
             SimulatorCallJournalWriter journalWriter,
-            Clock clock) {
+            Clock clock,
+            FeeRefundGrpcOperation refundOperation) {
         this.faultProfileService = faultProfileService;
         this.store = store;
         this.outcomeWriter = outcomeWriter;
         this.journalWriter = journalWriter;
         this.clock = clock;
+        this.refundOperation = refundOperation;
     }
 
     @Override
@@ -87,6 +93,12 @@ public final class FeeCollectionGrpcService
                     .withDescription("Fee collection could not be completed")
                     .asRuntimeException());
         }
+    }
+
+    @Override
+    public void refundFee(
+            RefundFeeRequest request, StreamObserver<RefundFeeResponse> responseObserver) {
+        refundOperation.refund(request, responseObserver);
     }
 
     /**

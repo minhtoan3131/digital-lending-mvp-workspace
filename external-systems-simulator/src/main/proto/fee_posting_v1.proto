@@ -6,10 +6,12 @@ option java_multiple_files = true;
 option java_package = "com.digitalbank.lending.simulator.fee.v1";
 option java_outer_classname = "FeePostingContract";
 
-// Collects the disbursement fee once per fee operation ID.
-// The fee operation ID is sent in the x-idempotency-key metadata.
+// Collects and refunds disbursement fees.
+// Each RPC receives its operation ID in the x-idempotency-key metadata.
 service FeePostingService {
   rpc CollectFee(CollectFeeRequest) returns (CollectFeeResponse);
+  // Refunds a collected fee once per refund operation ID.
+  rpc RefundFee(RefundFeeRequest) returns (RefundFeeResponse);
 }
 
 // Represents an integer VND amount. Decimal money is outside this MVP.
@@ -34,4 +36,23 @@ enum FeeCollectionOutcome {
   FEE_COLLECTION_OUTCOME_UNSPECIFIED = 0;
   FEE_COLLECTION_OUTCOME_COLLECTED = 1;
   FEE_COLLECTION_OUTCOME_DECLINED = 2;
+}
+
+message RefundFeeRequest {
+  // The original fee collection operation ID.
+  string fee_operation_id = 1;
+  string application_reference = 2;
+  // Must equal the full collected fee amount.
+  Money refund_amount = 3;
+}
+
+message RefundFeeResponse {
+  FeeRefundOutcome outcome = 1;
+  // Set only when outcome is FEE_REFUND_OUTCOME_REFUNDED.
+  string refund_reference = 2;
+}
+
+enum FeeRefundOutcome {
+  FEE_REFUND_OUTCOME_UNSPECIFIED = 0;
+  FEE_REFUND_OUTCOME_REFUNDED = 1;
 }
