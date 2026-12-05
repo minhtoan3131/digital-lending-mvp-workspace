@@ -8,6 +8,7 @@ public enum DisbursementExecutionStatus {
     FEE_COLLECTED,
     CORE_DISBURSING,
     CORE_TIMEOUT_UNKNOWN,
+    FEE_REFUNDING,
     COMPLETED,
     FAILED
 }

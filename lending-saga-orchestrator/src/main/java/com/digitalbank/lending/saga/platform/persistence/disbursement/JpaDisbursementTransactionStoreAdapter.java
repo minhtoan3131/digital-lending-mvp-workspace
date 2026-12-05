@@ -151,6 +151,40 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
                 now);
     }
 
+    @Override
+    @Transactional
+    public boolean recordCoreRejected(
+            DisbursementExecutionGuard guard, String rejectionCode, Instant now) {
+        requireWaitingForCoreResult(guard);
+        DisbursementTransaction.requireCoreRejectionCode(rejectionCode);
+        return repository.recordCoreRejected(
+                guard.disbursementTransactionId(),
+                guard.expectedVersion(),
+                guard.expectedStatus(),
+                guard.leaseOwner(),
+                DisbursementExecutionStatus.FEE_REFUNDING,
+                rejectionCode,
+                UUID.randomUUID(),
+                now) == 1;
+    }
+
+    @Override
+    @Transactional
+    public boolean recordFeeRefunded(
+            DisbursementExecutionGuard guard, String feeRefundRef, Instant now) {
+        requireGuardStatus(guard, DisbursementExecutionStatus.FEE_REFUNDING);
+        DisbursementTransaction.requireFeeRefundRef(feeRefundRef);
+        return repository.recordFeeRefunded(
+                guard.disbursementTransactionId(),
+                guard.expectedVersion(),
+                guard.expectedStatus(),
+                guard.leaseOwner(),
+                DisbursementExecutionStatus.FAILED,
+                DisbursementFailureReason.CORE_REJECTED_FEE_REFUNDED,
+                feeRefundRef,
+                now) == 1;
+    }
+
     private DisbursementTransaction claim(UUID transactionId, DisbursementClaimRequest request) {
         DisbursementTransactionJpaEntity entity = repository.findById(transactionId)
                 .orElseThrow(() -> new IllegalStateException(

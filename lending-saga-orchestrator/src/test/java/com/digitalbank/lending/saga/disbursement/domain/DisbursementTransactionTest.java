@@ -74,6 +74,9 @@ class DisbursementTransactionTest {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
                 0,
                 NOW,
                 NOW.minusSeconds(1)))
@@ -317,6 +320,96 @@ class DisbursementTransactionTest {
                                 + "CORE_TIMEOUT_UNKNOWN");
     }
 
+    @Test
+    void constructor_ShouldKeepOriginalIdentifiers_WhenRefundIsPendingOrFinished() {
+        UUID refundId = UUID.randomUUID();
+        DisbursementTransaction pending = refundTicket(
+                DisbursementExecutionStatus.FEE_REFUNDING, FEE_TRANSACTION_REF, CORE_TRACE_NO,
+                "ACCOUNT_CLOSED", refundId, null, null);
+        DisbursementTransaction finished = refundTicket(
+                DisbursementExecutionStatus.FAILED, FEE_TRANSACTION_REF, CORE_TRACE_NO,
+                "ACCOUNT_CLOSED", refundId, "REFUND-1",
+                DisbursementFailureReason.CORE_REJECTED_FEE_REFUNDED);
+
+        assertThat(pending.feeRefundRef()).isNull();
+        assertThat(finished.refundOperationId()).isEqualTo(pending.refundOperationId());
+        assertThat(finished.coreTraceNo()).isEqualTo(pending.coreTraceNo());
+        assertThat(finished.feeTransactionRef()).isEqualTo(pending.feeTransactionRef());
+        assertThat(finished.feeRefundRef()).isEqualTo("REFUND-1");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void constructor_ShouldRequireOriginalFeeAndCoreTrace_WhenCoreHasRejected(boolean finished) {
+        var status = finished ? DisbursementExecutionStatus.FAILED
+                : DisbursementExecutionStatus.FEE_REFUNDING;
+        var reason = finished ? DisbursementFailureReason.CORE_REJECTED_FEE_REFUNDED : null;
+        var refundRef = finished ? "REFUND-1" : null;
+        UUID refundId = UUID.randomUUID();
+        assertThatThrownBy(() -> refundTicket(
+                status, null, CORE_TRACE_NO, "ACCOUNT_CLOSED", refundId, refundRef, reason))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("feeTransactionRef");
+        assertThatThrownBy(() -> refundTicket(
+                status, FEE_TRANSACTION_REF, null, "ACCOUNT_CLOSED", refundId, refundRef, reason))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("coreTraceNo");
+    }
+
+    @Test
+    void constructor_ShouldRejectInvalidRefundFields() {
+        var pending = DisbursementExecutionStatus.FEE_REFUNDING;
+        UUID refundId = UUID.randomUUID();
+
+        for (String code : new String[] {null, " ", "C".repeat(33)}) {
+            assertThatThrownBy(() -> refundTicket(
+                    pending, FEE_TRANSACTION_REF, CORE_TRACE_NO, code, refundId, null, null))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("coreRejectionCode");
+        }
+        for (UUID id : new UUID[] {null, new UUID(0, 0)}) {
+            assertThatThrownBy(() -> refundTicket(
+                    pending, FEE_TRANSACTION_REF, CORE_TRACE_NO, "ACCOUNT_CLOSED", id, null, null))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("refundOperationId");
+        }
+        for (String ref : new String[] {null, " ", "R".repeat(65)}) {
+            assertThatThrownBy(() -> refundTicket(
+                    DisbursementExecutionStatus.FAILED, FEE_TRANSACTION_REF, CORE_TRACE_NO,
+                    "ACCOUNT_CLOSED", refundId, ref,
+                    DisbursementFailureReason.CORE_REJECTED_FEE_REFUNDED))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("feeRefundRef");
+        }
+        assertThatThrownBy(() -> refundTicket(
+                pending, FEE_TRANSACTION_REF, CORE_TRACE_NO, "ACCOUNT_CLOSED", refundId,
+                "REFUND-1", null))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("feeRefundRef");
+    }
+
+    @Test
+    void constructor_ShouldRejectRefundFields_WhenCoreDidNotReject() {
+        var status = DisbursementExecutionStatus.INIT;
+        UUID refundId = UUID.randomUUID();
+        assertThatThrownBy(() -> refundTicket(
+                status, null, null, "ACCOUNT_CLOSED", null, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("coreRejectionCode");
+        assertThatThrownBy(() -> refundTicket(status, null, null, null, refundId, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("refundOperationId");
+        assertThatThrownBy(() -> refundTicket(status, null, null, null, null, "REFUND-1", null))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("feeRefundRef");
+    }
+
+    private static DisbursementTransaction refundTicket(
+            DisbursementExecutionStatus status, String feeRef, UUID coreTrace, String rejectionCode,
+            UUID refundId, String refundRef, DisbursementFailureReason failureReason) {
+        return new DisbursementTransaction(
+                TRANSACTION_ID, APPLICATION_ID, status, FEE_OPERATION_ID, CORRELATION_ID,
+                null, null, 1, null, feeRef, coreTrace, null, rejectionCode, refundId, refundRef,
+                failureReason, 0, NOW, NOW);
+    }
+
     private static DisbursementTransaction transaction(
             DisbursementExecutionStatus status,
             String leaseOwner,
@@ -366,6 +459,9 @@ class DisbursementTransactionTest {
                 feeTransactionRef,
                 coreTraceNo,
                 coreReferenceNo,
+                status == DisbursementExecutionStatus.FEE_REFUNDING ? "ACCOUNT_CLOSED" : null,
+                status == DisbursementExecutionStatus.FEE_REFUNDING ? UUID.randomUUID() : null,
+                null,
                 failureReason,
                 0,
                 NOW,
@@ -407,6 +503,7 @@ class DisbursementTransactionTest {
     private static UUID coreTraceNoFor(DisbursementExecutionStatus status) {
         boolean coreStarted = status == DisbursementExecutionStatus.CORE_DISBURSING
                 || status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN
+                || status == DisbursementExecutionStatus.FEE_REFUNDING
                 || status == DisbursementExecutionStatus.COMPLETED;
         return coreStarted ? CORE_TRACE_NO : null;
     }

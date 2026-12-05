@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -52,6 +53,9 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 "fee_transaction_ref",
                 "core_trace_no",
                 "core_reference_no",
+                "core_rejection_code",
+                "refund_operation_id",
+                "fee_refund_ref",
                 "failure_reason",
                 "next_attempt_at");
     }
@@ -349,6 +353,88 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 .hasMessageContaining("ck_disbursement_transaction_next_attempt_presence");
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "FEE_REFUNDING, fee_transaction_ref, fee_ref",
+            "FEE_REFUNDING, core_trace_no, core_trace_presence",
+            "FEE_REFUNDING, core_rejection_code, core_rejection_presence",
+            "FEE_REFUNDING, refund_operation_id, refund_operation_presence",
+            "FAILED, fee_transaction_ref, fee_ref",
+            "FAILED, core_trace_no, core_trace_presence",
+            "FAILED, core_rejection_code, core_rejection_presence",
+            "FAILED, refund_operation_id, refund_operation_presence",
+            "FAILED, fee_refund_ref, fee_refund_ref_presence"
+    })
+    void update_ShouldRejectMissingField_WhenCoreRejected(
+            String status, String column, String constraint) {
+        UUID applicationId = insertRefundingTransaction(UUID.randomUUID());
+        if ("FAILED".equals(status)) {
+            jdbcTemplate.update("""
+                    UPDATE disbursement_transaction
+                    SET execution_status = 'FAILED', failure_reason = 'CORE_REJECTED_FEE_REFUNDED',
+                        fee_refund_ref = 'REFUND-1'
+                    WHERE loan_application_id = ?
+                    """, applicationId);
+        }
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE disbursement_transaction SET " + column + " = NULL "
+                        + "WHERE loan_application_id = ?", applicationId))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_" + constraint);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "core_trace_no, core_trace_presence",
+            "core_rejection_code, core_rejection_presence",
+            "refund_operation_id, refund_operation_presence",
+            "fee_refund_ref, fee_refund_ref_presence"
+    })
+    void update_ShouldRejectRefundField_WhenFailureReasonIsNull(
+            String column, String constraint) {
+        UUID applicationId = insertApplication();
+        insertTransaction(applicationId, UUID.randomUUID(), "INIT");
+        Object value = column.endsWith("_id") || column.equals("core_trace_no")
+                ? UUID.randomUUID() : "REFUND-1";
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE disbursement_transaction SET " + column + " = ? "
+                        + "WHERE loan_application_id = ?", value, applicationId))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_" + constraint);
+    }
+
+    @Test
+    void update_ShouldRejectRefundReference_WhenRefundIsStillPending() {
+        UUID applicationId = insertRefundingTransaction(UUID.randomUUID());
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE disbursement_transaction SET fee_refund_ref = 'REFUND-1' "
+                        + "WHERE loan_application_id = ?", applicationId))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_fee_refund_ref_presence");
+    }
+
+    @Test
+    void update_ShouldRejectRefundOperationId_WhenAlreadyUsedByAnotherTicket() {
+        UUID refundId = UUID.randomUUID();
+        insertRefundingTransaction(refundId);
+
+        assertThatThrownBy(() -> insertRefundingTransaction(refundId))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("uk_disbursement_transaction_refund_operation");
+    }
+
+    private UUID insertRefundingTransaction(UUID refundId) {
+        UUID applicationId = insertApplication();
+        insertTransaction(applicationId, UUID.randomUUID(), "FEE_REFUNDING");
+        jdbcTemplate.update(
+                "UPDATE disbursement_transaction SET refund_operation_id = ? "
+                        + "WHERE loan_application_id = ?", refundId, applicationId);
+        return applicationId;
+    }
+
     private UUID insertApplication() {
         UUID applicationId = UUID.randomUUID();
         LoanApplicationRowFixture.insertApprovedSigned(jdbcTemplate, applicationId);
@@ -406,9 +492,10 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                     id, version, loan_application_id, execution_status,
                     fee_operation_id, correlation_id, created_at, updated_at,
                     lease_owner, lease_until, attempt_count, fee_transaction_ref,
-                    core_trace_no, core_reference_no, failure_reason, next_attempt_at
+                    core_trace_no, core_reference_no, failure_reason, next_attempt_at,
+                    core_rejection_code, refund_operation_id
                 )
-                VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 UUID.randomUUID(),
                 applicationId,
@@ -424,11 +511,14 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 coreTraceNo,
                 coreReferenceNo,
                 failureReason,
-                nextAttemptAtFor(status));
+                nextAttemptAtFor(status),
+                "FEE_REFUNDING".equals(status) ? "ACCOUNT_CLOSED" : null,
+                "FEE_REFUNDING".equals(status) ? UUID.randomUUID() : null);
     }
 
     private static UUID coreTraceNoFor(String status) {
-        return Set.of("CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED").contains(status)
+        return Set.of("CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "FEE_REFUNDING", "COMPLETED")
+                .contains(status)
                 ? UUID.randomUUID() : null;
     }
 
@@ -437,8 +527,8 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
     }
 
     private static String feeTransactionRefFor(String status) {
-        return Set.of("FEE_COLLECTED", "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN", "COMPLETED")
-                .contains(status) ? "FEE-TX-1" : null;
+        return Set.of("FEE_COLLECTED", "CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN",
+                "FEE_REFUNDING", "COMPLETED").contains(status) ? "FEE-TX-1" : null;
     }
 
     private static String failureReasonFor(String status) {

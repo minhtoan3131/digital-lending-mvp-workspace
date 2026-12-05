@@ -21,6 +21,10 @@ import java.util.UUID;
  *
  * <p>{@code nextAttemptAt} is the earliest time of the next core status check. It exists only
  * when the core result is unknown.</p>
+ *
+ * <p>A definitive core rejection keeps the fee reference and core trace. Its rejection code and
+ * refund operation ID stay on the ticket during and after the refund. The refund reference is set
+ * only once the refund succeeds and the ticket fails.</p>
  */
 public record DisbursementTransaction(
         UUID disbursementTransactionId,
@@ -35,6 +39,9 @@ public record DisbursementTransaction(
         String feeTransactionRef,
         UUID coreTraceNo,
         String coreReferenceNo,
+        String coreRejectionCode,
+        UUID refundOperationId,
+        String feeRefundRef,
         DisbursementFailureReason failureReason,
         long version,
         Instant createdAt,
@@ -43,16 +50,20 @@ public record DisbursementTransaction(
     public static final int LEASE_OWNER_MAX_LENGTH = 128;
     public static final int FEE_TRANSACTION_REF_MAX_LENGTH = 64;
     public static final int CORE_REFERENCE_NO_MAX_LENGTH = 64;
+    public static final int CORE_REJECTION_CODE_MAX_LENGTH = 32;
+    public static final int FEE_REFUND_REF_MAX_LENGTH = 64;
 
     private static final Set<DisbursementExecutionStatus> STATUSES_AFTER_FEE = EnumSet.of(
             DisbursementExecutionStatus.FEE_COLLECTED,
             DisbursementExecutionStatus.CORE_DISBURSING,
             DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
+            DisbursementExecutionStatus.FEE_REFUNDING,
             DisbursementExecutionStatus.COMPLETED);
 
     private static final Set<DisbursementExecutionStatus> STATUSES_AFTER_CORE_START = EnumSet.of(
             DisbursementExecutionStatus.CORE_DISBURSING,
             DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN,
+            DisbursementExecutionStatus.FEE_REFUNDING,
             DisbursementExecutionStatus.COMPLETED);
 
     public DisbursementTransaction {
@@ -73,8 +84,13 @@ public record DisbursementTransaction(
         if (attemptCount < 0) {
             throw new IllegalArgumentException("attemptCount must not be negative");
         }
-        requireValidFeeResult(executionStatus, feeTransactionRef);
-        requireValidCoreTrace(executionStatus, coreTraceNo);
+        boolean refunded = failureReason == DisbursementFailureReason.CORE_REJECTED_FEE_REFUNDED;
+        requireValidFeeResult(STATUSES_AFTER_FEE.contains(executionStatus) || refunded,
+                feeTransactionRef);
+        requireValidCoreTrace(STATUSES_AFTER_CORE_START.contains(executionStatus) || refunded,
+                coreTraceNo);
+        requireValidRefund(executionStatus == DisbursementExecutionStatus.FEE_REFUNDING || refunded,
+                refunded, coreRejectionCode, refundOperationId, feeRefundRef);
         requireValidCoreReference(executionStatus, coreReferenceNo);
         requireValidFailureReason(executionStatus, failureReason);
         requireValidNextAttempt(executionStatus, nextAttemptAt);
@@ -95,6 +111,9 @@ public record DisbursementTransaction(
                 null,
                 null,
                 0,
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,
@@ -139,6 +158,49 @@ public record DisbursementTransaction(
         return value;
     }
 
+    public static String requireCoreRejectionCode(String value) {
+        if (value == null || value.isBlank() || value.length() > CORE_REJECTION_CODE_MAX_LENGTH) {
+            throw new IllegalArgumentException(
+                    "coreRejectionCode must not be blank and must have at most 32 characters");
+        }
+        return value;
+    }
+
+    public static String requireFeeRefundRef(String value) {
+        if (value == null || value.isBlank() || value.length() > FEE_REFUND_REF_MAX_LENGTH) {
+            throw new IllegalArgumentException(
+                    "feeRefundRef must not be blank and must have at most 64 characters");
+        }
+        return value;
+    }
+
+    private static void requireValidRefund(
+            boolean rejected,
+            boolean refunded,
+            String coreRejectionCode,
+            UUID refundOperationId,
+            String feeRefundRef) {
+        if (rejected != (coreRejectionCode != null)) {
+            throw new IllegalArgumentException(
+                    "coreRejectionCode must be set if and only if Core rejected the transfer");
+        }
+        if (rejected != (refundOperationId != null)) {
+            throw new IllegalArgumentException(
+                    "refundOperationId must be set if and only if Core rejected the transfer");
+        }
+        if (rejected) {
+            requireCoreRejectionCode(coreRejectionCode);
+            requireUuidV4(refundOperationId, "refundOperationId");
+        }
+        if (refunded != (feeRefundRef != null)) {
+            throw new IllegalArgumentException(
+                    "feeRefundRef must be set if and only if the fee was refunded");
+        }
+        if (refunded) {
+            requireFeeRefundRef(feeRefundRef);
+        }
+    }
+
     private static void requireValidLease(
             DisbursementExecutionStatus status,
             String leaseOwner,
@@ -156,21 +218,17 @@ public record DisbursementTransaction(
         }
     }
 
-    private static void requireValidFeeResult(
-            DisbursementExecutionStatus status,
-            String feeTransactionRef) {
+    private static void requireValidFeeResult(boolean required, String feeTransactionRef) {
         if (feeTransactionRef != null) {
             requireFeeTransactionRef(feeTransactionRef);
-        } else if (STATUSES_AFTER_FEE.contains(status)) {
+        } else if (required) {
             throw new IllegalArgumentException(
                     "feeTransactionRef is required after the fee is collected");
         }
     }
 
-    private static void requireValidCoreTrace(
-            DisbursementExecutionStatus status,
-            UUID coreTraceNo) {
-        if (STATUSES_AFTER_CORE_START.contains(status) != (coreTraceNo != null)) {
+    private static void requireValidCoreTrace(boolean required, UUID coreTraceNo) {
+        if (required != (coreTraceNo != null)) {
             throw new IllegalArgumentException(
                     "coreTraceNo must be set if and only if the core transfer has started");
         }

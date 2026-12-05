@@ -54,6 +54,16 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
     @Column(name = "core_reference_no", length = 64)
     private String coreReferenceNo;
 
+    @Column(name = "core_rejection_code",
+            length = DisbursementTransaction.CORE_REJECTION_CODE_MAX_LENGTH)
+    private String coreRejectionCode;
+
+    @Column(name = "refund_operation_id", unique = true)
+    private UUID refundOperationId;
+
+    @Column(name = "fee_refund_ref", length = DisbursementTransaction.FEE_REFUND_REF_MAX_LENGTH)
+    private String feeRefundRef;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "failure_reason", length = 64)
     private DisbursementFailureReason failureReason;
@@ -75,6 +85,9 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
         feeTransactionRef = transaction.feeTransactionRef();
         coreTraceNo = transaction.coreTraceNo();
         coreReferenceNo = transaction.coreReferenceNo();
+        coreRejectionCode = transaction.coreRejectionCode();
+        refundOperationId = transaction.refundOperationId();
+        feeRefundRef = transaction.feeRefundRef();
         failureReason = transaction.failureReason();
         touch(transaction.updatedAt());
     }
@@ -119,6 +132,9 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
                 feeTransactionRef,
                 coreTraceNo,
                 coreReferenceNo,
+                coreRejectionCode,
+                refundOperationId,
+                feeRefundRef,
                 failureReason,
                 version(),
                 createdAt(),

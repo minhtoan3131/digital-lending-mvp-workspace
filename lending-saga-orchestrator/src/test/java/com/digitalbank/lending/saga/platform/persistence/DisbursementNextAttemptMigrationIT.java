@@ -6,6 +6,7 @@ import com.digitalbank.lending.saga.AbstractSagaSpringBootIT;
 import com.digitalbank.lending.saga.fixture.LoanApplicationRowFixture;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
@@ -41,6 +42,56 @@ class DisbursementNextAttemptMigrationIT extends AbstractSagaSpringBootIT {
 
         assertThat(nextAttemptAt(schemaJdbc, unknownId)).isEqualTo(Timestamp.from(UPDATED_AT));
         assertThat(nextAttemptAt(schemaJdbc, newId)).isNull();
+    }
+
+    @Test
+    void migration_ShouldPreserveExistingTickets_WhenRefundFieldsAreAdded() {
+        flyway("10").migrate();
+        JdbcTemplate schemaJdbc = schemaJdbcTemplate();
+        UUID trace = UUID.randomUUID();
+        UUID unknownId = insertTransaction(
+                schemaJdbc, "CORE_DISBURSING", "FEE-TX-1", trace);
+        schemaJdbc.update("""
+                UPDATE disbursement_transaction
+                SET execution_status = 'CORE_TIMEOUT_UNKNOWN', next_attempt_at = ?
+                WHERE id = ?
+                """, Timestamp.from(UPDATED_AT), unknownId);
+        UUID failedId = insertTransaction(schemaJdbc, "INIT", null, null);
+        schemaJdbc.update("""
+                UPDATE disbursement_transaction
+                SET execution_status = 'FAILED',
+                    failure_reason = 'FEE_COLLECTION_DEFINITIVE_FAILURE'
+                WHERE id = ?
+                """, failedId);
+        UUID completedId =
+                insertTransaction(schemaJdbc, "CORE_DISBURSING", "FEE-TX-2", UUID.randomUUID());
+        schemaJdbc.update("""
+                UPDATE disbursement_transaction
+                SET execution_status = 'COMPLETED', core_reference_no = 'CORE-1'
+                WHERE id = ?
+                """, completedId);
+        var unknownBefore = existingFields(schemaJdbc, unknownId);
+        var failedBefore = existingFields(schemaJdbc, failedId);
+        var completedBefore = existingFields(schemaJdbc, completedId);
+
+        flyway("11").migrate();
+
+        assertThat(existingFields(schemaJdbc, unknownId)).isEqualTo(unknownBefore);
+        assertThat(existingFields(schemaJdbc, failedId)).isEqualTo(failedBefore);
+        assertThat(existingFields(schemaJdbc, completedId)).isEqualTo(completedBefore);
+        assertThat(schemaJdbc.queryForObject("""
+                SELECT COUNT(*) FROM disbursement_transaction
+                WHERE core_rejection_code IS NULL AND refund_operation_id IS NULL
+                    AND fee_refund_ref IS NULL
+                """, Integer.class)).isEqualTo(3);
+    }
+
+    private static Map<String, Object> existingFields(JdbcTemplate jdbc, UUID id) {
+        return jdbc.queryForMap("""
+                SELECT execution_status, fee_transaction_ref, core_trace_no, core_reference_no,
+                    failure_reason, next_attempt_at, version
+                FROM disbursement_transaction WHERE id = ?
+                """, id);
     }
 
     private static Flyway flyway(String target) {

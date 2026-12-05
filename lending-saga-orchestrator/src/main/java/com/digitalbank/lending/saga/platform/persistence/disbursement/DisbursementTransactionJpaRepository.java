@@ -19,14 +19,14 @@ interface DisbursementTransactionJpaRepository
 
     /**
      * Finds and locks the oldest transaction that waits for a step. Nobody may hold it, or its
-     * lease has ended. It must be INIT, FEE_COLLECTED or CORE_DISBURSING, or it must be
-     * CORE_TIMEOUT_UNKNOWN with a next attempt time that has come. "FOR UPDATE SKIP LOCKED" makes
-     * a worker skip a row that another worker has locked, so workers do not wait for each other.
+     * lease has ended. It must be INIT, FEE_COLLECTED, CORE_DISBURSING or FEE_REFUNDING, or it
+     * must be CORE_TIMEOUT_UNKNOWN with a next attempt time that has come. "FOR UPDATE SKIP
+     * LOCKED" skips rows another worker has locked, so workers do not wait for each other.
      */
     @Query(value = """
             SELECT id
             FROM disbursement_transaction
-            WHERE (execution_status IN ('INIT', 'FEE_COLLECTED', 'CORE_DISBURSING')
+            WHERE (execution_status IN ('INIT', 'FEE_COLLECTED', 'CORE_DISBURSING', 'FEE_REFUNDING')
                     OR (execution_status = 'CORE_TIMEOUT_UNKNOWN' AND next_attempt_at <= :now))
               AND (lease_until IS NULL OR lease_until <= :now)
             ORDER BY created_at, id
@@ -123,6 +123,59 @@ interface DisbursementTransactionJpaRepository
             @Param("newStatus") DisbursementExecutionStatus newStatus,
             @Param("coreReferenceNo") String coreReferenceNo,
             @Param("nextAttemptAt") Instant nextAttemptAt,
+            @Param("now") Instant now);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE DisbursementTransactionJpaEntity ticket
+            SET ticket.executionStatus = :newStatus,
+                ticket.coreRejectionCode = :rejectionCode,
+                ticket.refundOperationId = :refundOperationId,
+                ticket.nextAttemptAt = NULL,
+                ticket.leaseOwner = NULL,
+                ticket.leaseUntil = NULL,
+                ticket.updatedAt = :now,
+                ticket.version = ticket.version + 1
+            WHERE ticket.id = :ticketId
+              AND ticket.version = :expectedVersion
+              AND ticket.executionStatus = :expectedStatus
+              AND ticket.leaseOwner = :leaseOwner
+              AND ticket.leaseUntil > :now
+            """)
+    int recordCoreRejected(
+            @Param("ticketId") UUID ticketId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("expectedStatus") DisbursementExecutionStatus expectedStatus,
+            @Param("leaseOwner") String leaseOwner,
+            @Param("newStatus") DisbursementExecutionStatus newStatus,
+            @Param("rejectionCode") String rejectionCode,
+            @Param("refundOperationId") UUID refundOperationId,
+            @Param("now") Instant now);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE DisbursementTransactionJpaEntity ticket
+            SET ticket.executionStatus = :newStatus,
+                ticket.failureReason = :failureReason,
+                ticket.feeRefundRef = :feeRefundRef,
+                ticket.leaseOwner = NULL,
+                ticket.leaseUntil = NULL,
+                ticket.updatedAt = :now,
+                ticket.version = ticket.version + 1
+            WHERE ticket.id = :ticketId
+              AND ticket.version = :expectedVersion
+              AND ticket.executionStatus = :expectedStatus
+              AND ticket.leaseOwner = :leaseOwner
+              AND ticket.leaseUntil > :now
+            """)
+    int recordFeeRefunded(
+            @Param("ticketId") UUID ticketId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("expectedStatus") DisbursementExecutionStatus expectedStatus,
+            @Param("leaseOwner") String leaseOwner,
+            @Param("newStatus") DisbursementExecutionStatus newStatus,
+            @Param("failureReason") DisbursementFailureReason failureReason,
+            @Param("feeRefundRef") String feeRefundRef,
             @Param("now") Instant now);
 
     /**

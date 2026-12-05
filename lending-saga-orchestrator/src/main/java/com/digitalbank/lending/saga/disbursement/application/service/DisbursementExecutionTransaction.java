@@ -83,6 +83,51 @@ class DisbursementExecutionTransaction implements ClaimDisbursementTransactionUs
             throw new StaleDisbursementTransactionException();
         }
 
+        failApplication(application, now);
+    }
+
+    /**
+     * Starts the refund and keeps the application in DISBURSING.
+     *
+     * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
+     */
+    @Transactional
+    public void recordCoreRejected(
+            DisbursementTransaction ticket, String rejectionCode, Instant now) {
+        boolean saved = ticketStore.recordCoreRejected(
+                DisbursementExecutionGuard.from(ticket), rejectionCode, now);
+        if (!saved) {
+            throw new StaleDisbursementTransactionException();
+        }
+    }
+
+    /**
+     * Fails the ticket and application together after the fee was refunded. If the application
+     * save fails, the ticket remains in FEE_REFUNDING and keeps its refund operation ID.
+     *
+     * @param application the application as the caller read it before the refund call
+     * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
+     * @throws ConcurrentLoanApplicationUpdateException when the application changed after it was
+     * read
+     */
+    @Transactional
+    public void recordFeeRefunded(
+            DisbursementTransaction ticket,
+            String feeRefundRef,
+            LoanApplicationData application,
+            Instant now) {
+        if (!ticket.loanApplicationId().equals(application.loanApplicationId())) {
+            throw new IllegalArgumentException("The application must match the refund ticket");
+        }
+        boolean saved = ticketStore.recordFeeRefunded(
+                DisbursementExecutionGuard.from(ticket), feeRefundRef, now);
+        if (!saved) {
+            throw new StaleDisbursementTransactionException();
+        }
+        failApplication(application, now);
+    }
+
+    private void failApplication(LoanApplicationData application, Instant now) {
         boolean applicationFailed = loanApplicationStore.failDisbursement(
                 new FailDisbursementCommand(
                         application.loanApplicationId(), application.version(), now));

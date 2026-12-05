@@ -22,7 +22,7 @@ public interface DisbursementTransactionStorePort {
      * transaction waits when nobody holds it or its lease has ended, and one of these is true:
      *
      * <ul>
-     * <li>its status is INIT, FEE_COLLECTED or CORE_DISBURSING;</li>
+     * <li>its status is INIT, FEE_COLLECTED, CORE_DISBURSING or FEE_REFUNDING;</li>
      * <li>its status is CORE_TIMEOUT_UNKNOWN and its next attempt time has come.</li>
      * </ul>
      *
@@ -100,4 +100,24 @@ public interface DisbursementTransactionStorePort {
             DisbursementExecutionGuard guard,
             Instant nextAttemptAt,
             Instant now);
+
+    /**
+     * Starts the refund after a definitive core rejection. Creates the refund operation ID,
+     * clears the next core check time and releases the lease.
+     *
+     * @return false when the row no longer matches the guard or the lease has ended
+     * @throws IllegalArgumentException when the guard does not expect a pending core result or
+     * the rejection code is invalid
+     */
+    boolean recordCoreRejected(DisbursementExecutionGuard guard, String rejectionCode, Instant now);
+
+    /**
+     * Fails the ticket after the fee has been refunded. Keeps its refund operation ID and
+     * releases the lease.
+     *
+     * @return false when the row no longer matches the guard or the lease has ended
+     * @throws IllegalArgumentException when the guard does not expect FEE_REFUNDING or the
+     * refund reference is invalid
+     */
+    boolean recordFeeRefunded(DisbursementExecutionGuard guard, String feeRefundRef, Instant now);
 }

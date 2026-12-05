@@ -215,6 +215,32 @@ class DisbursementTransactionClaimIT extends AbstractSagaSpringBootIT {
                 .isEqualTo(newest.disbursementTransactionId());
     }
 
+    @Test
+    void claimNext_ShouldReuseRefundOperationId_WhenAnotherWorkerClaimsAfterLeaseEnds() {
+        DisbursementTransaction inserted = insertTransaction(CREATED_AT);
+        UUID refundId = UUID.randomUUID();
+        jdbcTemplate.update("""
+                UPDATE disbursement_transaction
+                SET execution_status = 'FEE_REFUNDING', fee_transaction_ref = 'FEE-1',
+                    core_trace_no = ?, core_rejection_code = 'ACCOUNT_CLOSED',
+                    refund_operation_id = ?
+                WHERE id = ?
+                """, UUID.randomUUID(), refundId, inserted.disbursementTransactionId());
+
+        DisbursementTransaction first = claim("worker-a", CLAIMED_AT).orElseThrow();
+        assertThat(claim("worker-b", first.leaseUntil().minusSeconds(1))).isEmpty();
+        DisbursementTransaction second = claim("worker-b", first.leaseUntil()).orElseThrow();
+
+        assertThat(first.executionStatus()).isEqualTo(DisbursementExecutionStatus.FEE_REFUNDING);
+        assertThat(second.executionStatus()).isEqualTo(first.executionStatus());
+        assertThat(second.disbursementTransactionId()).isEqualTo(first.disbursementTransactionId());
+        assertThat(first.refundOperationId()).isEqualTo(refundId);
+        assertThat(second.refundOperationId()).isEqualTo(refundId);
+        assertThat(second.leaseOwner()).isEqualTo("worker-b");
+        assertThat(second.attemptCount()).isEqualTo(first.attemptCount() + 1);
+        assertThat(second.version()).isEqualTo(first.version() + 1);
+    }
+
     private DisbursementTransaction insertTransaction(Instant createdAt) {
         UUID applicationId = UUID.randomUUID();
         LoanApplicationRowFixture.insertApprovedSigned(jdbcTemplate, applicationId);
