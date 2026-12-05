@@ -34,8 +34,9 @@ public class CoreTransactionStore {
                 transaction.status().name(),
                 transaction.transactionAmount(),
                 transaction.currencyCode(),
-                transaction.bookedAt()
-        );
+                transaction.bookedAt(),
+                transaction.rejectionCode(),
+                transaction.rejectedAt());
         return inserted == 1;
     }
 }

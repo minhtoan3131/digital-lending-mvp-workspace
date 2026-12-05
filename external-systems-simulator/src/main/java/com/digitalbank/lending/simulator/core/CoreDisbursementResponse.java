@@ -1,5 +1,6 @@
 package com.digitalbank.lending.simulator.core;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -9,15 +10,19 @@ import java.util.UUID;
  */
 public record CoreDisbursementResponse(
         UUID clientTransactionRef,
-        String hostTransactionId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String hostTransactionId,
         CoreTransaction.Status transactionStatus,
-        Instant bookedAt) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Instant bookedAt,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String rejectionCode,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Instant rejectedAt) {
 
     static CoreDisbursementResponse from(CoreTransaction transaction) {
         return new CoreDisbursementResponse(
                 transaction.clientTransactionRef(),
                 transaction.hostTransactionId(),
                 transaction.status(),
-                transaction.bookedAt());
+                transaction.bookedAt(),
+                transaction.rejectionCode(),
+                transaction.rejectedAt());
     }
 }

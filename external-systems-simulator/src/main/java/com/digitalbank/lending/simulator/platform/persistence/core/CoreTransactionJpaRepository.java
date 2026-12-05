@@ -17,10 +17,10 @@ interface CoreTransactionJpaRepository extends JpaRepository<CoreTransactionEnti
     @Query(value = """
             INSERT INTO simulator_core_transaction
                 (client_transaction_ref, host_transaction_id, transaction_status,
-                 transaction_amount, currency_code, booked_at)
+                 transaction_amount, currency_code, booked_at, rejection_code, rejected_at)
             VALUES
                 (:clientTransactionRef, :hostTransactionId, :transactionStatus,
-                 :transactionAmount, :currencyCode, :bookedAt)
+                 :transactionAmount, :currencyCode, :bookedAt, :rejectionCode, :rejectedAt)
             ON CONFLICT (client_transaction_ref) DO NOTHING
             """, nativeQuery = true)
     int insertIfAbsent(
@@ -29,6 +29,7 @@ interface CoreTransactionJpaRepository extends JpaRepository<CoreTransactionEnti
             @Param("transactionStatus") String transactionStatus,
             @Param("transactionAmount") long transactionAmount,
             @Param("currencyCode") String currencyCode,
-            @Param("bookedAt") Instant bookedAt
-    );
+            @Param("bookedAt") Instant bookedAt,
+            @Param("rejectionCode") String rejectionCode,
+            @Param("rejectedAt") Instant rejectedAt);
 }

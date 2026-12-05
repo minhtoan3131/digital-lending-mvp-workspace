@@ -16,7 +16,8 @@ public enum SimulatorFaultProfile {
     UNDERWRITING_PROVIDER_UNAVAILABLE("Underwriting provider is unavailable."),
     FEE_DECLINED("Fee service declines new fee collections."),
     FEE_UNAVAILABLE("Fee service is unavailable."),
-    CORE_UNKNOWN_OUTCOME("Core disbursement outcome is unknown.");
+    CORE_UNKNOWN_OUTCOME("Core disbursement outcome is unknown."),
+    CORE_REJECTED("Core rejects new transfers for good.");
 
     private final String description;
 

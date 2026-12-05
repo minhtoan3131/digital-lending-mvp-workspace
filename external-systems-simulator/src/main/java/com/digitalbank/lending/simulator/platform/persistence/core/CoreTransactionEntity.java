@@ -18,7 +18,7 @@ class CoreTransactionEntity {
     @Column(name = "client_transaction_ref", nullable = false, updatable = false)
     private UUID clientTransactionRef;
 
-    @Column(name = "host_transaction_id", nullable = false, updatable = false, length = 64)
+    @Column(name = "host_transaction_id", updatable = false, length = 64)
     private String hostTransactionId;
 
     @Enumerated(EnumType.STRING)
@@ -31,8 +31,14 @@ class CoreTransactionEntity {
     @Column(name = "currency_code", nullable = false, updatable = false, length = 3)
     private String currencyCode;
 
-    @Column(name = "booked_at", nullable = false, updatable = false)
+    @Column(name = "booked_at", updatable = false)
     private Instant bookedAt;
+
+    @Column(name = "rejection_code", updatable = false, length = 32)
+    private String rejectionCode;
+
+    @Column(name = "rejected_at", updatable = false)
+    private Instant rejectedAt;
 
     protected CoreTransactionEntity() {
     }
@@ -44,7 +50,8 @@ class CoreTransactionEntity {
                 status,
                 transactionAmount,
                 currencyCode,
-                bookedAt
-        );
+                bookedAt,
+                rejectionCode,
+                rejectedAt);
     }
 }

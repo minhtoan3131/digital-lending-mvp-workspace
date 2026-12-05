@@ -10,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Saves a core transaction and its journal entry in one transaction. If the journal write
- * fails, the transaction is rolled back too.
+ * fails, the transaction is rolled back too. A new booking writes {@code SUCCESS} and a new
+ * rejection writes {@code REJECTED}, both under {@code CORE_POST}.
  *
  * <p>If a transaction with the same reference already exists, it is kept and returned, and a
  * {@code REPLAYED} entry is written. The caller must answer from the returned transaction.
@@ -51,8 +52,12 @@ public class CoreTransactionOutcomeWriter {
             UUID correlationId,
             boolean unknownOutcome) {
         if (store.insertIfAbsent(transaction)) {
-            journal(transaction, correlationId, "SUCCESS",
-                    journalDetail("Core transaction was booked", unknownOutcome));
+            switch (transaction.status()) {
+                case BOOKED -> journal(transaction, correlationId, "SUCCESS",
+                        journalDetail("Core transaction was booked", unknownOutcome));
+                case REJECTED -> journal(transaction, correlationId, "REJECTED",
+                        "Core transaction was rejected");
+            }
             return transaction;
         }
 

@@ -2,11 +2,15 @@ package com.digitalbank.lending.simulator.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -61,6 +65,45 @@ class CoreTransactionTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void constructor_ShouldCreateRejection_WhenOnlyRejectionFieldsArePresent() {
+        Instant rejectedAt = CoreTransactionTestData.BOOKED_AT;
+        CoreTransaction transaction = new CoreTransaction(CLIENT_TRANSACTION_REF, null,
+                CoreTransaction.Status.REJECTED, 1, "704", null, "ACCOUNT_CLOSED", rejectedAt);
+
+        assertThat(transaction.rejectionCode()).isEqualTo("ACCOUNT_CLOSED");
+        assertThat(transaction.rejectedAt()).isEqualTo(rejectedAt);
+        assertThat(transaction.hostTransactionId()).isNull();
+        assertThat(transaction.bookedAt()).isNull();
+    }
+
+    /** Each outcome requires its own fields and forbids fields from the other outcome. */
+    @ParameterizedTest
+    @MethodSource("invalidOutcomes")
+    void constructor_ShouldRejectInvalidOutcomeFields(
+            CoreTransaction.Status status, String hostId, Instant bookedAt,
+            String rejectionCode, Instant rejectedAt) {
+        assertThatThrownBy(() -> new CoreTransaction(CLIENT_TRANSACTION_REF, hostId,
+                status, 1, "704", bookedAt, rejectionCode, rejectedAt))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static Stream<Arguments> invalidOutcomes() {
+        Instant time = CoreTransactionTestData.BOOKED_AT;
+        CoreTransaction.Status booked = CoreTransaction.Status.BOOKED;
+        CoreTransaction.Status rejected = CoreTransaction.Status.REJECTED;
+        return Stream.of(
+                arguments(booked, "CORE-1", null, null, null),
+                arguments(booked, "CORE-1", time, "ACCOUNT_CLOSED", null),
+                arguments(booked, "CORE-1", time, null, time),
+                arguments(rejected, "CORE-1", null, "ACCOUNT_CLOSED", time),
+                arguments(rejected, null, time, "ACCOUNT_CLOSED", time),
+                arguments(rejected, null, null, null, time),
+                arguments(rejected, null, null, " \t", time),
+                arguments(rejected, null, null, "X".repeat(33), time),
+                arguments(rejected, null, null, "ACCOUNT_CLOSED", null));
+    }
+
     private static CoreTransaction create(
             UUID clientTransactionRef,
             String hostTransactionId,
@@ -73,7 +116,8 @@ class CoreTransactionTest {
                 CoreTransaction.Status.BOOKED,
                 amount,
                 currencyCode,
-                Instant.parse("2026-11-21T08:30:00Z")
-        );
+                CoreTransactionTestData.BOOKED_AT,
+                null,
+                null);
     }
 }

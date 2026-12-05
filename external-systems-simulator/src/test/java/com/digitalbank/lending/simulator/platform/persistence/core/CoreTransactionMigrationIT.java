@@ -49,6 +49,74 @@ class CoreTransactionMigrationIT extends AbstractSimulatorSpringBootIT {
     }
 
     @Test
+    void migration_ShouldBeRecordedByFlyway_WhenV8Succeeds() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE script = 'V8__allow_simulator_core_rejection.sql'
+                  AND success = true
+                """,
+                Integer.class);
+
+        assertThat(migrationCount).isEqualTo(1);
+    }
+
+    @Test
+    void database_ShouldAcceptMultipleRejectedTransfersWithoutHostIds() {
+        insertOutcome("REJECTED", null, false, "ACCOUNT_CLOSED", true);
+        insertOutcome("REJECTED", null, false, "ACCOUNT_CLOSED", true);
+
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM simulator_core_transaction "
+                        + "WHERE transaction_status = 'REJECTED'",
+                Integer.class);
+        assertThat(count).isEqualTo(2);
+    }
+
+    /** A partially populated outcome must fail even when a checked column is NULL. */
+    @ParameterizedTest(name = "database rejects {0}")
+    @MethodSource("invalidOutcomes")
+    void database_ShouldRejectIncompleteOrMixedOutcomes(
+            String description, String status, String hostId, boolean hasBookedAt,
+            String rejectionCode, boolean hasRejectedAt) {
+        assertThatThrownBy(() -> insertOutcome(
+                status, hostId, hasBookedAt, rejectionCode, hasRejectedAt))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_simulator_core_transaction_outcome");
+    }
+
+    private static Stream<Arguments> invalidOutcomes() {
+        return Stream.of(
+                arguments("booking without host ID", "BOOKED", null, true, null, false),
+                arguments("booking without time", "BOOKED", "CORE-1", false, null, false),
+                arguments("booking with rejection code", "BOOKED", "CORE-1", true,
+                        "ACCOUNT_CLOSED", false),
+                arguments("booking with rejection time", "BOOKED", "CORE-1", true, null, true),
+                arguments("rejection with host ID", "REJECTED", "CORE-1", false,
+                        "ACCOUNT_CLOSED", true),
+                arguments("rejection with booking time", "REJECTED", null, true,
+                        "ACCOUNT_CLOSED", true),
+                arguments("rejection without code", "REJECTED", null, false, null, true),
+                arguments("rejection with blank code", "REJECTED", null, false, " \t", true),
+                arguments("rejection without time", "REJECTED", null, false,
+                        "ACCOUNT_CLOSED", false));
+    }
+
+    private void insertOutcome(
+            String status, String hostId, boolean hasBookedAt, String code, boolean hasRejectedAt) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO simulator_core_transaction
+                    (client_transaction_ref, host_transaction_id, transaction_status,
+                     transaction_amount, currency_code, booked_at, rejection_code, rejected_at)
+                VALUES (?, ?, ?, 1, '704', CASE WHEN ? THEN CURRENT_TIMESTAMP END,
+                        ?, CASE WHEN ? THEN CURRENT_TIMESTAMP END)
+                """,
+                UUID.randomUUID(), hostId, status, hasBookedAt, code, hasRejectedAt);
+    }
+
+    @Test
     void database_ShouldAcceptInsert_WhenRowIsValid() {
         insert(UUID.randomUUID(), "CORE-1", "BOOKED", 50_000_000, "704");
         insert(UUID.randomUUID(), "CORE-2", "BOOKED", 1, "704");

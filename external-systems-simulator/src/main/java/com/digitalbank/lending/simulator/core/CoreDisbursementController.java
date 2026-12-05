@@ -24,9 +24,12 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Core transaction endpoints. A transfer is booked once for each client transaction reference.
- * A repeated reference gets the first stored transaction, even when the amount is different. A
- * caller can also ask for a booked transaction by its reference.
+ * Core transaction endpoints. The first outcome for each reference is stored and returned on
+ * later requests, even when the amount or fault profile has changed. The status endpoint reads
+ * that same outcome.
+ *
+ * <p>When {@code CORE_REJECTED} is active, new transfers are rejected because the account is
+ * closed. The rejection is stored so a caller can confirm the outcome later.</p>
  *
  * <p>When {@code CORE_UNKNOWN_OUTCOME} is active, a transfer is saved first and answered late.
  * The caller can time out although Core booked the transfer. The status read is never late.</p>
@@ -39,6 +42,7 @@ public final class CoreDisbursementController {
     private static final String CORRELATION_HEADER = "X-Correlation-ID";
     private static final String HOST_TRANSACTION_ID_PREFIX = "CORE-";
     private static final int HOST_TRANSACTION_ID_HEX_LENGTH = 16;
+    private static final String ACCOUNT_CLOSED = "ACCOUNT_CLOSED";
 
     private final CoreTransactionStore store;
     private final CoreTransactionOutcomeWriter outcomeWriter;
@@ -71,8 +75,9 @@ public final class CoreDisbursementController {
             @RequestBody CoreDisbursementRequest request,
             @RequestHeader(CORRELATION_HEADER) UUID correlationId) {
         // Read the profile once, so the journal and the delay always agree.
-        boolean unknownOutcome = isUnknownOutcomeActive();
-        CoreTransaction transaction = findOrBook(request, correlationId, unknownOutcome);
+        SimulatorFaultProfile profile = faultProfileService.show().activeProfile();
+        boolean unknownOutcome = profile == SimulatorFaultProfile.CORE_UNKNOWN_OUTCOME;
+        CoreTransaction transaction = findOrRecord(request, correlationId, profile, unknownOutcome);
         // The transaction is committed here. Never wait inside a database transaction.
         if (unknownOutcome) {
             delay(properties.unknownOutcomeDelay());
@@ -81,7 +86,7 @@ public final class CoreDisbursementController {
     }
 
     /**
-     * Returns the booked transaction of this reference. It never books or changes a transaction.
+     * Returns the stored outcome of this reference. It never creates or changes a transaction.
      * Each accepted call writes one journal entry.
      */
     @GetMapping(
@@ -105,14 +110,10 @@ public final class CoreDisbursementController {
         return ResponseEntity.ok(CoreDisbursementResponse.from(stored.get()));
     }
 
-    private boolean isUnknownOutcomeActive() {
-        return faultProfileService.show().activeProfile()
-                == SimulatorFaultProfile.CORE_UNKNOWN_OUTCOME;
-    }
-
-    private CoreTransaction findOrBook(
+    private CoreTransaction findOrRecord(
             CoreDisbursementRequest request,
             UUID correlationId,
+            SimulatorFaultProfile profile,
             boolean unknownOutcome) {
         Optional<CoreTransaction> stored =
                 store.findByClientTransactionRef(request.clientTransactionRef());
@@ -123,20 +124,34 @@ public final class CoreDisbursementController {
 
         // The writer saves the transaction and the journal entry in one transaction. If another
         // call saved first, it returns that stored transaction and writes REPLAYED itself.
-        return outcomeWriter.record(newTransaction(request), correlationId, unknownOutcome);
+        CoreTransaction transaction = newTransaction(request, profile);
+        return outcomeWriter.record(transaction, correlationId, unknownOutcome);
     }
 
-    private CoreTransaction newTransaction(CoreDisbursementRequest request) {
-        // The database keeps microseconds. Cut the time here, so a repeated call returns the same
-        // bookedAt as the first call.
-        Instant bookedAt = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+    private CoreTransaction newTransaction(
+            CoreDisbursementRequest request, SimulatorFaultProfile profile) {
+        // Match database precision so the first and later answers have the same timestamp.
+        Instant outcomeAt = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+        if (profile == SimulatorFaultProfile.CORE_REJECTED) {
+            return new CoreTransaction(
+                    request.clientTransactionRef(),
+                    null,
+                    CoreTransaction.Status.REJECTED,
+                    request.transactionAmount(),
+                    request.currencyCode(),
+                    null,
+                    ACCOUNT_CLOSED,
+                    outcomeAt);
+        }
         return new CoreTransaction(
                 request.clientTransactionRef(),
                 newHostTransactionId(),
                 CoreTransaction.Status.BOOKED,
                 request.transactionAmount(),
                 request.currencyCode(),
-                bookedAt);
+                outcomeAt,
+                null,
+                null);
     }
 
     private static String newHostTransactionId() {

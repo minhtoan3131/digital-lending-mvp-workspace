@@ -27,7 +27,8 @@ public final class CoreTransactionTestData {
                 CoreTransaction.Status.BOOKED,
                 transactionAmount,
                 CoreTransaction.CURRENCY_CODE,
-                BOOKED_AT
-        );
+                BOOKED_AT,
+                null,
+                null);
     }
 }

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.digitalbank.lending.simulator.AbstractSimulatorSpringBootIT;
+import com.digitalbank.lending.simulator.fault.SimulatorFaultProfileService;
 import com.digitalbank.lending.simulator.platform.persistence.core.CoreTransactionOutcomeWriter;
 import com.digitalbank.lending.simulator.platform.persistence.core.CoreTransactionStore;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -53,6 +54,9 @@ class CoreDisbursementControllerIT extends AbstractSimulatorSpringBootIT {
     @Autowired
     private CoreTransactionOutcomeWriter outcomeWriter;
 
+    @Autowired
+    private SimulatorFaultProfileService faultProfileService;
+
     @MockitoSpyBean
     private CoreTransactionStore store;
 
@@ -81,11 +85,49 @@ class CoreDisbursementControllerIT extends AbstractSimulatorSpringBootIT {
         assertThat(journalStatuses()).containsExactly("SUCCESS");
     }
 
+    /**
+     * A final rejection is durable and remains the outcome after the fault is turned off.
+     */
+    @Test
+    void core_ShouldStoreAndReplayRejection_WhenNewTransferIsRejected() throws Exception {
+        faultProfileService.set("CORE_REJECTED");
+
+        MvcResult first = perform(CORRELATION_ID, validBody(50_000_000L));
+
+        JsonNode body = json(first);
+        assertThat(first.getResponse().getStatus()).isEqualTo(200);
+        assertThat(body.size()).isEqualTo(4);
+        assertThat(body.path("clientTransactionRef").asText())
+                .isEqualTo(CLIENT_TRANSACTION_REF.toString());
+        assertThat(body.path("transactionStatus").asText()).isEqualTo("REJECTED");
+        assertThat(body.path("rejectionCode").asText()).isEqualTo("ACCOUNT_CLOSED");
+        assertThat(body.path("rejectedAt").asText()).isNotBlank();
+        assertThat(body.has("hostTransactionId")).isFalse();
+        assertThat(body.has("bookedAt")).isFalse();
+
+        faultProfileService.set("NONE");
+        MvcResult replay = perform(CORRELATION_ID, validBody(1_000L));
+        MvcResult status = performFind(CLIENT_TRANSACTION_REF.toString(), STATUS_CORRELATION_ID);
+
+        assertThat(replay.getResponse().getStatus()).isEqualTo(200);
+        assertThat(status.getResponse().getStatus()).isEqualTo(200);
+        assertThat(json(replay)).isEqualTo(body);
+        assertThat(json(status)).isEqualTo(body);
+        assertThat(transactionCount()).isEqualTo(1);
+        assertThat(storedAmount()).isEqualTo(50_000_000L);
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT result_status FROM simulator_call_journal WHERE call_name = 'CORE_POST'",
+                String.class)).containsExactlyInAnyOrder("REJECTED", "REPLAYED");
+        assertThat(statusJournalRows()).containsExactly(
+                STATUS_CORRELATION_ID + " " + CLIENT_TRANSACTION_REF + " SUCCESS");
+    }
+
     @Test
     void disburse_ShouldReturnFirstTransaction_WhenReferenceIsRepeatedWithAnotherAmount()
             throws Exception {
         MvcResult first = perform(CORRELATION_ID, validBody(50_000_000L));
 
+        faultProfileService.set("CORE_REJECTED");
         MvcResult second = perform(CORRELATION_ID, validBody(1_000L));
 
         assertThat(second.getResponse().getStatus()).isEqualTo(200);
