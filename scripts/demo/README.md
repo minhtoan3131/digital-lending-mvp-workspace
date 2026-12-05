@@ -12,6 +12,7 @@ báo cáo HTML ghi lại request, response và kết luận. Output đã ghi s�
 | `04-contract-signing-security.sh` | Ký hợp đồng: chỉ chủ hồ sơ, đúng OTP, đúng trạng thái; audit bảo mật |
 | `05-disbursement.sh` | Giải ngân: thu phí trước, chuyển tiền sau; phí bị từ chối hoặc tạm lỗi |
 | `06-core-unknown-outcome-recovery.sh` | Core Banking trả lời quá chậm: không chuyển tiền hai lần |
+| `07-core-rejection-fee-refund.sh` | Core Banking từ chối chuyển tiền: hoàn phí trước khi báo giải ngân thất bại |
 
 Hai script hỗ trợ:
 
@@ -67,7 +68,7 @@ dừng nếu kết quả lệch kỳ vọng.
   Simulator đóng vai. Simulator có database riêng và ghi lại mọi lệnh gọi nó nhận được (journal).
   Vì vậy, có thể kiểm tra hành vi của Saga từ phía bên kia, không cần tin vào dữ liệu Saga tự ghi.
 - **Trạng thái tạm thời.** Có những trạng thái chỉ tồn tại vài giây, ví dụ lỗi giả lập đang bật ở
-  demo 01, 03, 04, 05 và 06, hồ sơ `APPROVED` trước khi giải ngân ở demo 00, giao dịch `INIT` và
+  demo 01, 03, 04, 05, 06 và 07, hồ sơ `APPROVED` trước khi giải ngân ở demo 00, giao dịch `INIT` và
   hồ sơ `DISBURSING` ở demo 05, hoặc `CORE_TIMEOUT_UNKNOWN` và `DISBURSING` ở demo 06. Chạy lại
   lệnh sau khi demo kết thúc sẽ thấy trạng thái mới hơn, không còn giống kết quả kỳ vọng. Lỗi giả
   lập được đặt về `NONE` khi demo kết thúc.
@@ -105,7 +106,7 @@ khách hàng test đã đăng nhập và các correlation ID đã gửi, lưu tr
 (thư mục này không được đưa vào git). Dựa vào đó, `cleanup.sh` xóa:
 
 - trong database của Saga: hồ sơ vay, thẩm định, giao dịch giải ngân, bản ghi idempotency, audit;
-- trong database của Simulator: journal, giao dịch phí, giao dịch Core Banking, chứng từ DMS;
+- trong database của Simulator: journal, khoản thu và hoàn phí, giao dịch Core Banking (kể cả `REJECTED`), chứng từ DMS;
 - file chứng từ đã upload trên máy.
 
 Dữ liệu không do demo tạo ra không bị đụng tới. Không chạy `cleanup.sh` khi đang có demo chạy.

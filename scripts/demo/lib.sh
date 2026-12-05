@@ -354,6 +354,8 @@ _demo_delete_data() {
   sim_sql "
     DELETE FROM simulator_call_journal WHERE recorded_at >= '${since}'
       AND correlation_id::text = ANY('$(_demo_tracked_array correlation)'::text[]);
+    DELETE FROM simulator_fee_refund
+      WHERE fee_operation_id::text = ANY('$(_demo_tracked_array fee)'::text[]);
     DELETE FROM simulator_fee_operation
       WHERE fee_operation_id::text = ANY('$(_demo_tracked_array fee)'::text[]);
     DELETE FROM simulator_core_transaction
@@ -1347,6 +1349,7 @@ _sim_fault_description() {
     UNDERWRITING_PROVIDER_UNAVAILABLE) echo "các hệ thống thẩm định không phản hồi" ;;
     FEE_DECLINED) echo "dịch vụ thu phí từ chối mọi lệnh thu phí mới" ;;
     FEE_UNAVAILABLE) echo "dịch vụ thu phí không phản hồi" ;;
+    CORE_REJECTED) echo "Core Banking từ chối lệnh chuyển tiền mới vì tài khoản nhận đã đóng" ;;
     CORE_UNKNOWN_OUTCOME) echo "Core Banking hạch toán xong nhưng không trả kết quả về" ;;
     *) sed -n "s/^ *$1(\"\\(.*\\)\").*/\\1/p" "${DEMO_FAULT_ENUM_FILE}" ;;
   esac
