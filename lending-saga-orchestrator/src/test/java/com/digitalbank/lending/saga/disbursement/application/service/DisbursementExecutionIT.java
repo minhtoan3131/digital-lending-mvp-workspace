@@ -17,7 +17,10 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.DisburseTh
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundRequest;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
+import com.digitalbank.lending.saga.disbursement.application.port.out.RefundDisbursementFeePort;
 import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
@@ -37,6 +40,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -48,8 +53,8 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.CheckCoreS
 import com.digitalbank.lending.saga.disbursement.application.port.out.CoreStatusRequest;
 
 /**
- * Checks fee collection and the core transfer on a real database with fake outside systems. The
- * tests run outside a test transaction, so they see the real saved result.
+ * Checks fee collection, the core transfer and refund on a real database with fake providers.
+ * The tests run outside a test transaction, so they see the real saved results.
  *
  * <p>The test clock moves only inside a fake call, to show a lease that ends during the call.</p>
  */
@@ -76,6 +81,9 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     private FakeCollectDisbursementFeePort feePort;
 
     @Autowired
+    private FakeRefundDisbursementFeePort refundPort;
+
+    @Autowired
     private FakeDisburseThroughCorePort corePort;
 
     @Autowired
@@ -84,6 +92,7 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     @BeforeEach
     void resetFakes() {
         feePort.reset();
+        refundPort.reset();
         corePort.reset();
         statusPort.reset();
     }
@@ -408,6 +417,68 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     }
 
     /**
+     * The application stays DISBURSING until the fee is refunded. A timeout can lead to the
+     * same rejection through a status check, with only one transfer order in both cases.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void execute_ShouldFailOnlyAfterRefund_WhenCoreRejects(boolean afterTimeout) {
+        UUID applicationId = startDisbursement();
+        var rejection = new CoreDisbursementResult.Rejected("ACCOUNT_CLOSED");
+        if (afterTimeout) {
+            DisbursementTransaction waitingForCheck = claimUnknown();
+            statusPort.result = rejection;
+            executeUseCase.execute(waitingForCheck);
+            assertThat(statusPort.requests).containsExactly(new CoreStatusRequest(
+                    waitingForCheck.coreTraceNo(), waitingForCheck.correlationId()));
+        } else {
+            DisbursementTransaction feeCollected = claimFeeCollected();
+            corePort.result = rejection;
+            executeUseCase.execute(feeCollected);
+            assertThat(statusPort.requests).isEmpty();
+        }
+
+        assertThat(corePort.requests).hasSize(1);
+        assertThat(feePort.requests).hasSize(1);
+        assertThat(refundPort.requests).isEmpty();
+        Map<String, Object> pending = coreRow(applicationId);
+        assertThat(pending)
+                .containsEntry("execution_status", "FEE_REFUNDING")
+                .containsEntry("core_rejection_code", "ACCOUNT_CLOSED")
+                .containsEntry("fee_transaction_ref", "FEE-TXN-0001")
+                .containsEntry("core_trace_no", corePort.requests.get(0).coreTraceNo())
+                .containsEntry("fee_refund_ref", null)
+                .containsEntry("failure_reason", null)
+                .containsEntry("lease_owner", null)
+                .containsEntry("next_attempt_at", null);
+        assertThat(pending.get("refund_operation_id")).isInstanceOf(UUID.class);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+        assertThat(applicationVersion(applicationId)).isEqualTo(1L);
+
+        refundPort.result = new FeeRefundResult.Refunded("REFUND-0001");
+        DisbursementTransaction refunding = claim();
+        executeUseCase.execute(refunding);
+
+        assertThat(refundPort.transactionWasActive).isFalse();
+        assertThat(refundPort.requests).containsExactly(new FeeRefundRequest(
+                (UUID) pending.get("refund_operation_id"), feePort.requests.get(0).feeOperationId(),
+                applicationId, FEE, refunding.correlationId()));
+        assertThat(corePort.requests).hasSize(1);
+        assertThat(feePort.requests).hasSize(1);
+        assertThat(coreRow(applicationId))
+                .containsEntry("execution_status", "FAILED")
+                .containsEntry("failure_reason", "CORE_REJECTED_FEE_REFUNDED")
+                .containsEntry("fee_refund_ref", "REFUND-0001")
+                .containsEntry("refund_operation_id", pending.get("refund_operation_id"))
+                .containsEntry("fee_transaction_ref", pending.get("fee_transaction_ref"))
+                .containsEntry("core_trace_no", pending.get("core_trace_no"))
+                .containsEntry("core_rejection_code", "ACCOUNT_CLOSED")
+                .containsEntry("lease_owner", null);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSEMENT_FAILED");
+        assertThat(applicationVersion(applicationId)).isEqualTo(2L);
+    }
+
+    /**
      * Makes an application in DISBURSING and a new ticket, using the real confirmation. The test
      * clock starts after the ticket exists, so the claim time is never before the creation time.
      */
@@ -460,8 +531,9 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     private Map<String, Object> coreRow(UUID applicationId) {
         return jdbcTemplate.queryForMap(
                 "SELECT execution_status, lease_owner, fee_transaction_ref, core_trace_no, "
-                        + "core_reference_no, next_attempt_at, updated_at, version "
-                        + "FROM disbursement_transaction WHERE loan_application_id = ?",
+                        + "core_reference_no, next_attempt_at, updated_at, version, "
+                        + "failure_reason, core_rejection_code, refund_operation_id, fee_refund_ref"
+                        + " FROM disbursement_transaction WHERE loan_application_id = ?",
                 applicationId);
     }
 
@@ -567,6 +639,26 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     }
 
     /** A core status check that returns a set result and records every question. */
+    static final class FakeRefundDisbursementFeePort implements RefundDisbursementFeePort {
+
+        private final List<FeeRefundRequest> requests = new ArrayList<>();
+        private FeeRefundResult result;
+        private boolean transactionWasActive;
+
+        void reset() {
+            requests.clear();
+            result = null;
+            transactionWasActive = false;
+        }
+
+        @Override
+        public FeeRefundResult refund(FeeRefundRequest request) {
+            transactionWasActive |= TransactionSynchronizationManager.isActualTransactionActive();
+            requests.add(request);
+            return result;
+        }
+    }
+
     static final class FakeCheckCoreStatusPort implements CheckCoreStatusPort {
 
         private final List<CoreStatusRequest> requests = new ArrayList<>();
@@ -634,6 +726,12 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
 
         @Bean
         @Primary
+        FakeRefundDisbursementFeePort fakeRefundDisbursementFeePort() {
+            return new FakeRefundDisbursementFeePort();
+        }
+
+        @Bean
+        @Primary
         FakeDisburseThroughCorePort fakeDisburseThroughCorePort(JdbcTemplate jdbcTemplate) {
             return new FakeDisburseThroughCorePort(jdbcTemplate);
         }
@@ -649,12 +747,14 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         DisbursementOrchestrationService testDisbursementOrchestrationService(
                 LoanApplicationStore loanApplicationStore,
                 FakeCollectDisbursementFeePort feePort,
+                FakeRefundDisbursementFeePort refundPort,
                 FakeDisburseThroughCorePort corePort,
                 FakeCheckCoreStatusPort statusPort,
                 DisbursementExecutionTransaction transaction) {
             return new DisbursementOrchestrationService(
                     loanApplicationStore,
                     feePort,
+                    refundPort,
                     FEE,
                     corePort,
                     statusPort,

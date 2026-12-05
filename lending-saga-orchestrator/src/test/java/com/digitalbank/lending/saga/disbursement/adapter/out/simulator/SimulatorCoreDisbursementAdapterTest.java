@@ -32,8 +32,7 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Protects how the adapter turns every core answer into Booked or Unknown, and what it puts on the
- * wire: the path, the headers and the four body fields.
+ * Checks how the adapter confirms bookings and rejections, and what it puts on the wire.
  */
 class SimulatorCoreDisbursementAdapterTest {
 
@@ -140,9 +139,22 @@ class SimulatorCoreDisbursementAdapterTest {
         assertThat(result).isEqualTo(new CoreDisbursementResult.Booked(HOST_TRANSACTION_ID));
     }
 
+    @Test
+    void sendAndCheck_ShouldReturnRejected_WhenTheSameTransferHasAValidRejection() {
+        String body = rejectionBody(CORE_TRACE_NO.toString(), "\"ACCOUNT_CLOSED\"");
+        server.enqueue(answer(200, body));
+        server.enqueue(answer(200, body));
+        SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
+
+        assertThat(adapter.send(prepared(adapter), request()))
+                .isEqualTo(new CoreDisbursementResult.Rejected("ACCOUNT_CLOSED"));
+        assertThat(adapter.check(statusRequest()))
+                .isEqualTo(new CoreDisbursementResult.Rejected("ACCOUNT_CLOSED"));
+    }
+
     @ParameterizedTest(name = "[{index}] unknown for success answer: {0}")
     @MethodSource("invalidSuccessBodies")
-    void send_ShouldReturnInvalidResponse_WhenSuccessAnswerIsNotAValidBooking(String body) {
+    void send_ShouldReturnInvalidResponse_WhenSuccessAnswerDoesNotConfirmAnOutcome(String body) {
         server.enqueue(answer(200, body));
         SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
 
@@ -159,12 +171,20 @@ class SimulatorCoreDisbursementAdapterTest {
                 answerBody(trace, "C".repeat(65), "BOOKED"),
                 answerBody("22222222-2222-4222-8222-222222222222", HOST_TRANSACTION_ID, "BOOKED"),
                 "{\"clientTransactionRef\":\"" + trace + "\",\"transactionStatus\":\"BOOKED\"}",
+                rejectionBody("22222222-2222-4222-8222-222222222222", "\"ACCOUNT_CLOSED\""),
+                "{\"clientTransactionRef\":\"" + trace + "\",\"transactionStatus\":\"REJECTED\"}",
+                rejectionBody(trace, "null"),
+                rejectionBody(trace, "\"   \""),
+                rejectionBody(trace, "\"" + "C".repeat(33) + "\""),
+                rejectionBody(trace, "123"),
+                rejectionBody(trace, "true"),
                 "",
                 "{\"clientTransactionRef\":");
     }
 
     @ParameterizedTest(name = "[{index}] status {0} gives {1}")
     @CsvSource({
+            "302, INVALID_RESPONSE",
             "400, PROVIDER_REJECTED",
             "401, PROVIDER_REJECTED",
             "403, PROVIDER_REJECTED",
@@ -175,7 +195,8 @@ class SimulatorCoreDisbursementAdapterTest {
     void send_ShouldReturnUnknown_WhenCoreReturnsAnErrorStatus(
             int status,
             CoreDisbursementUnknownReason reason) {
-        server.enqueue(new MockResponse().setResponseCode(status));
+        String body = rejectionBody(CORE_TRACE_NO.toString(), "\"ACCOUNT_CLOSED\"");
+        server.enqueue(answer(status, body));
         SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
 
         CoreDisbursementResult result = adapter.send(prepared(adapter), request());
@@ -258,7 +279,7 @@ class SimulatorCoreDisbursementAdapterTest {
 
     @ParameterizedTest(name = "[{index}] unknown for status answer: {0}")
     @MethodSource("invalidSuccessBodies")
-    void check_ShouldReturnInvalidResponse_WhenSuccessAnswerIsNotAValidBooking(String body) {
+    void check_ShouldReturnInvalidResponse_WhenSuccessAnswerDoesNotConfirmAnOutcome(String body) {
         server.enqueue(answer(200, body));
         SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
 
@@ -270,6 +291,7 @@ class SimulatorCoreDisbursementAdapterTest {
     @ParameterizedTest(name = "[{index}] status {0} gives {1}")
     @CsvSource({
             "404, NOT_FOUND",
+            "302, INVALID_RESPONSE",
             "400, PROVIDER_REJECTED",
             "401, PROVIDER_REJECTED",
             "403, PROVIDER_REJECTED",
@@ -279,7 +301,8 @@ class SimulatorCoreDisbursementAdapterTest {
     void check_ShouldReturnUnknown_WhenCoreReturnsAnErrorStatus(
             int status,
             CoreDisbursementUnknownReason reason) {
-        server.enqueue(new MockResponse().setResponseCode(status));
+        String body = rejectionBody(CORE_TRACE_NO.toString(), "\"ACCOUNT_CLOSED\"");
+        server.enqueue(answer(status, body));
         SimulatorCoreDisbursementAdapter adapter = adapter(Duration.ofSeconds(2));
 
         CoreDisbursementResult result = adapter.check(statusRequest());
@@ -396,6 +419,12 @@ class SimulatorCoreDisbursementAdapterTest {
                 {"clientTransactionRef":"%s","hostTransactionId":"%s","transactionStatus":"%s",\
                 "bookedAt":"2026-11-21T08:30:00Z"}
                 """.formatted(clientRef, hostId, status);
+    }
+
+    private static String rejectionBody(String clientRef, String codeJson) {
+        return """
+                {"clientTransactionRef":"%s","transactionStatus":"REJECTED","rejectionCode":%s}
+                """.formatted(clientRef, codeJson);
     }
 
     private static MockResponse answer(int status, String body) {

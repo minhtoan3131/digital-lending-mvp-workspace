@@ -12,6 +12,10 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.DisburseTh
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundRequest;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundResult;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundRetryReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.RefundDisbursementFeePort;
 import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
@@ -31,15 +35,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  *
  * <p>The step depends on the transaction status. A new transaction collects its fee. A transaction
  * with the fee collected sends the transfer to the core system, at most once. A transaction whose
- * core transfer has started only asks for its status. It never sends the transfer again.</p>
+ * core transfer has started only asks for its status. A definitive rejection starts a fee
+ * refund. The ticket and application fail together after the refund is confirmed.</p>
  *
  * <p>It is not transactional on purpose. A call to another system must run outside any database
  * transaction. Each save uses a short transaction in {@link DisbursementExecutionTransaction}.
  * The class assumes the worker has just claimed the transaction.</p>
  *
- * <p>It does not catch save errors. The worker handles them. One case is the exception: when the
- * core system booked the transfer but the worker lost its claim, it logs a warning and returns.
- * Logs never contain the account, an amount or a token.</p>
+ * <p>If the worker loses its claim after a booking or refund succeeded, it logs a warning.
+ * A later claim checks the same transfer or retries the refund with the saved operation ID.
+ * The worker handles other save errors. Logs never contain the account, an amount or a token.</p>
  */
 @Component
 final class DisbursementOrchestrationService implements ExecuteDisbursementUseCase {
@@ -49,6 +54,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
 
     private final LoanApplicationStore loanApplicationStore;
     private final CollectDisbursementFeePort feePort;
+    private final RefundDisbursementFeePort refundPort;
     private final DisbursementFee fee;
     private final DisburseThroughCorePort corePort;
     private final CheckCoreStatusPort coreStatusPort;
@@ -59,6 +65,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
     DisbursementOrchestrationService(
             LoanApplicationStore loanApplicationStore,
             CollectDisbursementFeePort feePort,
+            RefundDisbursementFeePort refundPort,
             DisbursementFee fee,
             DisburseThroughCorePort corePort,
             CheckCoreStatusPort coreStatusPort,
@@ -67,6 +74,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
             Clock clock) {
         this.loanApplicationStore = loanApplicationStore;
         this.feePort = feePort;
+        this.refundPort = refundPort;
         this.fee = fee;
         this.corePort = corePort;
         this.coreStatusPort = coreStatusPort;
@@ -85,6 +93,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
             case INIT -> collectFee(ticket);
             case FEE_COLLECTED -> disburseThroughCore(ticket);
             case CORE_DISBURSING, CORE_TIMEOUT_UNKNOWN -> checkCoreStatus(ticket);
+            case FEE_REFUNDING -> refundFee(ticket);
             default -> throw new IllegalStateException(
                     "The disbursement transaction has no step for status "
                             + ticket.executionStatus());
@@ -151,6 +160,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
         switch (corePort.send(ready.prepared(), request)) {
             case CoreDisbursementResult.Booked booked ->
                     saveBooked(dispatched, application, booked);
+            case CoreDisbursementResult.Rejected rejected -> saveRejected(dispatched, rejected);
             case CoreDisbursementResult.Unknown unknown -> saveUnknown(dispatched, unknown);
         }
     }
@@ -173,7 +183,76 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
 
         switch (coreStatusPort.check(request)) {
             case CoreDisbursementResult.Booked booked -> saveBooked(ticket, application, booked);
+            case CoreDisbursementResult.Rejected rejected -> saveRejected(ticket, rejected);
             case CoreDisbursementResult.Unknown unknown -> saveUnknown(ticket, unknown);
+        }
+    }
+
+    private void saveRejected(
+            DisbursementTransaction ticket, CoreDisbursementResult.Rejected rejected) {
+        transaction.recordCoreRejected(ticket, rejected.rejectionCode(), Instant.now(clock));
+        LOGGER.warn(
+                "Core rejected the transfer. The ticket waits for a fee refund. "
+                        + "applicationId={}, ticketId={}, correlationId={}, coreTraceNo={}, "
+                        + "rejectionCode={}",
+                ticket.loanApplicationId(), ticket.disbursementTransactionId(),
+                ticket.correlationId(), ticket.coreTraceNo(), rejected.rejectionCode());
+    }
+
+    private void refundFee(DisbursementTransaction ticket) {
+        LoanApplicationData application =
+                loanApplicationStore.findById(ticket.loanApplicationId()).orElse(null);
+        if (application == null
+                || application.applicationStatus() != LoanApplicationStatus.DISBURSING) {
+            LOGGER.error(
+                    "Fee not refunded because the loan application is not disbursing. "
+                            + "applicationId={}, ticketId={}, correlationId={}, "
+                            + "applicationStatus={}",
+                    ticket.loanApplicationId(), ticket.disbursementTransactionId(),
+                    ticket.correlationId(),
+                    application == null ? "MISSING" : application.applicationStatus());
+            return;
+        }
+
+        FeeRefundRequest request = new FeeRefundRequest(
+                ticket.refundOperationId(), ticket.feeOperationId(), ticket.loanApplicationId(),
+                fee, ticket.correlationId());
+
+        switch (refundPort.refund(request)) {
+            case FeeRefundResult.Refunded refunded -> saveRefunded(ticket, application, refunded);
+            case FeeRefundResult.Retryable retryable -> logRefundRetry(ticket, retryable.reason());
+        }
+    }
+
+    private void saveRefunded(
+            DisbursementTransaction ticket,
+            LoanApplicationData application,
+            FeeRefundResult.Refunded refunded) {
+        try {
+            transaction.recordFeeRefunded(
+                    ticket, refunded.feeRefundRef(), application, Instant.now(clock));
+        } catch (StaleDisbursementTransactionException exception) {
+            LOGGER.warn(
+                    "The fee was refunded, but the worker lost the claim before saving. "
+                            + "applicationId={}, ticketId={}, correlationId={}, "
+                            + "refundOperationId={}",
+                    ticket.loanApplicationId(), ticket.disbursementTransactionId(),
+                    ticket.correlationId(), ticket.refundOperationId());
+            return;
+        }
+        logResult(ticket, "FEE_REFUNDED");
+    }
+
+    private void logRefundRetry(DisbursementTransaction ticket, FeeRefundRetryReason reason) {
+        String message = "The fee refund is unconfirmed. The ticket is tried again later. "
+                + "applicationId={}, ticketId={}, correlationId={}, refundOperationId={}, "
+                + "reason={}";
+        if (reason == FeeRefundRetryReason.TIMEOUT || reason == FeeRefundRetryReason.UNAVAILABLE) {
+            LOGGER.warn(message, ticket.loanApplicationId(), ticket.disbursementTransactionId(),
+                    ticket.correlationId(), ticket.refundOperationId(), reason);
+        } else {
+            LOGGER.error(message, ticket.loanApplicationId(), ticket.disbursementTransactionId(),
+                    ticket.correlationId(), ticket.refundOperationId(), reason);
         }
     }
 

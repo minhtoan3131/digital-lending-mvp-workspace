@@ -19,7 +19,11 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.Disburseme
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundRequest;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundResult;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundRetryReason;
 import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
+import com.digitalbank.lending.saga.disbursement.application.port.out.RefundDisbursementFeePort;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 import com.digitalbank.lending.saga.fixture.LoanApplicationRowFixture;
 import java.time.Clock;
@@ -36,6 +40,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -45,8 +51,7 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.CheckCoreS
 import com.digitalbank.lending.saga.disbursement.application.port.out.CoreStatusRequest;
 
 /**
- * Checks the worker against a real database with a fake fee system, a fake core transfer and a
- * fake core status check.
+ * Checks the worker against a real database with fake fee and core systems.
  *
  * <p>A new worker object models a restart: the worker keeps no state, so a new worker must find
  * the ticket in the database.</p>
@@ -75,6 +80,9 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     private ScriptedFeePort feePort;
 
     @Autowired
+    private ScriptedRefundPort refundPort;
+
+    @Autowired
     private ScriptedCorePort corePort;
 
     @Autowired
@@ -89,6 +97,7 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     @BeforeEach
     void resetTestDoubles() {
         feePort.reset();
+        refundPort.reset();
         corePort.reset();
         statusPort.reset();
         clock.set(Instant.now());
@@ -409,6 +418,62 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
         assertThat(corePort.requests).hasSize(1);
         assertThat(statusPort.requests).hasSize(rounds);
+        assertThat(refundPort.requests).isEmpty();
+    }
+
+    /**
+     * A new worker must wait for the old lease and reuse the refund ID, even when the first
+     * request may already have refunded the fee before the old worker stopped.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void poll_ShouldRetryRefundWithSavedId_WhenAnotherWorkerTakesOver(boolean responseLost) {
+        UUID applicationId = startDisbursement();
+        feePort.results.add(new FeeCollectionResult.Collected("FEE-TXN-0001"));
+        corePort.results.add(new CoreDisbursementResult.Rejected("ACCOUNT_CLOSED"));
+        if (responseLost) {
+            refundPort.duringRefund = () -> {
+                throw new IllegalStateException("The worker stopped after the refund call");
+            };
+        } else {
+            refundPort.result = new FeeRefundResult.Retryable(FeeRefundRetryReason.UNAVAILABLE);
+        }
+
+        worker("worker-before-restart").poll();
+
+        Map<String, Object> pending = ticketRow(applicationId);
+        assertThat(pending)
+                .containsEntry("execution_status", "FEE_REFUNDING")
+                .containsEntry("lease_owner", "worker-before-restart")
+                .containsEntry("fee_refund_ref", null)
+                .containsEntry("attempt_count", 3);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+        assertThat(refundPort.requests).hasSize(1);
+        FeeRefundRequest first = refundPort.requests.get(0);
+        assertThat(first.refundOperationId()).isEqualTo(pending.get("refund_operation_id"));
+
+        refundPort.duringRefund = () -> { };
+        refundPort.result = new FeeRefundResult.Refunded("REFUND-0001");
+        DisbursementWorker restarted = worker("worker-after-restart");
+        restarted.poll();
+
+        assertThat(refundPort.requests).containsExactly(first);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+
+        pollAfterLeaseEnds(restarted, 2);
+
+        assertThat(refundPort.requests).containsExactly(first, first);
+        assertThat(ticketRow(applicationId))
+                .containsEntry("execution_status", "FAILED")
+                .containsEntry("failure_reason", "CORE_REJECTED_FEE_REFUNDED")
+                .containsEntry("refund_operation_id", first.refundOperationId())
+                .containsEntry("fee_refund_ref", "REFUND-0001")
+                .containsEntry("lease_owner", null)
+                .containsEntry("attempt_count", 4);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSEMENT_FAILED");
+        assertThat(feePort.requests).hasSize(1);
+        assertThat(corePort.requests).hasSize(1);
+        assertThat(statusPort.requests).isEmpty();
     }
 
     /**
@@ -473,7 +538,8 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     private Map<String, Object> ticketRow(UUID applicationId) {
         return jdbcTemplate.queryForMap(
                 "SELECT execution_status, lease_owner, fee_transaction_ref, core_trace_no, "
-                        + "core_reference_no, attempt_count, next_attempt_at "
+                        + "core_reference_no, attempt_count, next_attempt_at, refund_operation_id, "
+                        + "fee_refund_ref, failure_reason "
                         + "FROM disbursement_transaction WHERE loan_application_id = ?",
                 applicationId);
     }
@@ -500,6 +566,26 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         public FeeCollectionResult collect(FeeCollectionRequest request) {
             requests.add(request);
             return results.remove();
+        }
+    }
+
+    static final class ScriptedRefundPort implements RefundDisbursementFeePort {
+
+        private final List<FeeRefundRequest> requests = new ArrayList<>();
+        private FeeRefundResult result;
+        private Runnable duringRefund = () -> { };
+
+        void reset() {
+            requests.clear();
+            result = null;
+            duringRefund = () -> { };
+        }
+
+        @Override
+        public FeeRefundResult refund(FeeRefundRequest request) {
+            requests.add(request);
+            duringRefund.run();
+            return result;
         }
     }
 
@@ -583,6 +669,12 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         @Primary
         ScriptedFeePort scriptedFeePort() {
             return new ScriptedFeePort();
+        }
+
+        @Bean
+        @Primary
+        ScriptedRefundPort scriptedRefundPort() {
+            return new ScriptedRefundPort();
         }
 
         @Bean

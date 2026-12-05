@@ -3,11 +3,10 @@ package com.digitalbank.lending.saga.disbursement.application.port.out;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
 
 /**
- * The result of one core call: sending a transfer order, or asking for its status. It has exactly
- * two forms.
+ * The result of one core call: sending a transfer order, or asking for its status.
  *
- * <p>Only {@link Booked} means the core system booked the transfer. Every other case is
- * {@link Unknown}. The order must never be sent again.</p>
+ * <p>{@link Booked} confirms that the money moved. {@link Rejected} confirms that the core refused
+ * the transfer for good. {@link Unknown} needs a later status check. Never resend the order.</p>
  */
 public sealed interface CoreDisbursementResult {
 
@@ -16,6 +15,14 @@ public sealed interface CoreDisbursementResult {
 
         public Booked {
             DisbursementTransaction.requireCoreReferenceNo(coreReferenceNo);
+        }
+    }
+
+    /** The core system refused the transfer for good. */
+    record Rejected(String rejectionCode) implements CoreDisbursementResult {
+
+        public Rejected {
+            DisbursementTransaction.requireCoreRejectionCode(rejectionCode);
         }
     }
 

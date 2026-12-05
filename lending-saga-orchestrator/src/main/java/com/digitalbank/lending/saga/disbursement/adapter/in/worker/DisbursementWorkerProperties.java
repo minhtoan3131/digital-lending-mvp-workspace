@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Worker schedule and lease settings. A disbursement transaction has no attempt limit, so there is
  * no maximum attempts setting.
  *
- * @param leaseSafetyMargin time kept for saving the result after the fee call
+ * @param leaseSafetyMargin time kept for saving the result after a provider call
  * @param coreStatusPollInterval wait before the next core status check of one transaction
  */
 @ConfigurationProperties(prefix = "digital-lending.saga.disbursement-worker")

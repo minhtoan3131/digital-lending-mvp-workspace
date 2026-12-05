@@ -23,7 +23,11 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.DisburseTh
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRequest;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionResult;
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeCollectionRetryReason;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundRequest;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundResult;
+import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundRetryReason;
 import com.digitalbank.lending.saga.disbursement.application.port.out.PreparedCoreDisbursement;
+import com.digitalbank.lending.saga.disbursement.application.port.out.RefundDisbursementFeePort;
 import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
@@ -56,8 +60,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Protects the order and the branches of the fee step, the core step and the status check. The
- * tests need no Spring and no database. The stores, the transaction and the ports are mocks.
+ * Checks the order and results of fee collection, core calls and fee refunds without a database.
  */
 class DisbursementOrchestrationServiceTest {
 
@@ -76,10 +79,13 @@ class DisbursementOrchestrationServiceTest {
             new CoreStatusPollInterval(Duration.ofSeconds(5));
     private static final UUID CORE_TRACE_NO =
             UUID.fromString("55555555-5555-4555-8555-555555555555");
+    private static final UUID REFUND_OPERATION_ID =
+            UUID.fromString("66666666-6666-4666-8666-666666666666");
     private static final PreparedCoreDisbursement PREPARED = new PreparedCoreDisbursement() { };
 
     private final LoanApplicationStore loanApplicationStore = mock(LoanApplicationStore.class);
     private final CollectDisbursementFeePort feePort = mock(CollectDisbursementFeePort.class);
+    private final RefundDisbursementFeePort refundPort = mock(RefundDisbursementFeePort.class);
     private final DisburseThroughCorePort corePort = mock(DisburseThroughCorePort.class);
     private final CheckCoreStatusPort coreStatusPort = mock(CheckCoreStatusPort.class);
     private final DisbursementExecutionTransaction transaction =
@@ -87,6 +93,7 @@ class DisbursementOrchestrationServiceTest {
     private final DisbursementOrchestrationService service = new DisbursementOrchestrationService(
             loanApplicationStore,
             feePort,
+            refundPort,
             FEE,
             corePort,
             coreStatusPort,
@@ -439,6 +446,133 @@ class DisbursementOrchestrationServiceTest {
         verifyNoInteractions(corePort);
     }
 
+    @Test
+    void execute_ShouldSaveRejectionWithDispatchedTicket_WhenCoreRefusesTheOrder() {
+        givenDisbursingApplication();
+        givenCoreReady();
+        DisbursementTransaction ticket = feeCollectedTicket();
+        DisbursementTransaction dispatched =
+                ticketWithStatus(DisbursementExecutionStatus.CORE_DISBURSING);
+        given(transaction.recordCoreDispatching(ticket, NOW)).willReturn(dispatched);
+        given(corePort.send(eq(PREPARED), any()))
+                .willReturn(new CoreDisbursementResult.Rejected("ACCOUNT_CLOSED"));
+
+        service.execute(ticket);
+
+        InOrder order = inOrder(transaction, corePort);
+        order.verify(transaction).recordCoreDispatching(ticket, NOW);
+        order.verify(corePort).send(eq(PREPARED), any());
+        order.verify(transaction).recordCoreRejected(dispatched, "ACCOUNT_CLOSED", NOW);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, refundPort, coreStatusPort);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DisbursementExecutionStatus.class,
+            names = {"CORE_DISBURSING", "CORE_TIMEOUT_UNKNOWN"})
+    void execute_ShouldSaveRejectionWithoutResending_WhenStatusCheckFindsRejection(
+            DisbursementExecutionStatus status) {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket = ticketWithStatus(status);
+        given(coreStatusPort.check(any()))
+                .willReturn(new CoreDisbursementResult.Rejected("ACCOUNT_CLOSED"));
+
+        service.execute(ticket);
+
+        verify(coreStatusPort).check(new CoreStatusRequest(CORE_TRACE_NO, CORRELATION_ID));
+        verify(transaction).recordCoreRejected(ticket, "ACCOUNT_CLOSED", NOW);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, refundPort, corePort);
+    }
+
+    @Test
+    void execute_ShouldPassStaleException_WhenRejectionCannotBeSaved() {
+        givenDisbursingApplication();
+        given(coreStatusPort.check(any()))
+                .willReturn(new CoreDisbursementResult.Rejected("ACCOUNT_CLOSED"));
+        willThrow(new StaleDisbursementTransactionException())
+                .given(transaction).recordCoreRejected(any(), any(), any());
+
+        assertThatThrownBy(() -> service.execute(
+                ticketWithStatus(DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN)))
+                .isInstanceOf(StaleDisbursementTransactionException.class);
+
+        verifyNoInteractions(corePort, refundPort);
+    }
+
+    @Test
+    void execute_ShouldNotRefund_WhenCallerHasATransaction() {
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            assertThatThrownBy(() -> service.execute(
+                    ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING)))
+                    .isInstanceOf(IllegalStateException.class);
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
+
+        verifyNoInteractions(loanApplicationStore, refundPort, transaction);
+    }
+
+    @Test
+    void execute_ShouldNotRefund_WhenApplicationIsMissingOrNotDisbursing() {
+        given(loanApplicationStore.findById(APPLICATION_ID)).willReturn(
+                Optional.empty(), Optional.of(application(LoanApplicationStatus.DISBURSED)));
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING);
+
+        service.execute(ticket);
+        service.execute(ticket);
+
+        verifyNoInteractions(feePort, corePort, coreStatusPort, refundPort, transaction);
+    }
+
+    @Test
+    void execute_ShouldRefundWithSavedIdsAndThenSaveConfirmedResult() {
+        LoanApplicationData application = givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING);
+        FeeRefundRequest request = new FeeRefundRequest(
+                REFUND_OPERATION_ID, FEE_OPERATION_ID, APPLICATION_ID, FEE, CORRELATION_ID);
+        given(refundPort.refund(request)).willReturn(new FeeRefundResult.Refunded("REFUND-1"));
+
+        service.execute(ticket);
+
+        InOrder order = inOrder(refundPort, transaction);
+        order.verify(refundPort).refund(request);
+        order.verify(transaction).recordFeeRefunded(ticket, "REFUND-1", application, NOW);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, corePort, coreStatusPort);
+    }
+
+    @ParameterizedTest
+    @EnumSource(FeeRefundRetryReason.class)
+    void execute_ShouldSaveNothing_WhenRefundIsUnconfirmed(FeeRefundRetryReason reason) {
+        givenDisbursingApplication();
+        given(refundPort.refund(any())).willReturn(new FeeRefundResult.Retryable(reason));
+
+        service.execute(ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING));
+
+        verify(refundPort).refund(any());
+        verifyNoInteractions(transaction, feePort, corePort, coreStatusPort);
+    }
+
+    @Test
+    void execute_ShouldReturnNormally_WhenRefundSucceedsButClaimIsStale() {
+        LoanApplicationData application = givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING);
+        given(refundPort.refund(any())).willReturn(new FeeRefundResult.Refunded("REFUND-1"));
+        willThrow(new StaleDisbursementTransactionException()).given(transaction)
+                .recordFeeRefunded(ticket, "REFUND-1", application, NOW);
+
+        service.execute(ticket);
+
+        verify(transaction).recordFeeRefunded(ticket, "REFUND-1", application, NOW);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, corePort, coreStatusPort);
+    }
+
     private static Stream<Arguments> coreStatusesWithEveryUnknownReason() {
         return Stream.of(
                         DisbursementExecutionStatus.CORE_DISBURSING,
@@ -489,8 +623,9 @@ class DisbursementOrchestrationServiceTest {
                 || status == DisbursementExecutionStatus.COMPLETED;
         boolean failed = status == DisbursementExecutionStatus.FAILED;
         boolean unknown = status == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN;
+        boolean refunding = status == DisbursementExecutionStatus.FEE_REFUNDING;
         boolean coreStarted = status == DisbursementExecutionStatus.CORE_DISBURSING
-                || unknown
+                || unknown || refunding
                 || status == DisbursementExecutionStatus.COMPLETED;
 
         return new DisbursementTransaction(
@@ -506,8 +641,8 @@ class DisbursementOrchestrationServiceTest {
                 failed ? null : "FEE-TXN-1",
                 coreStarted ? CORE_TRACE_NO : null,
                 status == DisbursementExecutionStatus.COMPLETED ? "CORE-1" : null,
-                null,
-                null,
+                refunding ? "ACCOUNT_CLOSED" : null,
+                refunding ? REFUND_OPERATION_ID : null,
                 null,
                 failed ? DisbursementFailureReason.FEE_COLLECTION_DEFINITIVE_FAILURE : null,
                 2,

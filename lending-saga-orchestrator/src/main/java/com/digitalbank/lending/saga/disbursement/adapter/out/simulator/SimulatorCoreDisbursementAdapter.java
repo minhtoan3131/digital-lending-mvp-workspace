@@ -13,6 +13,7 @@ import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenOperation;
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenProvider;
 import com.digitalbank.lending.saga.platform.security.m2m.ServiceTokenUnavailableException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.util.UUID;
@@ -23,6 +24,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -32,9 +34,9 @@ import org.springframework.web.client.RestClientResponseException;
 /**
  * Sends the transfer order to the Simulator core system over REST, and asks for its status.
  *
- * <p>Only a valid BOOKED answer is {@link CoreDisbursementResult.Booked}. Every other answer is
- * {@link CoreDisbursementResult.Unknown}, even a {@code 4xx} status. The adapter never sends
- * again, because the core system may already have booked the transfer.</p>
+ * <p>A valid BOOKED or REJECTED answer for the same transfer confirms its outcome.
+ * Other answers are {@link CoreDisbursementResult.Unknown}, including HTTP errors.
+ * The adapter never resends the order, because the transfer may already be booked.</p>
  *
  * <p>{@link #prepare()} gets the service token for the order. {@link #send} uses that token and
  * does not ask for another one, so no token problem can happen after the caller saved its mark.
@@ -51,6 +53,7 @@ final class SimulatorCoreDisbursementAdapter
     private static final String CORRELATION_ID_HEADER = "X-Correlation-ID";
     private static final String VND_CURRENCY_CODE = "704";
     private static final String BOOKED_STATUS = "BOOKED";
+    private static final String REJECTED_STATUS = "REJECTED";
 
     private final RestClient restClient;
     private final ServiceTokenProvider tokenProvider;
@@ -88,7 +91,7 @@ final class SimulatorCoreDisbursementAdapter
 
         // From here the order may reach the core system. Every problem must become Unknown.
         try {
-            CoreWireResponse response = restClient.post()
+            ResponseEntity<CoreWireResponse> response = restClient.post()
                     .uri(PATH)
                     .header(HttpHeaders.AUTHORIZATION,
                             simulatorPrepared.token().authorizationHeaderValue())
@@ -97,7 +100,7 @@ final class SimulatorCoreDisbursementAdapter
                     .accept(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
-                    .body(CoreWireResponse.class);
+                    .toEntity(CoreWireResponse.class);
             return classify(response, request.coreTraceNo());
         } catch (RestClientResponseException exception) {
             return fromStatus(exception.getStatusCode(), CoreCall.TRANSFER,
@@ -118,13 +121,13 @@ final class SimulatorCoreDisbursementAdapter
         // A check changes nothing in the core system. Every problem becomes Unknown.
         try {
             ServiceToken token = tokenProvider.getToken(ServiceTokenOperation.CORE_STATUS_READ);
-            CoreWireResponse response = restClient.get()
+            ResponseEntity<CoreWireResponse> response = restClient.get()
                     .uri(PATH + "/{coreTraceNo}", request.coreTraceNo())
                     .header(HttpHeaders.AUTHORIZATION, token.authorizationHeaderValue())
                     .header(CORRELATION_ID_HEADER, request.correlationId().toString())
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
-                    .body(CoreWireResponse.class);
+                    .toEntity(CoreWireResponse.class);
             return classify(response, request.coreTraceNo());
         } catch (ServiceTokenUnavailableException exception) {
             return unknown(CoreDisbursementUnknownReason.TOKEN_UNAVAILABLE);
@@ -139,14 +142,23 @@ final class SimulatorCoreDisbursementAdapter
         }
     }
 
-    private static CoreDisbursementResult classify(CoreWireResponse response, UUID coreTraceNo) {
-        if (response == null
-                || !BOOKED_STATUS.equals(response.transactionStatus())
-                || !coreTraceNo.toString().equals(response.clientTransactionRef())) {
+    private static CoreDisbursementResult classify(
+            ResponseEntity<CoreWireResponse> response, UUID coreTraceNo) {
+        CoreWireResponse body = response.getBody();
+        if (!response.getStatusCode().is2xxSuccessful() || body == null
+                || !coreTraceNo.toString().equals(body.clientTransactionRef())) {
             return unknown(CoreDisbursementUnknownReason.INVALID_RESPONSE);
         }
         try {
-            return new CoreDisbursementResult.Booked(response.hostTransactionId());
+            return switch (body.transactionStatus()) {
+                case BOOKED_STATUS -> new CoreDisbursementResult.Booked(body.hostTransactionId());
+                case REJECTED_STATUS -> {
+                    JsonNode code = body.rejectionCode();
+                    String rejectionCode = code == null ? null : code.textValue();
+                    yield new CoreDisbursementResult.Rejected(rejectionCode);
+                }
+                case null, default -> unknown(CoreDisbursementUnknownReason.INVALID_RESPONSE);
+            };
         } catch (IllegalArgumentException exception) {
             return unknown(CoreDisbursementUnknownReason.INVALID_RESPONSE);
         }
@@ -238,6 +250,7 @@ final class SimulatorCoreDisbursementAdapter
     private record CoreWireResponse(
             String clientTransactionRef,
             String hostTransactionId,
-            String transactionStatus) {
+            String transactionStatus,
+            JsonNode rejectionCode) {
     }
 }

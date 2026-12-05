@@ -8,8 +8,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Checks that the lease is long enough for the longest provider call: the fee call or the core
- * call. Each value is already checked by itself.
+ * Checks that the lease covers the longest provider call. Fee collection and refund share
+ * the same gRPC deadline. Each value is already checked by itself.
  */
 @Component
 final class DisbursementProviderConfigurationValidator implements ApplicationRunner {
@@ -28,7 +28,7 @@ final class DisbursementProviderConfigurationValidator implements ApplicationRun
     }
 
     /**
-     * Fails startup when the lease can end before a fee call ends.
+     * Fails startup when the lease does not cover the token, provider and save budgets.
      */
     @Override
     public void run(ApplicationArguments args) {

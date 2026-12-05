@@ -8,6 +8,7 @@ public interface ExecuteDisbursementUseCase {
      * Runs the next step of a claimed transaction and saves the result. A new transaction
      * collects its fee. A transaction with the fee collected is sent to the core system. A
      * transaction whose core transfer has started only asks the core system for its status.
+     * A transaction waiting for a refund tries to refund the original fee.
      *
      * <p>The caller must not hold a database transaction. A call to another system runs outside
      * any transaction. A fee system that asks for a retry saves nothing, so the lease ends later
