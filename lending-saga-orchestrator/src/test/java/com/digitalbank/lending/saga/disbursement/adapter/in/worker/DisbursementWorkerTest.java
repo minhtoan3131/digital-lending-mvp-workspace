@@ -38,7 +38,8 @@ class DisbursementWorkerTest {
                 batchSize,
                 LEASE,
                 Duration.ofSeconds(1),
-                Duration.ofSeconds(5));
+                Duration.ofSeconds(5),
+                Duration.ofMinutes(30));
     }
 
     private static DisbursementWorker worker(

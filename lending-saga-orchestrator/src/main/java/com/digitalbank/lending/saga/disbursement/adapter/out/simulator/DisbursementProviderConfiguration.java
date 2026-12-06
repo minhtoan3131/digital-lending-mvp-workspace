@@ -3,6 +3,7 @@ package com.digitalbank.lending.saga.disbursement.adapter.out.simulator;
 import com.digitalbank.lending.saga.disbursement.adapter.in.worker.DisbursementWorkerProperties;
 import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewDeadline;
 import com.digitalbank.lending.saga.platform.runtime.SagaRuntimeProperties;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
@@ -31,6 +32,11 @@ class DisbursementProviderConfiguration {
     @Bean
     CoreStatusPollInterval coreStatusPollInterval(DisbursementWorkerProperties properties) {
         return new CoreStatusPollInterval(properties.coreStatusPollInterval());
+    }
+
+    @Bean
+    OperatorReviewDeadline operatorReviewDeadline(DisbursementWorkerProperties properties) {
+        return new OperatorReviewDeadline(properties.operatorReviewAfter());
     }
 
     /**

@@ -28,6 +28,8 @@ import org.springframework.stereotype.Component;
 /**
  * Requests a fee refund over the Simulator fee service. Only a REFUNDED response with a valid
  * reference confirms the refund. An unclear result can be tried again with the same operation ID.
+ * {@code INVALID_ARGUMENT} is not unclear: the service refused the request, so the adapter returns
+ * {@link FeeRefundResult.RequestRejected} instead of a retry.
  */
 @Component
 final class SimulatorFeeRefundAdapter implements RefundDisbursementFeePort {
@@ -100,7 +102,19 @@ final class SimulatorFeeRefundAdapter implements RefundDisbursementFeePort {
         return new FeeRefundResult.Retryable(FeeRefundRetryReason.INVALID_RESPONSE);
     }
 
+    /**
+     * {@code INVALID_ARGUMENT} means the service refused the request values, whatever its state.
+     * The same request with the same operation ID would be refused again.
+     */
     private static FeeRefundResult fromStatus(Status.Code code, FeeRefundRequest request) {
+        if (code == Status.Code.INVALID_ARGUMENT) {
+            LOGGER.error(
+                    "The fee refund request was refused. applicationId={}, refundOperationId={}, "
+                            + "correlationId={}",
+                    request.loanApplicationId(), request.refundOperationId(),
+                    request.correlationId());
+            return new FeeRefundResult.RequestRejected();
+        }
         FeeRefundRetryReason reason = switch (code) {
             case DEADLINE_EXCEEDED -> FeeRefundRetryReason.TIMEOUT;
             case UNAVAILABLE, CANCELLED -> FeeRefundRetryReason.UNAVAILABLE;

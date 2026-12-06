@@ -115,6 +115,7 @@ digital-lending:
       lease-duration: 15s
       lease-safety-margin: 1s
       core-status-poll-interval: 5s
+      operator-review-after: 30m
 
 
 

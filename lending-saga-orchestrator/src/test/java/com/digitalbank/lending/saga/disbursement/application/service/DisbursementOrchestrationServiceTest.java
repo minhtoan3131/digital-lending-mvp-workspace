@@ -33,6 +33,8 @@ import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionSta
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewDeadline;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewReason;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
@@ -82,6 +84,10 @@ class DisbursementOrchestrationServiceTest {
     private static final UUID REFUND_OPERATION_ID =
             UUID.fromString("66666666-6666-4666-8666-666666666666");
     private static final PreparedCoreDisbursement PREPARED = new PreparedCoreDisbursement() { };
+    private static final OperatorReviewDeadline DEADLINE =
+            new OperatorReviewDeadline(Duration.ofMinutes(30));
+    /** The first moment when automatic work on a ticket created at CREATED_AT has expired. */
+    private static final Instant LATE = CREATED_AT.plus(Duration.ofMinutes(30));
 
     private final LoanApplicationStore loanApplicationStore = mock(LoanApplicationStore.class);
     private final CollectDisbursementFeePort feePort = mock(CollectDisbursementFeePort.class);
@@ -90,16 +96,8 @@ class DisbursementOrchestrationServiceTest {
     private final CheckCoreStatusPort coreStatusPort = mock(CheckCoreStatusPort.class);
     private final DisbursementExecutionTransaction transaction =
             mock(DisbursementExecutionTransaction.class);
-    private final DisbursementOrchestrationService service = new DisbursementOrchestrationService(
-            loanApplicationStore,
-            feePort,
-            refundPort,
-            FEE,
-            corePort,
-            coreStatusPort,
-            POLL_INTERVAL,
-            transaction,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+    private final DisbursementOrchestrationService service = serviceAt(NOW);
+    private final DisbursementOrchestrationService lateService = serviceAt(LATE);
 
     @Test
     void execute_ShouldFailWithoutAnyRead_WhenCallerAlreadyHasTransaction() {
@@ -571,6 +569,134 @@ class DisbursementOrchestrationServiceTest {
         verify(transaction).recordFeeRefunded(ticket, "REFUND-1", application, NOW);
         verifyNoMoreInteractions(transaction);
         verifyNoInteractions(feePort, corePort, coreStatusPort);
+    }
+
+    /**
+     * After the deadline, an unknown core result stops automatic work. The ticket is not failed,
+     * the transfer is not sent again and no fee is refunded.
+     */
+    @ParameterizedTest
+    @EnumSource(CoreDisbursementUnknownReason.class)
+    void execute_ShouldWaitForOperator_WhenCoreStaysUnknownPastDeadline(
+            CoreDisbursementUnknownReason reason) {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN);
+        given(coreStatusPort.check(any())).willReturn(new CoreDisbursementResult.Unknown(reason));
+
+        lateService.execute(ticket);
+
+        verify(coreStatusPort).check(new CoreStatusRequest(CORE_TRACE_NO, CORRELATION_ID));
+        verify(transaction).recordOperatorReview(
+                ticket, OperatorReviewReason.CORE_OUTCOME_UNRESOLVED, LATE);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, corePort, refundPort);
+    }
+
+    /** A transfer whose outcome was never checked gets a status check before work can stop. */
+    @Test
+    void execute_ShouldScheduleCheck_WhenDispatchedTransferIsUnknownPastDeadline() {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.CORE_DISBURSING);
+        given(coreStatusPort.check(any())).willReturn(
+                new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.NOT_FOUND));
+
+        lateService.execute(ticket);
+
+        verify(transaction).recordCoreOutcomeUnknown(ticket, LATE.plusSeconds(5), LATE);
+        verifyNoMoreInteractions(transaction);
+    }
+
+    /** The deadline stops only unclear results. A clear answer is still saved. */
+    @Test
+    void execute_ShouldSaveBookedResult_WhenStatusCheckFindsTransferPastDeadline() {
+        LoanApplicationData application = givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN);
+        given(coreStatusPort.check(any())).willReturn(new CoreDisbursementResult.Booked("CORE-1"));
+
+        lateService.execute(ticket);
+
+        verify(transaction).recordCoreBooked(ticket, "CORE-1", application, LATE);
+        verifyNoMoreInteractions(transaction);
+    }
+
+    @ParameterizedTest
+    @EnumSource(FeeRefundRetryReason.class)
+    void execute_ShouldWaitForOperator_WhenRefundStaysUnconfirmedPastDeadline(
+            FeeRefundRetryReason reason) {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING);
+        given(refundPort.refund(any())).willReturn(new FeeRefundResult.Retryable(reason));
+
+        lateService.execute(ticket);
+
+        verify(transaction).recordOperatorReview(
+                ticket, OperatorReviewReason.FEE_REFUND_UNCONFIRMED, LATE);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, corePort, coreStatusPort);
+    }
+
+    @Test
+    void execute_ShouldSaveRefund_WhenRefundIsConfirmedPastDeadline() {
+        LoanApplicationData application = givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING);
+        given(refundPort.refund(any())).willReturn(new FeeRefundResult.Refunded("REFUND-1"));
+
+        lateService.execute(ticket);
+
+        verify(transaction).recordFeeRefunded(ticket, "REFUND-1", application, LATE);
+        verifyNoMoreInteractions(transaction);
+    }
+
+    /**
+     * A refund request that the fee service refuses cannot succeed on a retry, so the ticket
+     * waits for an operator before the deadline.
+     */
+    @Test
+    void execute_ShouldWaitForOperatorAtOnce_WhenFeeServiceRefusesRefundRequest() {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING);
+        given(refundPort.refund(any())).willReturn(new FeeRefundResult.RequestRejected());
+
+        service.execute(ticket);
+
+        verify(transaction).recordOperatorReview(
+                ticket, OperatorReviewReason.FEE_REFUND_REQUEST_REJECTED, NOW);
+        verifyNoMoreInteractions(transaction);
+        verifyNoInteractions(feePort, corePort, coreStatusPort);
+    }
+
+    @Test
+    void execute_ShouldPassStaleException_WhenOperatorReviewCannotBeSaved() {
+        givenDisbursingApplication();
+        DisbursementTransaction ticket =
+                ticketWithStatus(DisbursementExecutionStatus.FEE_REFUNDING);
+        given(refundPort.refund(any())).willReturn(new FeeRefundResult.RequestRejected());
+        willThrow(new StaleDisbursementTransactionException()).given(transaction)
+                .recordOperatorReview(
+                        ticket, OperatorReviewReason.FEE_REFUND_REQUEST_REJECTED, NOW);
+
+        assertThatThrownBy(() -> service.execute(ticket))
+                .isInstanceOf(StaleDisbursementTransactionException.class);
+    }
+
+    private DisbursementOrchestrationService serviceAt(Instant now) {
+        return new DisbursementOrchestrationService(
+                loanApplicationStore,
+                feePort,
+                refundPort,
+                FEE,
+                corePort,
+                coreStatusPort,
+                POLL_INTERVAL,
+                DEADLINE,
+                transaction,
+                Clock.fixed(now, ZoneOffset.UTC));
     }
 
     private static Stream<Arguments> coreStatusesWithEveryUnknownReason() {

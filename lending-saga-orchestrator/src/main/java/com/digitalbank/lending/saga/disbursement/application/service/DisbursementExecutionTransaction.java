@@ -7,6 +7,7 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.Disburseme
 import com.digitalbank.lending.saga.disbursement.application.port.out.DisbursementTransactionStorePort;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewReason;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
 import com.digitalbank.lending.saga.loanapplication.api.CompleteDisbursementCommand;
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
@@ -125,6 +126,22 @@ class DisbursementExecutionTransaction implements ClaimDisbursementTransactionUs
             throw new StaleDisbursementTransactionException();
         }
         failApplication(application, now);
+    }
+
+    /**
+     * Stops automatic work and leaves the ticket for an operator. The status, the saved references
+     * and the application do not change.
+     *
+     * @throws StaleDisbursementTransactionException when the worker no longer holds the ticket
+     */
+    @Transactional
+    public void recordOperatorReview(
+            DisbursementTransaction ticket, OperatorReviewReason reason, Instant now) {
+        boolean saved = ticketStore.recordOperatorReview(
+                DisbursementExecutionGuard.from(ticket), reason, now);
+        if (!saved) {
+            throw new StaleDisbursementTransactionException();
+        }
     }
 
     private void failApplication(LoanApplicationData application, Instant now) {

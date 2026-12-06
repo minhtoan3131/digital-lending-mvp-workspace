@@ -98,7 +98,8 @@ class DisbursementProviderConfigurationValidatorTest {
                         10,
                         leaseDuration,
                         Duration.ofSeconds(1),
-                        Duration.ofSeconds(5)),
+                        Duration.ofSeconds(5),
+                        Duration.ofMinutes(30)),
                 new DisbursementProviderProperties(
                         feeDeadline,
                         coreConnectTimeout,

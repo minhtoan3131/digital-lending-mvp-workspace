@@ -67,6 +67,9 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     /** The same value as core-status-poll-interval in application-test.yml. */
     private static final Duration CHECK_INTERVAL = Duration.ofSeconds(5);
 
+    /** The same value as operator-review-after in application-test.yml. */
+    private static final Duration OPERATOR_REVIEW_AFTER = Duration.ofMinutes(30);
+
     @Autowired
     private ConfirmDisbursementUseCase confirmUseCase;
 
@@ -422,6 +425,43 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     }
 
     /**
+     * After the deadline, an unknown core result leaves the ticket for an operator. The ticket
+     * keeps its status, the application stays DISBURSING, and no worker asks Core again, sends
+     * the transfer again or refunds the fee.
+     */
+    @Test
+    void poll_ShouldWaitForOperator_WhenCoreStaysUnknownPastDeadline() {
+        UUID applicationId = startDisbursement();
+        feePort.results.add(new FeeCollectionResult.Collected("FEE-TXN-0001"));
+        corePort.results.add(
+                new CoreDisbursementResult.Unknown(CoreDisbursementUnknownReason.TIMEOUT));
+        statusPort.answerNotFound(2);
+        DisbursementWorker worker = worker("worker-a");
+
+        worker.poll();
+        pollWhenCheckIsDue(worker);
+        assertThat(ticketRow(applicationId)).containsEntry("operator_review_reason", null);
+
+        clock.advance(OPERATOR_REVIEW_AFTER);
+        worker.poll();
+
+        Map<String, Object> row = ticketRow(applicationId);
+        assertThat(row)
+                .containsEntry("execution_status", "CORE_TIMEOUT_UNKNOWN")
+                .containsEntry("operator_review_reason", "CORE_OUTCOME_UNRESOLVED")
+                .containsEntry("lease_owner", null);
+        assertThat(applicationStatus(applicationId)).isEqualTo("DISBURSING");
+
+        clock.advance(Duration.ofDays(1));
+        worker("worker-b").poll();
+
+        assertThat(ticketRow(applicationId)).isEqualTo(row);
+        assertThat(corePort.requests).hasSize(1);
+        assertThat(statusPort.requests).hasSize(2);
+        assertThat(refundPort.requests).isEmpty();
+    }
+
+    /**
      * A new worker must wait for the old lease and reuse the refund ID, even when the first
      * request may already have refunded the fee before the old worker stopped.
      */
@@ -490,7 +530,8 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
                         10,
                         LEASE,
                         Duration.ofSeconds(1),
-                        CHECK_INTERVAL),
+                        CHECK_INTERVAL,
+                        OPERATOR_REVIEW_AFTER),
                 clock);
     }
 
@@ -539,7 +580,7 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         return jdbcTemplate.queryForMap(
                 "SELECT execution_status, lease_owner, fee_transaction_ref, core_trace_no, "
                         + "core_reference_no, attempt_count, next_attempt_at, refund_operation_id, "
-                        + "fee_refund_ref, failure_reason "
+                        + "fee_refund_ref, failure_reason, operator_review_reason "
                         + "FROM disbursement_transaction WHERE loan_application_id = ?",
                 applicationId);
     }

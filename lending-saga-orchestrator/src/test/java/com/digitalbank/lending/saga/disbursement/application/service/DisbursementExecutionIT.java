@@ -24,6 +24,7 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.RefundDisb
 import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewDeadline;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
 import com.digitalbank.lending.saga.fixture.LoanApplicationRowFixture;
 import com.digitalbank.lending.saga.loanapplication.api.ConcurrentLoanApplicationUpdateException;
@@ -759,6 +760,7 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
                     corePort,
                     statusPort,
                     POLL_INTERVAL,
+                    new OperatorReviewDeadline(Duration.ofMinutes(30)),
                     transaction,
                     CLOCK);
         }

@@ -17,8 +17,11 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundR
 import com.digitalbank.lending.saga.disbursement.application.port.out.FeeRefundRetryReason;
 import com.digitalbank.lending.saga.disbursement.application.port.out.RefundDisbursementFeePort;
 import com.digitalbank.lending.saga.disbursement.domain.CoreStatusPollInterval;
+import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFee;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewDeadline;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewReason;
 import com.digitalbank.lending.saga.disbursement.domain.StaleDisbursementTransactionException;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationData;
 import com.digitalbank.lending.saga.loanapplication.api.LoanApplicationStatus;
@@ -42,6 +45,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * transaction. Each save uses a short transaction in {@link DisbursementExecutionTransaction}.
  * The class assumes the worker has just claimed the transaction.</p>
  *
+ * <p>Automatic work has a deadline from the creation of the ticket. After it, a core result that
+ * is still unknown, or a refund that is still unconfirmed, is not tried again: the ticket keeps its
+ * status and waits for an operator. A refund request that the fee service refuses waits for an
+ * operator at once, because the same request cannot succeed. Waiting for an operator never fails
+ * the application, never resends the transfer and never refunds without a confirmation.</p>
+ *
  * <p>If the worker loses its claim after a booking or refund succeeded, it logs a warning.
  * A later claim checks the same transfer or retries the refund with the saved operation ID.
  * The worker handles other save errors. Logs never contain the account, an amount or a token.</p>
@@ -59,6 +68,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
     private final DisburseThroughCorePort corePort;
     private final CheckCoreStatusPort coreStatusPort;
     private final CoreStatusPollInterval coreStatusPollInterval;
+    private final OperatorReviewDeadline operatorReviewDeadline;
     private final DisbursementExecutionTransaction transaction;
     private final Clock clock;
 
@@ -70,6 +80,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
             DisburseThroughCorePort corePort,
             CheckCoreStatusPort coreStatusPort,
             CoreStatusPollInterval coreStatusPollInterval,
+            OperatorReviewDeadline operatorReviewDeadline,
             DisbursementExecutionTransaction transaction,
             Clock clock) {
         this.loanApplicationStore = loanApplicationStore;
@@ -79,6 +90,7 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
         this.corePort = corePort;
         this.coreStatusPort = coreStatusPort;
         this.coreStatusPollInterval = coreStatusPollInterval;
+        this.operatorReviewDeadline = operatorReviewDeadline;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -220,7 +232,15 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
 
         switch (refundPort.refund(request)) {
             case FeeRefundResult.Refunded refunded -> saveRefunded(ticket, application, refunded);
-            case FeeRefundResult.Retryable retryable -> logRefundRetry(ticket, retryable.reason());
+            case FeeRefundResult.RequestRejected rejected ->
+                    waitForOperator(ticket, OperatorReviewReason.FEE_REFUND_REQUEST_REJECTED);
+            case FeeRefundResult.Retryable retryable -> {
+                if (operatorReviewDeadline.hasPassed(ticket, Instant.now(clock))) {
+                    waitForOperator(ticket, OperatorReviewReason.FEE_REFUND_UNCONFIRMED);
+                } else {
+                    logRefundRetry(ticket, retryable.reason());
+                }
+            }
         }
     }
 
@@ -291,6 +311,13 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
             DisbursementTransaction ticket,
             CoreDisbursementResult.Unknown unknown) {
         Instant now = Instant.now(clock);
+        // Only a ticket that is already waiting for a check can stop. A transfer that was just
+        // sent always gets at least one status check first.
+        if (ticket.executionStatus() == DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN
+                && operatorReviewDeadline.hasPassed(ticket, now)) {
+            waitForOperator(ticket, OperatorReviewReason.CORE_OUTCOME_UNRESOLVED);
+            return;
+        }
         Instant nextAttemptAt = coreStatusPollInterval.nextAttemptAt(now);
         transaction.recordCoreOutcomeUnknown(ticket, nextAttemptAt, now);
 
@@ -311,6 +338,21 @@ final class DisbursementOrchestrationService implements ExecuteDisbursementUseCa
                     ticket.correlationId(), ticket.coreTraceNo(), ticket.executionStatus(),
                     reason, nextAttemptAt);
         }
+    }
+
+    /**
+     * Leaves the ticket for an operator. A lost claim is passed to the worker like any stale
+     * save: the next worker that holds the ticket decides again.
+     */
+    private void waitForOperator(DisbursementTransaction ticket, OperatorReviewReason reason) {
+        transaction.recordOperatorReview(ticket, reason, Instant.now(clock));
+        LOGGER.error(
+                "Automatic work stopped. The ticket waits for an operator. "
+                        + "applicationId={}, ticketId={}, correlationId={}, ticketStatus={}, "
+                        + "coreTraceNo={}, refundOperationId={}, reason={}",
+                ticket.loanApplicationId(), ticket.disbursementTransactionId(),
+                ticket.correlationId(), ticket.executionStatus(), ticket.coreTraceNo(),
+                ticket.refundOperationId(), reason);
     }
 
     private void logApplicationNotReady(

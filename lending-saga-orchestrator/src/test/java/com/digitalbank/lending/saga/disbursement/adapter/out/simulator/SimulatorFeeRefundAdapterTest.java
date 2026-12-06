@@ -117,7 +117,7 @@ class SimulatorFeeRefundAdapterTest {
     @ParameterizedTest
     @EnumSource(
             value = Status.Code.class,
-            names = {"OK", "DEADLINE_EXCEEDED", "UNAVAILABLE", "CANCELLED"},
+            names = {"OK", "DEADLINE_EXCEEDED", "UNAVAILABLE", "CANCELLED", "INVALID_ARGUMENT"},
             mode = EnumSource.Mode.EXCLUDE)
     void refund_ShouldReturnRetryable_WhenGrpcStatusIsUnexpected(Status.Code code)
             throws IOException {
@@ -125,6 +125,19 @@ class SimulatorFeeRefundAdapterTest {
 
         assertThat(adapter(DEADLINE).refund(REQUEST))
                 .isEqualTo(new FeeRefundResult.Retryable(FeeRefundRetryReason.UNEXPECTED_STATUS));
+    }
+
+    /**
+     * The fee service answers {@code INVALID_ARGUMENT} when it refuses the request values, for
+     * example a refund operation ID that was used with other values. A retry cannot help.
+     */
+    @Test
+    void refund_ShouldReturnRequestRejected_WhenServiceRefusesTheRequest() throws IOException {
+        start((request, observer) -> observer.onError(
+                Status.INVALID_ARGUMENT.withDescription("mismatch").asRuntimeException()));
+
+        assertThat(adapter(DEADLINE).refund(REQUEST))
+                .isEqualTo(new FeeRefundResult.RequestRejected());
     }
 
     @Test

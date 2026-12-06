@@ -15,6 +15,14 @@ public sealed interface FeeRefundResult {
         }
     }
 
+    /**
+     * The fee service refused the request itself, for example because the operation ID was
+     * already used with other values. The same request will be refused again, so a retry cannot
+     * help.
+     */
+    record RequestRejected() implements FeeRefundResult {
+    }
+
     /** The refund was not confirmed. Any later attempt must use the same operation ID. */
     record Retryable(FeeRefundRetryReason reason) implements FeeRefundResult {
 

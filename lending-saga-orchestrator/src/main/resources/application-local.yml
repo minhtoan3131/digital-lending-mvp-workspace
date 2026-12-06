@@ -118,5 +118,6 @@ digital-lending:
       lease-duration: ${SAGA_DISBURSEMENT_LEASE_DURATION:15s}
       lease-safety-margin: ${SAGA_DISBURSEMENT_LEASE_SAFETY_MARGIN:1s}
       core-status-poll-interval: ${SAGA_DISBURSEMENT_CORE_STATUS_POLL_INTERVAL:5s}
+      operator-review-after: ${SAGA_DISBURSEMENT_OPERATOR_REVIEW_AFTER:30m}
 
 

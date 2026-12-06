@@ -9,7 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Protects the startup limits of the core status poll interval.
+ * Protects the startup limits of the core status poll interval and the operator review deadline.
  */
 class DisbursementWorkerPropertiesTest {
 
@@ -37,7 +37,52 @@ class DisbursementWorkerPropertiesTest {
                 .hasMessageContaining("core-status-poll-interval");
     }
 
+    @Test
+    void constructor_ShouldAcceptValue_WhenOperatorReviewAfterIsAtMaximum() {
+        DisbursementWorkerProperties properties =
+                properties(Duration.ofSeconds(5), Duration.ofDays(7));
+
+        assertThat(properties.operatorReviewAfter()).isEqualTo(Duration.ofDays(7));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PT0S", "-PT1S", "P7DT0.001S"})
+    void constructor_ShouldFail_WhenOperatorReviewAfterIsOutOfRange(String value) {
+        Duration bad = Duration.parse(value);
+
+        assertThatThrownBy(() -> properties(Duration.ofSeconds(5), bad))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("operator-review-after");
+    }
+
+    @Test
+    void constructor_ShouldFail_WhenOperatorReviewAfterIsMissing() {
+        assertThatThrownBy(() -> properties(Duration.ofSeconds(5), null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("operator-review-after");
+    }
+
+    /**
+     * A deadline that is not longer than the lease or the check interval could stop a ticket
+     * before it gets one more automatic try.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"PT15S", "PT1M"})
+    void constructor_ShouldFail_WhenOperatorReviewAfterLeavesNoRetry(String value) {
+        Duration deadline = Duration.parse(value);
+
+        assertThatThrownBy(() -> properties(Duration.ofMinutes(1), deadline))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("disbursement-worker.operator-review-after must be longer than "
+                        + "lease-duration and core-status-poll-interval");
+    }
+
     private static DisbursementWorkerProperties properties(Duration coreStatusPollInterval) {
+        return properties(coreStatusPollInterval, Duration.ofMinutes(30));
+    }
+
+    private static DisbursementWorkerProperties properties(
+            Duration coreStatusPollInterval, Duration operatorReviewAfter) {
         return new DisbursementWorkerProperties(
                 true,
                 "properties-test-worker",
@@ -45,6 +90,7 @@ class DisbursementWorkerPropertiesTest {
                 10,
                 Duration.ofSeconds(15),
                 Duration.ofSeconds(1),
-                coreStatusPollInterval);
+                coreStatusPollInterval,
+                operatorReviewAfter);
     }
 }
