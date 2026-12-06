@@ -2,6 +2,7 @@ package com.digitalbank.lending.saga.platform.persistence.disbursement;
 
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewReason;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,7 +21,8 @@ interface DisbursementTransactionJpaRepository
     /**
      * Finds and locks the oldest transaction that waits for a step. Nobody may hold it, or its
      * lease has ended. It must be INIT, FEE_COLLECTED, CORE_DISBURSING or FEE_REFUNDING, or it
-     * must be CORE_TIMEOUT_UNKNOWN with a next attempt time that has come. "FOR UPDATE SKIP
+     * must be CORE_TIMEOUT_UNKNOWN with a next attempt time that has come. A transaction that
+     * waits for an operator is never chosen. "FOR UPDATE SKIP
      * LOCKED" skips rows another worker has locked, so workers do not wait for each other.
      */
     @Query(value = """
@@ -29,6 +31,7 @@ interface DisbursementTransactionJpaRepository
             WHERE (execution_status IN ('INIT', 'FEE_COLLECTED', 'CORE_DISBURSING', 'FEE_REFUNDING')
                     OR (execution_status = 'CORE_TIMEOUT_UNKNOWN' AND next_attempt_at <= :now))
               AND (lease_until IS NULL OR lease_until <= :now)
+              AND operator_review_reason IS NULL
             ORDER BY created_at, id
             FOR UPDATE SKIP LOCKED
             LIMIT 1
@@ -176,6 +179,33 @@ interface DisbursementTransactionJpaRepository
             @Param("newStatus") DisbursementExecutionStatus newStatus,
             @Param("failureReason") DisbursementFailureReason failureReason,
             @Param("feeRefundRef") String feeRefundRef,
+            @Param("now") Instant now);
+
+    /**
+     * Stops automatic work: stores the operator review reason and time, keeps the status and
+     * releases the lease. The guard is the same as for a result save.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE DisbursementTransactionJpaEntity ticket
+            SET ticket.operatorReviewReason = :reason,
+                ticket.operatorReviewAt = :now,
+                ticket.leaseOwner = NULL,
+                ticket.leaseUntil = NULL,
+                ticket.updatedAt = :now,
+                ticket.version = ticket.version + 1
+            WHERE ticket.id = :ticketId
+              AND ticket.version = :expectedVersion
+              AND ticket.executionStatus = :expectedStatus
+              AND ticket.leaseOwner = :leaseOwner
+              AND ticket.leaseUntil > :now
+            """)
+    int recordOperatorReview(
+            @Param("ticketId") UUID ticketId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("expectedStatus") DisbursementExecutionStatus expectedStatus,
+            @Param("leaseOwner") String leaseOwner,
+            @Param("reason") OperatorReviewReason reason,
             @Param("now") Instant now);
 
     /**

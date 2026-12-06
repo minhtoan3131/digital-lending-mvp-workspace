@@ -609,6 +609,8 @@ class DisbursementOrchestrationServiceTest {
                 null,
                 null,
                 null,
+                null,
+                null,
                 1,
                 CREATED_AT,
                 CREATED_AT);
@@ -645,6 +647,8 @@ class DisbursementOrchestrationServiceTest {
                 refunding ? REFUND_OPERATION_ID : null,
                 null,
                 failed ? DisbursementFailureReason.FEE_COLLECTION_DEFINITIVE_FAILURE : null,
+                null,
+                null,
                 2,
                 CREATED_AT,
                 CREATED_AT);

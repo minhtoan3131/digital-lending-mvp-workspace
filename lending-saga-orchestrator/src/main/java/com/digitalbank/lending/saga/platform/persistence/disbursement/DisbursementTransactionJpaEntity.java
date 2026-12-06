@@ -3,6 +3,7 @@ package com.digitalbank.lending.saga.platform.persistence.disbursement;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewReason;
 import com.digitalbank.lending.saga.platform.persistence.BaseJpaEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -68,6 +69,13 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
     @Column(name = "failure_reason", length = 64)
     private DisbursementFailureReason failureReason;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "operator_review_reason", length = 32)
+    private OperatorReviewReason operatorReviewReason;
+
+    @Column(name = "operator_review_at")
+    private Instant operatorReviewAt;
+
     protected DisbursementTransactionJpaEntity() {
         // Required by JPA.
     }
@@ -89,6 +97,8 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
         refundOperationId = transaction.refundOperationId();
         feeRefundRef = transaction.feeRefundRef();
         failureReason = transaction.failureReason();
+        operatorReviewReason = transaction.operatorReviewReason();
+        operatorReviewAt = transaction.operatorReviewAt();
         touch(transaction.updatedAt());
     }
 
@@ -136,6 +146,8 @@ class DisbursementTransactionJpaEntity extends BaseJpaEntity {
                 refundOperationId,
                 feeRefundRef,
                 failureReason,
+                operatorReviewReason,
+                operatorReviewAt,
                 version(),
                 createdAt(),
                 updatedAt());

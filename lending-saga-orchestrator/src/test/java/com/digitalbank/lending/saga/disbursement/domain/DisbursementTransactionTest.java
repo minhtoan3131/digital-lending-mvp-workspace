@@ -77,6 +77,8 @@ class DisbursementTransactionTest {
                 null,
                 null,
                 null,
+                null,
+                null,
                 0,
                 NOW,
                 NOW.minusSeconds(1)))
@@ -401,13 +403,100 @@ class DisbursementTransactionTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("feeRefundRef");
     }
 
+    @ParameterizedTest
+    @EnumSource(OperatorReviewReason.class)
+    void constructor_ShouldAcceptOperatorReview_WhenReasonMatchesStatus(
+            OperatorReviewReason reason) {
+        DisbursementTransaction ticket = withOperatorReview(
+                transactionWithValidResult(reason.waitingStatus(), null, null), reason, NOW);
+
+        assertThat(ticket.waitsForOperator()).isTrue();
+        assertThat(ticket.executionStatus()).isEqualTo(reason.waitingStatus());
+    }
+
+    @Test
+    void constructor_ShouldNotWaitForOperator_WhenNoReasonIsSet() {
+        DisbursementTransaction ticket = transactionWithValidResult(
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN, null, null);
+
+        assertThat(ticket.waitsForOperator()).isFalse();
+    }
+
+    @Test
+    void constructor_ShouldRejectOperatorReview_WhenOnlyOneFieldIsSet() {
+        DisbursementTransaction unknown = transactionWithValidResult(
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN, null, null);
+
+        assertThatThrownBy(() -> withOperatorReview(
+                unknown, OperatorReviewReason.CORE_OUTCOME_UNRESOLVED, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("operatorReviewReason and operatorReviewAt must be set together");
+        assertThatThrownBy(() -> withOperatorReview(unknown, null, NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("operatorReviewReason and operatorReviewAt must be set together");
+    }
+
+    /**
+     * A reason is valid only in the status where it can happen, so the status keeps showing the
+     * step where automatic work stopped.
+     */
+    @ParameterizedTest
+    @EnumSource(DisbursementExecutionStatus.class)
+    void constructor_ShouldRejectOperatorReview_WhenReasonDoesNotMatchStatus(
+            DisbursementExecutionStatus status) {
+        DisbursementTransaction ticket = transactionWithValidResult(status, null, null);
+
+        for (OperatorReviewReason reason : OperatorReviewReason.values()) {
+            if (reason.waitingStatus() == status) {
+                continue;
+            }
+            assertThatThrownBy(() -> withOperatorReview(ticket, reason, NOW))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("needs status " + reason.waitingStatus());
+        }
+    }
+
+    @Test
+    void constructor_ShouldRejectOperatorReview_WhenTransactionHoldsLease() {
+        DisbursementTransaction claimed = transactionWithValidResult(
+                DisbursementExecutionStatus.CORE_TIMEOUT_UNKNOWN, "worker-a", LEASE_UNTIL);
+
+        assertThatThrownBy(() -> withOperatorReview(
+                claimed, OperatorReviewReason.CORE_OUTCOME_UNRESOLVED, NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("A transaction that waits for an operator must not hold a lease");
+    }
+
+    @Test
+    void constructor_ShouldRejectOperatorReview_WhenReviewTimeIsBeforeCreation() {
+        DisbursementTransaction refunding = transactionWithValidResult(
+                DisbursementExecutionStatus.FEE_REFUNDING, null, null);
+
+        assertThatThrownBy(() -> withOperatorReview(
+                refunding, OperatorReviewReason.FEE_REFUND_UNCONFIRMED, NOW.minusSeconds(1)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("operatorReviewAt must not be before createdAt");
+    }
+
+    private static DisbursementTransaction withOperatorReview(
+            DisbursementTransaction ticket, OperatorReviewReason reason, Instant reviewAt) {
+        return new DisbursementTransaction(
+                ticket.disbursementTransactionId(), ticket.loanApplicationId(),
+                ticket.executionStatus(), ticket.feeOperationId(), ticket.correlationId(),
+                ticket.leaseOwner(), ticket.leaseUntil(), ticket.attemptCount(),
+                ticket.nextAttemptAt(), ticket.feeTransactionRef(), ticket.coreTraceNo(),
+                ticket.coreReferenceNo(), ticket.coreRejectionCode(), ticket.refundOperationId(),
+                ticket.feeRefundRef(), ticket.failureReason(), reason, reviewAt, ticket.version(),
+                ticket.createdAt(), ticket.updatedAt());
+    }
+
     private static DisbursementTransaction refundTicket(
             DisbursementExecutionStatus status, String feeRef, UUID coreTrace, String rejectionCode,
             UUID refundId, String refundRef, DisbursementFailureReason failureReason) {
         return new DisbursementTransaction(
                 TRANSACTION_ID, APPLICATION_ID, status, FEE_OPERATION_ID, CORRELATION_ID,
                 null, null, 1, null, feeRef, coreTrace, null, rejectionCode, refundId, refundRef,
-                failureReason, 0, NOW, NOW);
+                failureReason, null, null, 0, NOW, NOW);
     }
 
     private static DisbursementTransaction transaction(
@@ -463,6 +552,8 @@ class DisbursementTransactionTest {
                 status == DisbursementExecutionStatus.FEE_REFUNDING ? UUID.randomUUID() : null,
                 null,
                 failureReason,
+                null,
+                null,
                 0,
                 NOW,
                 NOW);

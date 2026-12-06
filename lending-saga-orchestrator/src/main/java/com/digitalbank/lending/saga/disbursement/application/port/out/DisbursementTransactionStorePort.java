@@ -2,6 +2,7 @@ package com.digitalbank.lending.saga.disbursement.application.port.out;
 
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewReason;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,6 +26,8 @@ public interface DisbursementTransactionStorePort {
      * <li>its status is INIT, FEE_COLLECTED, CORE_DISBURSING or FEE_REFUNDING;</li>
      * <li>its status is CORE_TIMEOUT_UNKNOWN and its next attempt time has come.</li>
      * </ul>
+     *
+     * <p>A transaction that waits for an operator is never given to a worker.</p>
      *
      * <p>A transaction that another worker is claiming now is skipped, not waited for. The result
      * has the new lease owner, lease end, attempt count and version. The next attempt time does
@@ -120,4 +123,17 @@ public interface DisbursementTransactionStorePort {
      * refund reference is invalid
      */
     boolean recordFeeRefunded(DisbursementExecutionGuard guard, String feeRefundRef, Instant now);
+
+    /**
+     * Stops automatic work on the ticket and leaves it for an operator. Stores the reason and the
+     * time, keeps the status and every saved reference, and releases the lease. Workers do not
+     * claim the ticket again until an operator clears the reason.
+     *
+     * @return false, with no change, when the worker has lost the lease or the guard no longer
+     * matches the row
+     * @throws IllegalArgumentException when the reason is null or the guard does not expect the
+     * status of the reason
+     */
+    boolean recordOperatorReview(
+            DisbursementExecutionGuard guard, OperatorReviewReason reason, Instant now);
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.digitalbank.lending.saga.AbstractSagaSpringBootIT;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewReason;
 import com.digitalbank.lending.saga.fixture.LoanApplicationRowFixture;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -57,7 +58,9 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
                 "refund_operation_id",
                 "fee_refund_ref",
                 "failure_reason",
-                "next_attempt_at");
+                "next_attempt_at",
+                "operator_review_reason",
+                "operator_review_at");
     }
 
     @ParameterizedTest
@@ -424,6 +427,79 @@ class DisbursementTransactionMigrationIT extends AbstractSagaSpringBootIT {
         assertThatThrownBy(() -> insertRefundingTransaction(refundId))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uk_disbursement_transaction_refund_operation");
+    }
+
+    /**
+     * Every Java reason is accepted in the one status where it can happen. The test follows the
+     * enum, so a new reason without a database rule fails here.
+     */
+    @ParameterizedTest
+    @EnumSource(OperatorReviewReason.class)
+    void update_ShouldAcceptOperatorReview_WhenReasonMatchesStatus(OperatorReviewReason reason) {
+        UUID applicationId = insertApplication();
+        insertTransaction(applicationId, UUID.randomUUID(), reason.waitingStatus().name());
+
+        int updated = setOperatorReview(applicationId, reason.name(), Timestamp.from(NOW));
+
+        assertThat(updated).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "INIT, CORE_OUTCOME_UNRESOLVED",
+            "CORE_DISBURSING, CORE_OUTCOME_UNRESOLVED",
+            "FEE_REFUNDING, CORE_OUTCOME_UNRESOLVED",
+            "CORE_TIMEOUT_UNKNOWN, FEE_REFUND_UNCONFIRMED",
+            "CORE_TIMEOUT_UNKNOWN, FEE_REFUND_REQUEST_REJECTED",
+            "COMPLETED, FEE_REFUND_UNCONFIRMED",
+            "FAILED, FEE_REFUND_UNCONFIRMED",
+            "CORE_TIMEOUT_UNKNOWN, UNKNOWN_REASON"
+    })
+    void update_ShouldRejectOperatorReview_WhenReasonDoesNotMatchStatus(
+            String status, String reason) {
+        UUID applicationId = insertApplication();
+        insertTransaction(applicationId, UUID.randomUUID(), status);
+
+        assertThatThrownBy(() -> setOperatorReview(applicationId, reason, Timestamp.from(NOW)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_operator_review_reason");
+    }
+
+    @Test
+    void update_ShouldRejectOperatorReview_WhenOnlyOneFieldIsSet() {
+        UUID applicationId = insertApplication();
+        insertTransaction(applicationId, UUID.randomUUID(), "CORE_TIMEOUT_UNKNOWN");
+
+        assertThatThrownBy(() -> setOperatorReview(applicationId, "CORE_OUTCOME_UNRESOLVED", null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_operator_review_pair");
+        assertThatThrownBy(() -> setOperatorReview(applicationId, null, Timestamp.from(NOW)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_operator_review_pair");
+    }
+
+    /**
+     * A worker must never hold a ticket that waits for an operator, or it could keep working on
+     * a ticket that automatic work has given up.
+     */
+    @Test
+    void update_ShouldRejectOperatorReview_WhenTransactionHoldsLease() {
+        UUID applicationId = insertApplication();
+        insertRow(applicationId, UUID.randomUUID(), "CORE_TIMEOUT_UNKNOWN", "worker-a",
+                NOW.plusSeconds(15), 1, "FEE-TX-1", null);
+
+        assertThatThrownBy(() -> setOperatorReview(
+                applicationId, "CORE_OUTCOME_UNRESOLVED", Timestamp.from(NOW)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_disbursement_transaction_operator_review_lease");
+    }
+
+    private int setOperatorReview(UUID applicationId, String reason, Timestamp reviewAt) {
+        return jdbcTemplate.update(
+                "UPDATE disbursement_transaction "
+                        + "SET operator_review_reason = ?, operator_review_at = ? "
+                        + "WHERE loan_application_id = ?",
+                reason, reviewAt, applicationId);
     }
 
     private UUID insertRefundingTransaction(UUID refundId) {

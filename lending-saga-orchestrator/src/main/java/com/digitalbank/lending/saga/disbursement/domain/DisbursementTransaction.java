@@ -25,6 +25,10 @@ import java.util.UUID;
  * <p>A definitive core rejection keeps the fee reference and core trace. Its rejection code and
  * refund operation ID stay on the ticket during and after the refund. The refund reference is set
  * only once the refund succeeds and the ticket fails.</p>
+ *
+ * <p>{@code operatorReviewReason} and {@code operatorReviewAt} are set together when automatic work
+ * stopped and the ticket waits for an operator. The status does not change, and no worker holds
+ * or claims the ticket while it waits.</p>
  */
 public record DisbursementTransaction(
         UUID disbursementTransactionId,
@@ -43,6 +47,8 @@ public record DisbursementTransaction(
         UUID refundOperationId,
         String feeRefundRef,
         DisbursementFailureReason failureReason,
+        OperatorReviewReason operatorReviewReason,
+        Instant operatorReviewAt,
         long version,
         Instant createdAt,
         Instant updatedAt) {
@@ -94,6 +100,8 @@ public record DisbursementTransaction(
         requireValidCoreReference(executionStatus, coreReferenceNo);
         requireValidFailureReason(executionStatus, failureReason);
         requireValidNextAttempt(executionStatus, nextAttemptAt);
+        requireValidOperatorReview(
+                executionStatus, leaseOwner, operatorReviewReason, operatorReviewAt, createdAt);
     }
 
     public static DisbursementTransaction initial(
@@ -119,9 +127,18 @@ public record DisbursementTransaction(
                 null,
                 null,
                 null,
+                null,
+                null,
                 0,
                 now,
                 now);
+    }
+
+    /**
+     * Returns true when automatic work stopped and the ticket waits for an operator.
+     */
+    public boolean waitsForOperator() {
+        return operatorReviewReason != null;
     }
 
     /**
@@ -267,6 +284,32 @@ public record DisbursementTransaction(
         if (unknown != (nextAttemptAt != null)) {
             throw new IllegalArgumentException(
                     "nextAttemptAt must be set if and only if the status is CORE_TIMEOUT_UNKNOWN");
+        }
+    }
+
+    private static void requireValidOperatorReview(
+            DisbursementExecutionStatus status,
+            String leaseOwner,
+            OperatorReviewReason reason,
+            Instant reviewAt,
+            Instant createdAt) {
+        if ((reason == null) != (reviewAt == null)) {
+            throw new IllegalArgumentException(
+                    "operatorReviewReason and operatorReviewAt must be set together");
+        }
+        if (reason == null) {
+            return;
+        }
+        if (reason.waitingStatus() != status) {
+            throw new IllegalArgumentException(
+                    "operatorReviewReason " + reason + " needs status " + reason.waitingStatus());
+        }
+        if (leaseOwner != null) {
+            throw new IllegalArgumentException(
+                    "A transaction that waits for an operator must not hold a lease");
+        }
+        if (reviewAt.isBefore(createdAt)) {
+            throw new IllegalArgumentException("operatorReviewAt must not be before createdAt");
         }
     }
 

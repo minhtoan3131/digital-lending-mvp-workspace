@@ -7,6 +7,7 @@ import com.digitalbank.lending.saga.disbursement.application.port.out.DuplicateD
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementExecutionStatus;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementFailureReason;
 import com.digitalbank.lending.saga.disbursement.domain.DisbursementTransaction;
+import com.digitalbank.lending.saga.disbursement.domain.OperatorReviewReason;
 import com.digitalbank.lending.saga.platform.persistence.ConstraintViolations;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -182,6 +183,23 @@ class JpaDisbursementTransactionStoreAdapter implements DisbursementTransactionS
                 DisbursementExecutionStatus.FAILED,
                 DisbursementFailureReason.CORE_REJECTED_FEE_REFUNDED,
                 feeRefundRef,
+                now) == 1;
+    }
+
+    @Override
+    @Transactional
+    public boolean recordOperatorReview(
+            DisbursementExecutionGuard guard, OperatorReviewReason reason, Instant now) {
+        if (reason == null) {
+            throw new IllegalArgumentException("reason must not be null");
+        }
+        requireGuardStatus(guard, reason.waitingStatus());
+        return repository.recordOperatorReview(
+                guard.disbursementTransactionId(),
+                guard.expectedVersion(),
+                guard.expectedStatus(),
+                guard.leaseOwner(),
+                reason,
                 now) == 1;
     }
 
