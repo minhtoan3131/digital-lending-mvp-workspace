@@ -29,7 +29,7 @@ Sơ đồ cho thấy các điểm này nằm ở đâu trong luồng giải ngâ
 ## Kiến trúc
 
 ```mermaid
-flowchart LR
+flowchart TD
     App["Ứng dụng di động<br/>(client)"] -->|REST + JWT| BFF["lending-bff-gateway<br/>:8080"]
     BFF -->|REST| Saga["lending-saga-orchestrator<br/>:8081"]
     BFF -->|REST| Sim["external-systems-simulator<br/>:8082"]
@@ -112,18 +112,20 @@ Mô tả đầy đủ các script ở [scripts/README.md](scripts/README.md).
 
 ## Demo
 
+[Xem mục lục 8 báo cáo demo trên GitHub Pages](https://minhtoan7868.github.io/digital-lending-mvp-workspace/)
+
 Mỗi demo gọi API công khai của BFF như ứng dụng di động, tự kiểm tra kết quả và tạo báo cáo HTML. Output đã ghi sẵn nằm trong [docs/demo](docs/demo):
 
 | Demo | Nội dung |
 |---|---|
-| [00](docs/demo/00-full-journey.md) | Hành trình vay trọn vẹn: từ mở ứng dụng đến nhận tiền |
-| [01](docs/demo/01-dashboard-degradation.md) | Dashboard khi CRM hoặc Core Banking gặp lỗi |
-| [02](docs/demo/02-idempotent-submit.md) | Gửi lại request nộp hồ sơ, kể cả gửi song song |
-| [03](docs/demo/03-underwriting-outcomes.md) | Thẩm định: duyệt, từ chối, chuyển xét duyệt thủ công |
-| [04](docs/demo/04-contract-signing-security.md) | Ký hợp đồng: đúng chủ hồ sơ, đúng trạng thái, đúng OTP |
-| [05](docs/demo/05-disbursement.md) | Giải ngân: thu phí trước, chuyển tiền sau |
-| [06](docs/demo/06-core-unknown-outcome-recovery.md) | Core Banking trả lời quá chậm |
-| [07](docs/demo/07-core-rejection-fee-refund.md) | Core Banking từ chối chuyển tiền và hoàn phí |
+| [00](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-00.html) | Hành trình vay trọn vẹn: từ mở ứng dụng đến nhận tiền |
+| [01](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-01.html) | Dashboard khi CRM hoặc Core Banking gặp lỗi |
+| [02](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-02.html) | Gửi lại request nộp hồ sơ, kể cả gửi song song |
+| [03](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-03.html) | Thẩm định: duyệt, từ chối, chuyển xét duyệt thủ công |
+| [04](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-04.html) | Ký hợp đồng: đúng chủ hồ sơ, đúng trạng thái, đúng OTP |
+| [05](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-05.html) | Giải ngân: thu phí trước, chuyển tiền sau |
+| [06](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-06.html) | Core Banking trả lời quá chậm |
+| [07](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-07.html) | Core Banking từ chối chuyển tiền và hoàn phí |
 
 Ở các bước có dữ liệu cần đối chiếu, báo cáo kèm câu truy vấn database của Saga hoặc Simulator.
 
