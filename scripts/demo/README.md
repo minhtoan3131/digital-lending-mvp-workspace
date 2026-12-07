@@ -75,6 +75,25 @@ dừng nếu kết quả lệch kỳ vọng.
 - Output ghi sẵn trong `docs/demo/` mang ID của lần chạy lúc ghi. Các ID đó không có trong
   database của bạn, nên muốn tự đối chiếu, hãy tự chạy demo để có ID của riêng bạn.
 
+## Khi demo dừng vì kết quả lệch kỳ vọng
+
+1. Mở báo cáo HTML của lần chạy và tìm bước đầu tiên được đánh dấu **Không đạt**. Đọc phần
+   **Kỳ vọng**, **Thực tế** và **Hướng dẫn xác minh** để xác định lệch ở phản hồi API, trạng thái
+   hồ sơ hay lời gọi sang hệ thống đối tác.
+2. Lấy `correlationId` của bước đang kiểm tra từ báo cáo. Với bước có gọi hệ thống đối tác,
+   tra nhật ký Simulator để biết bên nhận đã thấy lời gọi nào. Thay `ID_CUA_BUOC` bằng ID
+   trong báo cáo.
+
+   ```bash
+   scripts/tools/simulator-journal.sh list --correlation-id ID_CUA_BUOC
+   ```
+
+3. Đối chiếu nhật ký đó với log trong `.local/app-logs/` và các truy vấn database ở bước xác minh.
+   Nếu bước kiểm tra liên quan đến trạng thái tạm thời, dùng kết quả ghi trong báo cáo làm mốc.
+   Khi demo dừng vì xác minh thất bại, dữ liệu của lần chạy được giữ lại để điều tra.
+
+Xem [cách đọc nhật ký Simulator](../tools/README.md) và [vị trí log ứng dụng](../local/README.md).
+
 ## Dữ liệu của demo và cách dọn (làm thủ công)
 
 **Mặc định, demo giữ lại dữ liệu nó tạo ra** để bạn chạy lại các lệnh kiểm tra. Demo **không tự
