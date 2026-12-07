@@ -1,0 +1,1536 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo demo</title>
+<!--
+  Template of the HTML report that every demo script writes (see scripts/demo/lib.sh).
+  The script puts the events of the run in place of the DEMO_DATA marker below, so the report is
+  one file that opens straight from disk, with no server and no outside links.
+
+  The report reads like a document, top to bottom, in one column. Each part and each moment is
+  boxed by a line, and a heading is never larger than its parent. Only the optional blocks (how to
+  read the report, verification commands) are collapsed until the reader opens them.
+-->
+<style>
+:root {
+  --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --code-bg: #f3f5f7;
+  --accent: #0969da;
+  --expected: #0a4fb0; --expected-bg: #eaf2ff; --expected-line: #6ea2f0;
+  --actual: #6b2fa8; --actual-bg: #f5eefc; --actual-line: #b48ae6;
+  --ok: #1a7f37; --ok-bg: #dafbe1; --bad: #cf222e; --bad-bg: #ffebe9;
+  --note-bg: #fff8c5; --note-fg: #6b4f00; --mark-bg: #fff1a8; --mark-fg: #5c3c00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1419; --fg: #e6edf3; --muted: #9da7b3; --border: #30363d; --code-bg: #1b2129;
+    --accent: #4493f8;
+    --expected: #8cb8ff; --expected-bg: #13233d; --expected-line: #3a6fc4;
+    --actual: #d2a8ff; --actual-bg: #261a38; --actual-line: #8957c7;
+    --ok: #56d364; --ok-bg: #12301b; --bad: #ff7b72; --bad-bg: #3d1614;
+    --note-bg: #332b0f; --note-fg: #f0d684; --mark-bg: #4a3d0a; --mark-fg: #ffe58a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 17px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 96px; }
+code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; }
+a { color: var(--accent); }
+/* Heading sizes go down with depth: title, part, moment, block, label. */
+h1 { font-size: 30px; line-height: 1.3; margin: 0 0 8px; }
+h2 { font-size: 24px; line-height: 1.35; margin: 0 0 14px; }
+h3 { font-size: 20px; line-height: 1.4; margin: 0 0 12px; }
+h4 { font-size: 17.5px; margin: 28px 0 8px; }
+.part { border-top: 2px solid var(--border); margin-top: 32px; padding-top: 22px; }
+.step { margin-top: 28px; }
+.step + .step { border-top: 1px dashed var(--border); padding-top: 24px; }
+.step > .body { border-left: 3px solid var(--border); padding-left: 18px; }
+.step > .body > :first-child { margin-top: 0; }
+p { margin: 10px 0; }
+ul, ol { margin: 8px 0 16px; padding-left: 28px; }
+li { margin: 4px 0; }
+li > ul { margin: 4px 0; }
+.meta { color: var(--muted); margin: 0 0 12px; }
+.status { font-weight: 700; padding: 10px 14px; border-radius: 8px; margin: 12px 0 24px; }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.bad { background: var(--bad-bg); color: var(--bad); }
+details { border: 1px solid var(--border); border-radius: 8px; padding: 0 16px; margin: 16px 0; }
+summary { cursor: pointer; font-weight: 700; font-size: 16px; padding: 10px 0; }
+details[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.field-label { font-weight: 700; font-size: 16px; margin: 16px 0 6px; }
+.field-label.expected { color: var(--expected); }
+.field-label.actual { color: var(--actual); }
+pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; margin: 6px 0 12px;
+  white-space: pre-wrap; word-break: break-word; }
+pre.cmd { position: relative; padding-right: 96px; }
+pre.expected { background: var(--expected-bg); border-left: 4px solid var(--expected-line); }
+pre.actual { background: var(--actual-bg); border-left: 4px solid var(--actual-line); }
+.copy { position: absolute; top: 10px; right: 10px; border: 1px solid var(--border); background: var(--bg);
+  color: var(--fg); border-radius: 6px; font: 14px/1.4 inherit; padding: 4px 12px; cursor: pointer; }
+.result-wrap { margin: 6px 0 12px; padding: 4px 0 4px 14px; border-left: 4px solid; overflow-x: auto; }
+.result-wrap.expected { border-color: var(--expected-line); }
+.result-wrap.actual { border-color: var(--actual-line); }
+.result-wrap:not(.expected):not(.actual) { border: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+td, td span { font-size: 13px; }
+th, td { border: 1px solid var(--border); padding: 6px 7px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
+td { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+td.long { white-space: normal; overflow-wrap: anywhere; min-width: 13ch; }
+.result-wrap.expected td { color: var(--expected); background: var(--expected-bg); }
+.result-wrap.actual td { color: var(--actual); background: var(--actual-bg); }
+td.num { text-align: right; }
+td.mismatch, .result-wrap.actual td.mismatch { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+.rows { color: var(--muted); font-size: 15px; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.placeholder { font-style: italic; }
+.filled { background: var(--actual-bg); color: var(--actual); border-radius: 4px; padding: 0 3px;
+  outline: 1px solid var(--actual-line); }
+.empty { color: var(--muted); }
+.line-bad { background: var(--bad-bg); color: var(--bad); font-weight: 700; display: inline-block; width: 100%; }
+.verdict { display: inline-block; font-weight: 700; font-size: 16px; padding: 6px 14px; border-radius: 8px; margin: 8px 0; }
+.verdict.ok { background: var(--ok-bg); color: var(--ok); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); }
+.diffs { color: var(--bad); }
+.note { color: var(--muted); }
+.fail { background: var(--bad-bg); color: var(--bad); font-weight: 700; padding: 10px 14px; border-radius: 8px; }
+.action { background: var(--note-bg); color: var(--note-fg); padding: 8px 12px; border-radius: 6px; margin: 12px 0; }
+.check { color: var(--ok); margin: 4px 0; }
+.w-expected, .w-actual, .w-ok, .w-bad { font-weight: 700; }
+.w-expected { color: var(--expected); }
+.w-actual { color: var(--actual); }
+.w-ok { color: var(--ok); }
+.w-bad { color: var(--bad); }
+mark { background: var(--mark-bg); color: var(--mark-fg); font-weight: 700; border-radius: 4px; padding: 0 4px; }
+.script-path { background: var(--mark-bg); color: var(--mark-fg); font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+.sequence { width: 100%; height: auto; display: block; font-size: 13px; }
+.sequence text { fill: var(--fg); }
+.sequence .head { fill: var(--code-bg); stroke: var(--border); }
+.sequence .name { font-weight: 700; font-size: 14px; }
+.sequence .small { fill: var(--muted); font-size: 12px; }
+.sequence .life { stroke: var(--border); stroke-width: 1.5; }
+.sequence .arrow { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.sequence .answer { stroke-dasharray: 6 4; }
+.sequence .tip { fill: var(--fg); }
+.sequence .lost { stroke: var(--bad); }
+.sequence .note-box { fill: var(--note-bg); stroke: var(--note-fg); stroke-width: .6; }
+.sequence .note-text { fill: var(--note-fg); }
+.sequence .band { fill: var(--bg); stroke: var(--fg); stroke-width: .8; }
+.sequence .bold { font-weight: 700; }
+.sequence .msg { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+footer { margin-top: 48px; color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script>
+window.DEMO_EVENTS = [
+  {
+    "type": "run",
+    "id": "06-20261207-225044",
+    "demo": "06-core-unknown-outcome-recovery.sh",
+    "startedAt": "2026-12-07 22:50:44 +0700"
+  },
+  {
+    "type": "title",
+    "text": "Demo hệ thống xử lý khi Core Banking trả lời quá chậm",
+    "summary": ""
+  },
+  {
+    "type": "list",
+    "title": "Kịch bản tình huống",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Khách hàng có hồ sơ vay 50.000.000 VND đã được duyệt và đã ký hợp đồng, rồi yêu cầu giải ngân.",
+        "sub": []
+      },
+      {
+        "text": "Saga thu phí, rồi gửi lệnh chuyển tiền sang Core Banking và chỉ chờ Core Banking trả lời 2 giây.",
+        "sub": []
+      },
+      {
+        "text": "Core Banking thực hiện ngay nhưng 5 giây sau mới trả lời Saga. Hết 2 giây, Saga không biết Core Banking đã thực hiện hay chưa.",
+        "sub": []
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Xử lý sai thường gặp",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Coi hết giờ chờ là thất bại và báo khách hàng giải ngân không thành công.",
+        "sub": [
+          "Thực tế tiền đã chuyển: hồ sơ ghi thất bại trong khi khách hàng đã nhận tiền."
+        ]
+      },
+      {
+        "text": "Tự động gửi lại lệnh chuyển tiền (retry) cho chắc.",
+        "sub": [
+          "Lệnh đầu đã thành công, nên khách hàng nhận tiền hai lần."
+        ]
+      },
+      {
+        "text": "Gửi lại lệnh với mã tham chiếu mới.",
+        "sub": [
+          "Core Banking không nhận ra đây là lệnh cũ, nên vẫn chuyển tiền lần hai."
+        ]
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Xử lý đúng (kỳ vọng)",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Saga ghi \"chưa rõ kết quả\" (CORE_TIMEOUT_UNKNOWN), không ghi thất bại. Khách hàng vẫn thấy \"đang giải ngân\".",
+        "sub": []
+      },
+      {
+        "text": "Saga không gửi lại lệnh chuyển tiền, mà hỏi Core Banking trạng thái của chính lệnh đã gửi, bằng mã tham chiếu cũ.",
+        "sub": []
+      },
+      {
+        "text": "Khi Core Banking xác nhận đã chuyển, Saga ghi hoàn tất cùng mã giao dịch Core Banking cấp.",
+        "sub": []
+      },
+      {
+        "text": "Phía Core Banking chỉ có đúng một giao dịch cho lần giải ngân này.",
+        "sub": []
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Tổng quan cách làm của script",
+    "numbered": true,
+    "items": [
+      {
+        "text": "Chuẩn bị một hồ sơ đã được duyệt và đã ký hợp đồng.",
+        "sub": []
+      },
+      {
+        "text": "Bật lỗi giả lập CORE_UNKNOWN_OUTCOME trên Simulator. Từ lúc này, Core Banking chuyển tiền ngay khi nhận lệnh nhưng 5 giây sau mới trả lời.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 1: gửi yêu cầu giải ngân tới BFF. Ngay khi Saga hết 2 giây chờ, đọc database của Saga và của Simulator.",
+        "sub": [
+          "Hai bên lệch nhau: Saga chưa biết kết quả, còn Core Banking đã chuyển tiền."
+        ]
+      },
+      {
+        "text": "Thời điểm 2: chờ tới khi hồ sơ được giải ngân, rồi đọc nhật ký của Simulator và đối chiếu lại hai database.",
+        "sub": [
+          "Nhật ký cho thấy lệnh chuyển tiền chỉ được gửi một lần; mã giao dịch Saga lưu khớp với Core Banking."
+        ]
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "text": "Báo cáo kết quả và tiến trình demo"
+  },
+  {
+    "type": "step",
+    "number": null,
+    "text": "Chuẩn bị"
+  },
+  {
+    "type": "item",
+    "text": "1. Script nộp một hồ sơ 50.000.000 VND, chờ hồ sơ được duyệt rồi ký hợp đồng bằng OTP (không in request)"
+  },
+  {
+    "type": "note",
+    "text": "Hồ sơ đã sẵn sàng giải ngân. Mã hồ sơ (loanApplicationId): ce65ab0c-a4d9-4aae-8f4c-79fb216d101f"
+  },
+  {
+    "type": "verify",
+    "label": "hồ sơ chuẩn bị trong Saga",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id, a.requested_amount, a.approved_amount, a.contract_signed, a.contract_version, d.document_id FROM loan_application a JOIN loan_document_reference d ON d.loan_application_id = a.id WHERE a.id = 'ce65ab0c-a4d9-4aae-8f4c-79fb216d101f'\"",
+    "filled": [
+      {
+        "value": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+        "source": "loanApplicationId của hồ sơ tạo ở phần Chuẩn bị"
+      },
+      {
+        "value": "DMS-OBJ-1fd3e85066f249ba881b00bdd1873a2c",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "approved_amount 50.000.000: hồ sơ đã được duyệt đủ số tiền xin vay.",
+      "contract_signed t (true), contract_version 1.0: hợp đồng đã ký.",
+      "document_id: chứng từ thu nhập đã upload được gắn với hồ sơ."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "requested_amount",
+        "approved_amount",
+        "contract_signed",
+        "contract_version",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "50000000",
+          "50000000",
+          "t",
+          "1.0",
+          "DMS-OBJ-1fd3e85066f249ba881b00bdd1873a2c"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | approved_amount | contract_signed | contract_version |               document_id                \n--------------------------------------+------------------+-----------------+-----------------+------------------+------------------------------------------\n ce65ab0c-a4d9-4aae-8f4c-79fb216d101f |         50000000 |        50000000 | t               | 1.0              | DMS-OBJ-1fd3e85066f249ba881b00bdd1873a2c\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "requested_amount",
+        "approved_amount",
+        "contract_signed",
+        "contract_version",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "50000000",
+          "50000000",
+          "t",
+          "1.0",
+          "DMS-OBJ-1fd3e85066f249ba881b00bdd1873a2c"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | approved_amount | contract_signed | contract_version |               document_id                \n--------------------------------------+------------------+-----------------+-----------------+------------------+------------------------------------------\n ce65ab0c-a4d9-4aae-8f4c-79fb216d101f |         50000000 |        50000000 | t               | 1.0              | DMS-OBJ-1fd3e85066f249ba881b00bdd1873a2c\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "item",
+    "text": "2. Script bật lỗi giả lập CORE_UNKNOWN_OUTCOME trên Simulator"
+  },
+  {
+    "type": "note",
+    "text": "Lúc này Simulator ở trạng thái: Core Banking chuyển tiền ngay khi nhận lệnh, nhưng 5 giây sau mới trả lời."
+  },
+  {
+    "type": "verify",
+    "label": "lỗi giả lập đang bật trên Simulator",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT active_profile, updated_at FROM simulator_fault_profile WHERE profile_key = 'ACTIVE'\"",
+    "filled": [],
+    "why": [
+      "Simulator đọc active_profile mỗi khi nhận một lệnh.",
+      "CORE_UNKNOWN_OUTCOME: lệnh chuyển tiền được Core Banking thực hiện ngay, nhưng câu trả lời bị giữ 5 giây."
+    ],
+    "expected": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "CORE_UNKNOWN_OUTCOME",
+          "<thời điểm script bật lỗi giả lập>"
+        ]
+      ],
+      "text": "    active_profile    |             updated_at             \n----------------------+------------------------------------\n CORE_UNKNOWN_OUTCOME | <thời điểm script bật lỗi giả lập>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "CORE_UNKNOWN_OUTCOME",
+          "2026-12-07 15:50:47.810204+00"
+        ]
+      ],
+      "text": "    active_profile    |          updated_at           \n----------------------+-------------------------------\n CORE_UNKNOWN_OUTCOME | 2026-12-07 15:50:47.810204+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 1,
+    "text": "Core Banking chuyển tiền nhưng trả lời quá muộn"
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications/ce65ab0c-a4d9-4aae-8f4c-79fb216d101f/disbursements",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>",
+      "X-Idempotency-Key: 2c4e7735-8b9c-42c9-8b6f-1a5e1ce164a3"
+    ],
+    "body": {
+      "approvedAmount": 50000000
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 202,
+    "reason": "Accepted",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+        "disbursementTransactionId": "cf2a769c-6620-4f5a-b87f-598b12ddec4f",
+        "applicationStatus": "DISBURSING",
+        "acceptedAt": "2026-12-07T15:50:48.483887Z"
+      },
+      "meta": {
+        "correlationId": "ee46efa5-6619-43f8-a917-e961e8e19f9b",
+        "idempotencyReplayed": false
+      }
+    },
+    "check": {
+      "status": 202,
+      "reason": "Accepted",
+      "body": {
+        "data": {
+          "loanApplicationId": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "disbursementTransactionId": "<UUID do Saga tạo cho giao dịch giải ngân>",
+          "applicationStatus": "DISBURSING",
+          "acceptedAt": "<thời điểm BFF nhận yêu cầu>"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "idempotencyReplayed": false
+        }
+      },
+      "why": [
+        "202 Accepted: BFF đã nhận yêu cầu và chuyển sang Saga. Saga thu phí và chuyển tiền ở nền, nên BFF trả lời ngay, không chờ Core Banking.",
+        "applicationStatus DISBURSING: hồ sơ đang giải ngân.",
+        "disbursementTransactionId: mã giao dịch giải ngân trong Saga. Script dùng mã này để tra database ở dưới.",
+        "idempotencyReplayed false: đây là lần gửi đầu tiên của request này, không phải kết quả cũ được trả lại."
+      ],
+      "filled": [
+        {
+          "value": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "source": "loanApplicationId của hồ sơ tạo ở phần Chuẩn bị"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "note",
+    "text": "Script chờ worker của Saga gửi lệnh chuyển tiền và hết 2 giây chờ Core Banking. Trong lúc chờ, script đọc trạng thái giao dịch trong database của Saga mỗi 0,5 giây."
+  },
+  {
+    "type": "verify",
+    "label": "giao dịch giải ngân trong Saga, ngay sau khi hết giờ chờ",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, core_trace_no, core_reference_no, updated_at, next_attempt_at FROM disbursement_transaction WHERE id = 'cf2a769c-6620-4f5a-b87f-598b12ddec4f'\"",
+    "filled": [
+      {
+        "value": "cf2a769c-6620-4f5a-b87f-598b12ddec4f",
+        "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 1"
+      }
+    ],
+    "why": [
+      "execution_status CORE_TIMEOUT_UNKNOWN: Saga đã gửi lệnh chuyển tiền nhưng hết 2 giây không có câu trả lời, nên ghi \"chưa rõ kết quả\", không ghi thất bại (FAILED).",
+      "core_trace_no: mã tham chiếu Saga tự tạo và gửi kèm lệnh chuyển tiền. Saga sẽ dùng lại đúng mã này để hỏi Core Banking.",
+      "core_reference_no trống: đây là mã giao dịch Core Banking cấp khi trả lời. Saga chưa nhận được câu trả lời nên chưa có.",
+      "next_attempt_at: lúc worker xử lý tiếp giao dịch này."
+    ],
+    "expected": {
+      "header": [
+        "execution_status",
+        "core_trace_no",
+        "core_reference_no",
+        "updated_at",
+        "next_attempt_at"
+      ],
+      "rows": [
+        [
+          "CORE_TIMEOUT_UNKNOWN",
+          "<UUID mã tham chiếu Saga tạo>",
+          "",
+          "<thời điểm hết giờ chờ>",
+          "<thời điểm 5 giây sau updated_at>"
+        ]
+      ],
+      "text": "   execution_status   |         core_trace_no         | core_reference_no |       updated_at        |          next_attempt_at          \n----------------------+-------------------------------+-------------------+-------------------------+-----------------------------------\n CORE_TIMEOUT_UNKNOWN | <UUID mã tham chiếu Saga tạo> |                   | <thời điểm hết giờ chờ> | <thời điểm 5 giây sau updated_at>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "execution_status",
+        "core_trace_no",
+        "core_reference_no",
+        "updated_at",
+        "next_attempt_at"
+      ],
+      "rows": [
+        [
+          "CORE_TIMEOUT_UNKNOWN",
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "",
+          "2026-12-07 15:50:50.698874+00",
+          "2026-12-07 15:50:55.698874+00"
+        ]
+      ],
+      "text": "   execution_status   |            core_trace_no             | core_reference_no |          updated_at           |        next_attempt_at        \n----------------------+--------------------------------------+-------------------+-------------------------------+-------------------------------\n CORE_TIMEOUT_UNKNOWN | d7add127-7336-4476-9ae9-e94161706cfa |                   | 2026-12-07 15:50:50.698874+00 | 2026-12-07 15:50:55.698874+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "note",
+    "text": "Script đọc hồ sơ qua BFF, như khách hàng mở ứng dụng lúc này."
+  },
+  {
+    "type": "request",
+    "method": "GET",
+    "path": "/api/v1/loan-applications/ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": null,
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 200,
+    "reason": "OK",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+        "productCode": "CONSUMER_CASH_LOAN_V1",
+        "requestedAmount": 50000000,
+        "approvedAmount": 50000000,
+        "currency": "VND",
+        "termMonths": 24,
+        "loanPurpose": "Sửa nhà",
+        "applicationStatus": "DISBURSING",
+        "contractSigned": true,
+        "submittedAt": "2026-12-07T15:50:45.988346Z",
+        "updatedAt": "2026-12-07T15:50:48.483887Z",
+        "disbursementTransactionId": "cf2a769c-6620-4f5a-b87f-598b12ddec4f"
+      },
+      "meta": {
+        "correlationId": "fbea97d7-ac0e-4ade-ab4a-e83802d4f1e6",
+        "timestamp": "2026-12-07T15:50:51.898165Z"
+      }
+    },
+    "check": {
+      "status": 200,
+      "reason": "OK",
+      "body": {
+        "data": {
+          "loanApplicationId": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "productCode": "CONSUMER_CASH_LOAN_V1",
+          "requestedAmount": 50000000,
+          "approvedAmount": 50000000,
+          "currency": "VND",
+          "termMonths": 24,
+          "loanPurpose": "Sửa nhà",
+          "applicationStatus": "DISBURSING",
+          "contractSigned": true,
+          "submittedAt": "<thời điểm nộp hồ sơ>",
+          "updatedAt": "<thời điểm cập nhật hồ sơ>",
+          "disbursementTransactionId": "cf2a769c-6620-4f5a-b87f-598b12ddec4f"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "applicationStatus DISBURSING: Saga chưa biết kết quả, nên khách hàng vẫn thấy hồ sơ đang giải ngân, không thấy báo thất bại."
+      ],
+      "filled": [
+        {
+          "value": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "source": "loanApplicationId của hồ sơ tạo ở phần Chuẩn bị"
+        },
+        {
+          "value": "cf2a769c-6620-4f5a-b87f-598b12ddec4f",
+          "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 1"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "trạng thái hồ sơ trong Saga ở Thời điểm 1",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = 'ce65ab0c-a4d9-4aae-8f4c-79fb216d101f'\"",
+    "filled": [
+      {
+        "value": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+        "source": "loanApplicationId của hồ sơ tạo ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "application_status DISBURSING: Saga lưu đúng trạng thái mà BFF vừa trả về."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "application_status",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "DISBURSING",
+          "<thời điểm cập nhật hồ sơ>"
+        ]
+      ],
+      "text": "                  id                  | application_status |         updated_at         \n--------------------------------------+--------------------+----------------------------\n ce65ab0c-a4d9-4aae-8f4c-79fb216d101f | DISBURSING         | <thời điểm cập nhật hồ sơ>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "application_status",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "DISBURSING",
+          "2026-12-07 15:50:48.483887+00"
+        ]
+      ],
+      "text": "                  id                  | application_status |          updated_at           \n--------------------------------------+--------------------+-------------------------------\n ce65ab0c-a4d9-4aae-8f4c-79fb216d101f | DISBURSING         | 2026-12-07 15:50:48.483887+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "giao dịch phía Core Banking có mã tham chiếu Saga đã gửi",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT client_transaction_ref, host_transaction_id, transaction_status, transaction_amount, booked_at FROM simulator_core_transaction WHERE client_transaction_ref = 'd7add127-7336-4476-9ae9-e94161706cfa'\"",
+    "filled": [
+      {
+        "value": "d7add127-7336-4476-9ae9-e94161706cfa",
+        "source": "core_trace_no của giao dịch trong Saga ở Thời điểm 1"
+      }
+    ],
+    "why": [
+      "client_transaction_ref là mã tham chiếu Saga gửi kèm lệnh (core_trace_no ở trên). Có dòng này nghĩa là Core Banking đã nhận lệnh.",
+      "transaction_status BOOKED: Core Banking đã chuyển tiền. Đây chính là điều Saga chưa biết.",
+      "host_transaction_id: mã giao dịch Core Banking cấp. Saga chỉ có mã này khi hỏi lại thành công.",
+      "booked_at sớm hơn updated_at của giao dịch trong Saga ở trên: tiền đã chuyển trước khi Saga hết giờ chờ."
+    ],
+    "expected": {
+      "header": [
+        "client_transaction_ref",
+        "host_transaction_id",
+        "transaction_status",
+        "transaction_amount",
+        "booked_at"
+      ],
+      "rows": [
+        [
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "<mã giao dịch Core Banking cấp>",
+          "BOOKED",
+          "50000000",
+          "<thời điểm chuyển tiền xong>"
+        ]
+      ],
+      "text": "        client_transaction_ref        |       host_transaction_id       | transaction_status | transaction_amount |          booked_at           \n--------------------------------------+---------------------------------+--------------------+--------------------+------------------------------\n d7add127-7336-4476-9ae9-e94161706cfa | <mã giao dịch Core Banking cấp> | BOOKED             |           50000000 | <thời điểm chuyển tiền xong>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "client_transaction_ref",
+        "host_transaction_id",
+        "transaction_status",
+        "transaction_amount",
+        "booked_at"
+      ],
+      "rows": [
+        [
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "CORE-3faae8723f7b4112",
+          "BOOKED",
+          "50000000",
+          "2026-12-07 15:50:48.705057+00"
+        ]
+      ],
+      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount |           booked_at           \n--------------------------------------+-----------------------+--------------------+--------------------+-------------------------------\n d7add127-7336-4476-9ae9-e94161706cfa | CORE-3faae8723f7b4112 | BOOKED             |           50000000 | 2026-12-07 15:50:48.705057+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 2,
+    "text": "Saga hỏi lại trạng thái, không gửi lại lệnh chuyển tiền"
+  },
+  {
+    "type": "request",
+    "method": "GET",
+    "path": "/api/v1/loan-applications/ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": null,
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 200,
+    "reason": "OK",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+        "productCode": "CONSUMER_CASH_LOAN_V1",
+        "requestedAmount": 50000000,
+        "approvedAmount": 50000000,
+        "currency": "VND",
+        "termMonths": 24,
+        "loanPurpose": "Sửa nhà",
+        "applicationStatus": "DISBURSED",
+        "contractSigned": true,
+        "submittedAt": "2026-12-07T15:50:45.988346Z",
+        "updatedAt": "2026-12-07T15:50:55.883417Z",
+        "disbursementTransactionId": "cf2a769c-6620-4f5a-b87f-598b12ddec4f"
+      },
+      "meta": {
+        "correlationId": "02bbc7d3-b0d4-4243-bfc1-1900e5afd776",
+        "timestamp": "2026-12-07T15:50:56.098822Z"
+      }
+    },
+    "check": {
+      "status": 200,
+      "reason": "OK",
+      "body": {
+        "data": {
+          "loanApplicationId": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "productCode": "CONSUMER_CASH_LOAN_V1",
+          "requestedAmount": 50000000,
+          "approvedAmount": 50000000,
+          "currency": "VND",
+          "termMonths": 24,
+          "loanPurpose": "Sửa nhà",
+          "applicationStatus": "DISBURSED",
+          "contractSigned": true,
+          "submittedAt": "<thời điểm nộp hồ sơ>",
+          "updatedAt": "<thời điểm cập nhật hồ sơ>",
+          "disbursementTransactionId": "cf2a769c-6620-4f5a-b87f-598b12ddec4f"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "applicationStatus DISBURSED: hồ sơ chỉ chuyển sang đã giải ngân khi Saga ghi giao dịch giải ngân là COMPLETED."
+      ],
+      "filled": [
+        {
+          "value": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "source": "loanApplicationId của hồ sơ tạo ở phần Chuẩn bị"
+        },
+        {
+          "value": "cf2a769c-6620-4f5a-b87f-598b12ddec4f",
+          "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 1"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "trạng thái hồ sơ trong Saga ở Thời điểm 2",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = 'ce65ab0c-a4d9-4aae-8f4c-79fb216d101f'\"",
+    "filled": [
+      {
+        "value": "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+        "source": "loanApplicationId của hồ sơ tạo ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "application_status DISBURSED: Saga lưu đúng trạng thái mà BFF vừa trả về."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "application_status",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "DISBURSED",
+          "<thời điểm cập nhật hồ sơ>"
+        ]
+      ],
+      "text": "                  id                  | application_status |         updated_at         \n--------------------------------------+--------------------+----------------------------\n ce65ab0c-a4d9-4aae-8f4c-79fb216d101f | DISBURSED          | <thời điểm cập nhật hồ sơ>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "application_status",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "ce65ab0c-a4d9-4aae-8f4c-79fb216d101f",
+          "DISBURSED",
+          "2026-12-07 15:50:55.883417+00"
+        ]
+      ],
+      "text": "                  id                  | application_status |          updated_at           \n--------------------------------------+--------------------+-------------------------------\n ce65ab0c-a4d9-4aae-8f4c-79fb216d101f | DISBURSED          | 2026-12-07 15:50:55.883417+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "nhật ký các lệnh Simulator nhận được trong lần giải ngân này",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'ee46efa5-6619-43f8-a917-e961e8e19f9b' ORDER BY recorded_at\"",
+    "filled": [
+      {
+        "value": "ee46efa5-6619-43f8-a917-e961e8e19f9b",
+        "source": "meta.correlationId trong response BFF trả về ở Thời điểm 1"
+      },
+      {
+        "value": "d7add127-7336-4476-9ae9-e94161706cfa",
+        "source": "core_trace_no của giao dịch trong Saga ở Thời điểm 1"
+      }
+    ],
+    "why": [
+      "Bảng nhật ký này do Simulator tự ghi khi nhận lệnh. Saga không ghi vào bảng này.",
+      "FEE_COLLECT: lệnh thu phí. Saga thu phí trước khi chuyển tiền.",
+      "CORE_POST: lệnh chuyển tiền. Chỉ có một dòng CORE_POST nghĩa là lệnh chuyển tiền chỉ được gửi một lần. SUCCESS vì Core Banking đã thực hiện, chỉ là câu trả lời tới Saga quá muộn.",
+      "CORE_STATUS_GET: lệnh hỏi trạng thái, chỉ đọc, không chuyển tiền. Cùng operation_id với CORE_POST nghĩa là Saga hỏi đúng lệnh đã gửi.",
+      "recorded_at của CORE_STATUS_GET cách CORE_POST khoảng 7 giây: 2 giây chờ, cộng 5 giây tới next_attempt_at."
+    ],
+    "expected": {
+      "header": [
+        "call_name",
+        "operation_id",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "FEE_COLLECT",
+          "<UUID của lệnh thu phí>",
+          "SUCCESS",
+          "<thời điểm thu phí>"
+        ],
+        [
+          "CORE_POST",
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "SUCCESS",
+          "<thời điểm nhận lệnh chuyển tiền>"
+        ],
+        [
+          "CORE_STATUS_GET",
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "SUCCESS",
+          "<thời điểm nhận lệnh hỏi trạng thái>"
+        ]
+      ],
+      "text": "    call_name    |             operation_id             | result_status |             recorded_at              \n-----------------+--------------------------------------+---------------+--------------------------------------\n FEE_COLLECT     | <UUID của lệnh thu phí>              | SUCCESS       | <thời điểm thu phí>\n CORE_POST       | d7add127-7336-4476-9ae9-e94161706cfa | SUCCESS       | <thời điểm nhận lệnh chuyển tiền>\n CORE_STATUS_GET | d7add127-7336-4476-9ae9-e94161706cfa | SUCCESS       | <thời điểm nhận lệnh hỏi trạng thái>\n(3 rows)"
+    },
+    "actual": {
+      "header": [
+        "call_name",
+        "operation_id",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "FEE_COLLECT",
+          "6bbce755-627e-42eb-9085-12cb7cb65926",
+          "SUCCESS",
+          "2026-12-07 15:50:48.672468+00"
+        ],
+        [
+          "CORE_POST",
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "SUCCESS",
+          "2026-12-07 15:50:48.707088+00"
+        ],
+        [
+          "CORE_STATUS_GET",
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "SUCCESS",
+          "2026-12-07 15:50:55.877992+00"
+        ]
+      ],
+      "text": "    call_name    |             operation_id             | result_status |          recorded_at          \n-----------------+--------------------------------------+---------------+-------------------------------\n FEE_COLLECT     | 6bbce755-627e-42eb-9085-12cb7cb65926 | SUCCESS       | 2026-12-07 15:50:48.672468+00\n CORE_POST       | d7add127-7336-4476-9ae9-e94161706cfa | SUCCESS       | 2026-12-07 15:50:48.707088+00\n CORE_STATUS_GET | d7add127-7336-4476-9ae9-e94161706cfa | SUCCESS       | 2026-12-07 15:50:55.877992+00\n(3 rows)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "giao dịch giải ngân trong Saga, sau khi hoàn tất",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, core_trace_no, core_reference_no, updated_at, next_attempt_at FROM disbursement_transaction WHERE id = 'cf2a769c-6620-4f5a-b87f-598b12ddec4f'\"",
+    "filled": [
+      {
+        "value": "cf2a769c-6620-4f5a-b87f-598b12ddec4f",
+        "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 1"
+      },
+      {
+        "value": "d7add127-7336-4476-9ae9-e94161706cfa",
+        "source": "core_trace_no của giao dịch trong Saga ở Thời điểm 1"
+      },
+      {
+        "value": "CORE-3faae8723f7b4112",
+        "source": "host_transaction_id phía Core Banking ở Thời điểm 1"
+      }
+    ],
+    "why": [
+      "Cùng câu truy vấn với lần xác minh giao dịch trong Saga ở Thời điểm 1, chạy lại sau khi hồ sơ được giải ngân.",
+      "execution_status COMPLETED: Saga ghi hoàn tất sau khi Core Banking xác nhận đã chuyển tiền.",
+      "core_trace_no không đổi: Saga không tạo lệnh chuyển tiền mới.",
+      "core_reference_no bằng host_transaction_id phía Core Banking: Saga lưu đúng mã giao dịch Core Banking cấp.",
+      "next_attempt_at trống: giao dịch đã xong, worker không còn việc gì với nó."
+    ],
+    "expected": {
+      "header": [
+        "execution_status",
+        "core_trace_no",
+        "core_reference_no",
+        "updated_at",
+        "next_attempt_at"
+      ],
+      "rows": [
+        [
+          "COMPLETED",
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "CORE-3faae8723f7b4112",
+          "<thời điểm hoàn tất>",
+          ""
+        ]
+      ],
+      "text": " execution_status |            core_trace_no             |   core_reference_no   |      updated_at      | next_attempt_at \n------------------+--------------------------------------+-----------------------+----------------------+-----------------\n COMPLETED        | d7add127-7336-4476-9ae9-e94161706cfa | CORE-3faae8723f7b4112 | <thời điểm hoàn tất> | \n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "execution_status",
+        "core_trace_no",
+        "core_reference_no",
+        "updated_at",
+        "next_attempt_at"
+      ],
+      "rows": [
+        [
+          "COMPLETED",
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "CORE-3faae8723f7b4112",
+          "2026-12-07 15:50:55.883417+00",
+          ""
+        ]
+      ],
+      "text": " execution_status |            core_trace_no             |   core_reference_no   |          updated_at           | next_attempt_at \n------------------+--------------------------------------+-----------------------+-------------------------------+-----------------\n COMPLETED        | d7add127-7336-4476-9ae9-e94161706cfa | CORE-3faae8723f7b4112 | 2026-12-07 15:50:55.883417+00 | \n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "giao dịch phía Core Banking, sau khi hoàn tất",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT client_transaction_ref, host_transaction_id, transaction_status, transaction_amount, booked_at FROM simulator_core_transaction WHERE client_transaction_ref = 'd7add127-7336-4476-9ae9-e94161706cfa'\"",
+    "filled": [
+      {
+        "value": "d7add127-7336-4476-9ae9-e94161706cfa",
+        "source": "core_trace_no của giao dịch trong Saga ở Thời điểm 1"
+      },
+      {
+        "value": "CORE-3faae8723f7b4112",
+        "source": "host_transaction_id phía Core Banking ở Thời điểm 1"
+      },
+      {
+        "value": "2026-12-07 15:50:48.705057+00",
+        "source": "booked_at phía Core Banking ở Thời điểm 1"
+      }
+    ],
+    "why": [
+      "Cùng câu truy vấn với lần xác minh phía Core Banking ở Thời điểm 1, và kết quả giống hệt: vẫn một dòng, Core Banking không nhận thêm lệnh chuyển tiền nào."
+    ],
+    "expected": {
+      "header": [
+        "client_transaction_ref",
+        "host_transaction_id",
+        "transaction_status",
+        "transaction_amount",
+        "booked_at"
+      ],
+      "rows": [
+        [
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "CORE-3faae8723f7b4112",
+          "BOOKED",
+          "50000000",
+          "2026-12-07 15:50:48.705057+00"
+        ]
+      ],
+      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount |           booked_at           \n--------------------------------------+-----------------------+--------------------+--------------------+-------------------------------\n d7add127-7336-4476-9ae9-e94161706cfa | CORE-3faae8723f7b4112 | BOOKED             |           50000000 | 2026-12-07 15:50:48.705057+00\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "client_transaction_ref",
+        "host_transaction_id",
+        "transaction_status",
+        "transaction_amount",
+        "booked_at"
+      ],
+      "rows": [
+        [
+          "d7add127-7336-4476-9ae9-e94161706cfa",
+          "CORE-3faae8723f7b4112",
+          "BOOKED",
+          "50000000",
+          "2026-12-07 15:50:48.705057+00"
+        ]
+      ],
+      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount |           booked_at           \n--------------------------------------+-----------------------+--------------------+--------------------+-------------------------------\n d7add127-7336-4476-9ae9-e94161706cfa | CORE-3faae8723f7b4112 | BOOKED             |           50000000 | 2026-12-07 15:50:48.705057+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "timeline",
+    "caption": "Dòng thời gian, ghép từ dữ liệu trong database của lần chạy này (giờ UTC):",
+    "header": [
+      "giờ",
+      "nguồn",
+      "sự kiện"
+    ],
+    "rows": [
+      [
+        "15:50:48.705",
+        "Core Banking (booked_at)",
+        "chuyển tiền xong, chưa trả lời Saga"
+      ],
+      [
+        "15:50:50.698",
+        "Saga (updated_at)",
+        "hết giờ chờ, ghi CORE_TIMEOUT_UNKNOWN"
+      ],
+      [
+        "15:50:55.877",
+        "nhật ký của Simulator (recorded_at)",
+        "Saga hỏi trạng thái (CORE_STATUS_GET)"
+      ],
+      [
+        "15:50:55.883",
+        "Saga (updated_at)",
+        "ghi COMPLETED với mã của Core Banking"
+      ]
+    ]
+  },
+  {
+    "type": "sequence",
+    "title": "Sơ đồ tuần tự của demo",
+    "lines": [
+      "participants: Script|ứng dụng di động; BFF; Saga; Simulator|Core Banking, thu phí",
+      "== Chuẩn bị",
+      "note Script,Saga: Hồ sơ 50.000.000 VND đã được duyệt và đã ký hợp đồng",
+      "Script -> Simulator: Bật lỗi giả lập CORE_UNKNOWN_OUTCOME",
+      "== Thời điểm 1 · Core Banking chuyển tiền nhưng trả lời quá muộn",
+      "Script -> BFF: Yêu cầu giải ngân",
+      "BFF -> Saga: Chuyển yêu cầu giải ngân",
+      "Saga --> BFF: Đã nhận yêu cầu",
+      "BFF --> Script: 202, DISBURSING",
+      "Saga -> Simulator: Thu phí",
+      "Simulator --> Saga: Thu phí thành công",
+      "Saga -> Simulator: Lệnh chuyển tiền (core_trace_no)",
+      "note Simulator: Chuyển tiền ngay, ghi BOOKED",
+      "note Saga: Hết 2 giây không có trả lời, ghi CORE_TIMEOUT_UNKNOWN",
+      "Script -> BFF: Đọc hồ sơ",
+      "BFF -> Saga: Đọc hồ sơ",
+      "Saga --> BFF: DISBURSING",
+      "BFF --> Script: 200, DISBURSING",
+      "Simulator --x Saga: Trả lời sau 5 giây, Saga đã ngừng chờ",
+      "== Thời điểm 2 · Saga hỏi lại trạng thái, không gửi lại lệnh chuyển tiền",
+      "Saga -> Simulator: Hỏi trạng thái (cùng core_trace_no)",
+      "Simulator --> Saga: BOOKED, host_transaction_id",
+      "note Saga: Ghi COMPLETED, lưu core_reference_no",
+      "Script -> BFF: Đọc hồ sơ",
+      "BFF -> Saga: Đọc hồ sơ",
+      "Saga --> BFF: DISBURSED",
+      "BFF --> Script: 200, DISBURSED"
+    ]
+  },
+  {
+    "type": "section",
+    "text": "Kết luận"
+  },
+  {
+    "type": "list",
+    "title": "Đối chiếu với phần Xử lý đúng (kỳ vọng)",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Saga ghi \"chưa rõ kết quả\" (CORE_TIMEOUT_UNKNOWN), không ghi thất bại. Khách hàng vẫn thấy \"đang giải ngân\".",
+        "sub": [
+          "Bằng chứng: xác minh giao dịch trong Saga và lần đọc hồ sơ qua BFF ở Thời điểm 1."
+        ]
+      },
+      {
+        "text": "Saga không gửi lại lệnh chuyển tiền, mà hỏi trạng thái bằng mã tham chiếu cũ.",
+        "sub": [
+          "Bằng chứng: nhật ký của Simulator ở Thời điểm 2 có một CORE_POST và một CORE_STATUS_GET, cùng operation_id."
+        ]
+      },
+      {
+        "text": "Saga ghi hoàn tất cùng mã giao dịch Core Banking cấp.",
+        "sub": [
+          "Bằng chứng: xác minh giao dịch trong Saga sau khi hoàn tất."
+        ]
+      },
+      {
+        "text": "Phía Core Banking chỉ có đúng một giao dịch cho lần giải ngân này.",
+        "sub": [
+          "Bằng chứng: xác minh phía Core Banking sau khi hoàn tất."
+        ]
+      }
+    ]
+  },
+  {
+    "type": "note",
+    "text": "Script dừng ngay ở kết luận Không đạt đầu tiên, nên khi in tới đây thì mọi kỳ vọng ở trên đều Đạt."
+  },
+  {
+    "type": "note",
+    "text": "Script cũng đã tự động chạy kiểm tra ngầm các khối xác minh. Kết quả: Đạt. Cần xem cụ thể, hãy chạy trực tiếp lệnh trong từng khối."
+  },
+  {
+    "type": "end",
+    "exitCode": 0
+  }
+]
+;
+</script>
+<script>
+(function () {
+  "use strict";
+  var events = window.DEMO_EVENTS || [];
+  var main = document.getElementById("main");
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "class") node.className = attrs[k];
+      else if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return node;
+  }
+
+  // Content goes into the current container: the page, a part, or the body of a moment.
+  var part = null, container = main;
+  function add(node) { container.appendChild(node); return node; }
+  function startPart(title) {
+    part = main.appendChild(el("section", { "class": "part" }, [el("h2", { text: title })]));
+    container = part;
+  }
+  function startStep(title) {
+    var body = el("div", { "class": "body" });
+    (part || main).appendChild(el("div", { "class": "step" }, [el("h3", { text: title }), body]));
+    container = body;
+  }
+
+  // Text with the report keywords in their own colors.
+  var keywordClass = { "Kỳ vọng": "w-expected", "Thực tế": "w-actual", "Đạt": "w-ok", "Không đạt": "w-bad" };
+  function keywords(text) {
+    var frag = document.createDocumentFragment();
+    String(text).split(/(Không đạt|Kỳ vọng|Thực tế|Đạt)/).forEach(function (piece, i) {
+      if (!piece) return;
+      frag.appendChild(i % 2 ? el("span", { "class": keywordClass[piece], text: piece })
+        : document.createTextNode(piece));
+    });
+    return frag;
+  }
+  function keywordEl(tag, attrs, text) { var n = el(tag, attrs); n.appendChild(keywords(text)); return n; }
+
+  // Text with the waiting times marked, such as "2 giây".
+  function marked(text) {
+    var frag = document.createDocumentFragment();
+    String(text).split(/(\d+ giây)/).forEach(function (piece, i) {
+      if (piece) frag.appendChild(i % 2 ? el("mark", { text: piece }) : document.createTextNode(piece));
+    });
+    return frag;
+  }
+
+  // Values filled in from an earlier actual result. Only the block being drawn highlights them,
+  // so a value is not marked at the place where it first appears.
+  var filledMap = {};
+  var filledValues = [];
+  function useFilled(list) {
+    filledMap = {};
+    (list || []).forEach(function (f) { filledMap[f.value] = f.source; });
+    filledValues = Object.keys(filledMap).sort(function (a, b) { return b.length - a.length; });
+  }
+
+  // Text with filled values highlighted and <placeholders> in italics.
+  function rich(text) {
+    var frag = document.createDocumentFragment();
+    text = String(text);
+    var pattern = filledValues.map(function (v) { return v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    pattern.push("<[^<>\\n]+>");
+    var re = new RegExp(pattern.join("|"), "g"), last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      frag.appendChild(m[0].charAt(0) === "<" && !filledMap[m[0]]
+        ? el("span", { "class": "placeholder", text: m[0] })
+        : el("span", { "class": "filled", text: m[0] }));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    return frag;
+  }
+  function richEl(tag, attrs, text) { var n = el(tag, attrs); n.appendChild(rich(text)); return n; }
+
+  function copyButton(text) {
+    var b = el("button", { "class": "copy", type: "button", text: "Copy" });
+    b.addEventListener("click", function () {
+      var done = function () { b.textContent = "Đã copy"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+    return b;
+  }
+  function commandBlock(text) {
+    var pre = richEl("pre", { "class": "cmd" }, text);
+    pre.appendChild(copyButton(text));
+    return pre;
+  }
+  function label(text, kind) { return el("div", { "class": "field-label" + (kind ? " " + kind : ""), text: text }); }
+  function bullets(items) { return el("ul", null, items.map(function (t) { return richEl("li", null, t); })); }
+
+  function filledBlock(filled) {
+    if (!filled || !filled.length) return;
+    add(el("ul", null, filled.map(function (f) {
+      return el("li", null, [el("code", { "class": "filled", text: f.value }), " — " + f.source]);
+    })));
+  }
+  function whyBlock(why) {
+    if (!why || !why.length) return;
+    add(label("Giải thích:"));
+    add(bullets(why));
+  }
+  function verdictBlock(ok, differences) {
+    add(keywordEl("div", { "class": "verdict " + (ok ? "ok" : "bad") },
+      ok ? "Khớp Kỳ vọng => Đạt" : "Không khớp Kỳ vọng => Không đạt"));
+    if (!ok && differences && differences.length) {
+      add(el("p", { "class": "diffs", text: "Lệch ở:" }));
+      add(el("ul", { "class": "diffs" }, differences.map(function (d) { return el("li", { text: d }); })));
+    }
+  }
+
+  // A query result as a table, with the same columns, values and row count as psql prints.
+  function rowsTable(kind, header, rows, badCells) {
+    var t = el("table");
+    // Column names may break after "_", never in the middle of a word.
+    t.appendChild(el("tr", null, header.map(function (h) {
+      var th = el("th");
+      h.split(/(?<=_)/).forEach(function (piece, i) {
+        if (i) th.appendChild(el("wbr"));
+        th.appendChild(document.createTextNode(piece));
+      });
+      return th;
+    })));
+    rows.forEach(function (r, i) {
+      t.appendChild(el("tr", null, header.map(function (h, j) {
+        var v = r[j] === undefined ? "" : r[j];
+        var cls = /^-?\d+(\.\d+)?$/.test(v) ? "num" : String(v).length > 22 ? "long" : "";
+        if (badCells[(i + 1) + ":" + h]) cls += " mismatch";
+        return richEl("td", { "class": cls.trim() }, v);
+      })));
+    });
+    return el("div", { "class": "result-wrap " + kind }, [t,
+      el("div", { "class": "rows", text: "(" + rows.length + (rows.length === 1 ? " row)" : " rows)") })]);
+  }
+  function badCellsOf(differences) {
+    var bad = {};
+    (differences || []).forEach(function (d) {
+      var m = /^Dòng (\d+), cột ([^:]+):/.exec(d);
+      if (m) bad[m[1] + ":" + m[2]] = true;
+    });
+    return bad;
+  }
+
+  // HTTP status and JSON body as text; lines of fields that differ are marked.
+  function httpText(status, reason, headers, body) {
+    var text = "HTTP " + status + (reason ? " " + reason : "") + "\n";
+    if (headers && headers.length) text += headers.join("\n") + "\n";
+    return text + "\n" + (body === null || body === undefined ? "(body rỗng)"
+      : typeof body === "string" ? body : JSON.stringify(body, null, 2));
+  }
+  function httpBlock(kind, text, differences) {
+    var badKeys = {}, badStatus = false;
+    (differences || []).forEach(function (d) {
+      var path = d.split(": ")[0];
+      if (path === "HTTP status") badStatus = true;
+      else badKeys[path.split(".").pop()] = true;
+    });
+    var pre = el("pre", { "class": kind });
+    text.split("\n").forEach(function (line, i, all) {
+      var key = (/^\s*"([^"]+)":/.exec(line) || [])[1];
+      var bad = kind === "actual" && ((i === 0 && badStatus) || (key && badKeys[key]));
+      var span = el("span", bad ? { "class": "line-bad" } : null);
+      span.appendChild(rich(line));
+      pre.appendChild(span);
+      if (i < all.length - 1) pre.appendChild(document.createTextNode("\n"));
+    });
+    return pre;
+  }
+
+  // ---- header ---------------------------------------------------------------
+  var run = events.filter(function (e) { return e.type === "run"; })[0] || {};
+  var end = events.filter(function (e) { return e.type === "end"; })[0];
+  var title = (events.filter(function (e) { return e.type === "title"; })[0] || {}).text || "Báo cáo demo";
+  document.title = title;
+  var failed = !end || end.exitCode !== 0;
+
+  add(el("h1", { text: title }));
+  add(el("p", { "class": "meta" }, ["Script ",
+    el("code", { "class": "script-path", text: "scripts/demo/" + (run.demo || "") }),
+    " · lần chạy " + (run.id || "") + " · bắt đầu " + (run.startedAt || "")]));
+  if (failed) add(keywordEl("div", { "class": "status bad" },
+    "Demo dừng giữa chừng" + (end ? " (mã thoát " + end.exitCode + ")" : "") + ". Chỗ Không đạt được tô đỏ bên dưới."));
+  add(el("details", null, [
+    el("summary", { text: "Giải thích một số thành phần của báo cáo" }),
+    el("ul", null, [
+      keywordEl("li", null, "Kỳ vọng: là output đúng theo nghiệp vụ, cần đạt được."),
+      keywordEl("li", null, "Thực tế: output sinh ra bởi demo."),
+      el("li", null, [el("span", { "class": "filled", text: "Giá trị đóng khung tím" }),
+        ": là giá trị tự điền, lấy từ kết quả thực tế của demo."]),
+      keywordEl("li", null, "Kết luận Đạt khi Thực tế khớp Kỳ vọng, nghĩa là hệ thống chạy đúng. Không đạt khi Thực tế không khớp Kỳ vọng, nghĩa là hệ thống không chạy đúng, ô hoặc dòng lệch được tô đỏ, và script dừng ngay ở đó."),
+      el("li", null, [el("strong", { text: "Hướng dẫn xác minh" }),
+        ": lệnh hoặc hướng dẫn xác minh trực tiếp khi nghi ngờ hoặc cần kiểm chứng kết quả demo."])
+    ])
+  ]));
+
+  // ---- body -----------------------------------------------------------------
+  function renderRequest(e) {
+    add(el("h4", { text: "→ Script gửi tới BFF" }));
+    var lines = [e.method + " " + e.path].concat(e.headers);
+    var text = lines.join("\n");
+    if (e.body !== null) text += "\n\n" + (typeof e.body === "string" ? e.body : JSON.stringify(e.body, null, 2));
+    if (e.files.length) text += "\n\nmultipart/form-data\n" + e.files.join("\n");
+    add(richEl("pre", null, text));
+  }
+  function renderResponse(e) {
+    add(el("h4", { text: "← BFF trả về" }));
+    var actualText = httpText(e.status, e.reason, e.headers, e.body);
+    if (!e.check) { add(httpBlock("actual", actualText, [])); return; }
+    filledBlock(e.check.filled);
+    add(label("Kỳ vọng:", "expected"));
+    add(httpBlock("expected", httpText(e.check.status, e.check.reason, [], e.check.body), []));
+    whyBlock(e.check.why);
+    add(label("Thực tế:", "actual"));
+    add(httpBlock("actual", actualText, e.check.differences));
+    verdictBlock(e.check.ok, e.check.differences);
+  }
+  // A verification is optional for the reader, so it is collapsed and shows only the command and
+  // what to expect. The actual result appears only when it does not match.
+  function renderVerify(e) {
+    var box = add(el("details", null, [el("summary", { text: "Hướng dẫn xác minh: " + e.label })]));
+    var outer = container;
+    container = box;
+    add(label("Chạy từ thư mục gốc repo:"));
+    add(commandBlock(e.command));
+    filledBlock(e.filled);
+    if (e.expected) {
+      add(label("Kỳ vọng:", "expected"));
+      add(rowsTable("expected", e.expected.header, e.expected.rows, {}));
+      whyBlock(e.why);
+    }
+    if (e.ok === false) {
+      box.setAttribute("open", "");
+      add(label("Thực tế:", "actual"));
+      add(rowsTable("actual", e.actual.header, e.actual.rows, badCellsOf(e.differences)));
+      verdictBlock(false, e.differences);
+    }
+    container = outer;
+  }
+  // A table that the script built from several responses, compared with the expected rows.
+  function renderCompare(e) {
+    add(el("h4", { text: e.label }));
+    filledBlock(e.filled);
+    add(label("Kỳ vọng:", "expected"));
+    add(rowsTable("expected", e.expected.header, e.expected.rows, {}));
+    whyBlock(e.why);
+    add(label("Thực tế:", "actual"));
+    add(rowsTable("actual", e.actual.header, e.actual.rows, badCellsOf(e.differences)));
+    verdictBlock(e.ok, e.differences);
+  }
+  function seconds(t) {
+    var m = /^(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(t);
+    return m ? (+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3]) : null;
+  }
+  function renderTimeline(e) {
+    add(el("h4", { text: e.caption }));
+    var prev = null;
+    var t = el("table");
+    t.appendChild(el("tr", null, ["giờ", "sau mốc trước", "nguồn", "sự kiện"].map(function (h) {
+      return el("th", { text: h });
+    })));
+    e.rows.forEach(function (r) {
+      var s = seconds(r[0]);
+      var delta = prev !== null && s !== null ? "+" + (s - prev).toFixed(3).replace(".", ",") + " giây" : "";
+      prev = s;
+      t.appendChild(el("tr", null, [el("td", { text: r[0] }), el("td", { "class": "num", text: delta }),
+        el("td", { "class": "long", text: r[1] }), el("td", { "class": "long", text: r[2] })]));
+    });
+    add(el("div", { "class": "result-wrap" }, [t]));
+  }
+  function renderTable(e) {
+    add(el("p", null, [el("strong", { text: e.caption })]));
+    var t = el("table");
+    t.appendChild(el("tr", null, e.header.map(function (h) { return el("th", { text: h }); })));
+    e.rows.forEach(function (r) { t.appendChild(el("tr", null, r.map(function (c) {
+      return richEl("td", { "class": String(c).length > 22 ? "long" : "" }, c);
+    }))); });
+    add(t);
+  }
+
+  // Sequence diagram, drawn from the lines of demo_sequence (see scripts/demo/lib.sh).
+  function svg(tag, attrs, parent) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function wrapWords(text, width) {
+    var max = Math.floor(width / 7), lines = [""];
+    text.split(" ").forEach(function (w) {
+      var last = lines[lines.length - 1];
+      if (last && (last + " " + w).length > max) lines.push(w);
+      else lines[lines.length - 1] = last ? last + " " + w : w;
+    });
+    return lines;
+  }
+  // Centered lines of text; waiting times are bold. A time is kept on one line.
+  function svgText(parent, lines, x, y, cls) {
+    lines.forEach(function (line, i) {
+      var t = svg("text", { x: x, y: y + i * 16, "text-anchor": "middle", "class": cls || "" }, parent);
+      line.replace(/ /g, " ").split(/(\d+ giây)/).forEach(function (piece, j) {
+        if (piece) svg("tspan", j % 2 ? { "class": "bold" } : {}, t).textContent = piece;
+      });
+    });
+  }
+  function renderSequence(e) {
+    startPart(e.title);
+    var W = 720, GAP = 10;
+    var names = e.lines[0].replace(/^participants: /, "").split(";").map(function (p) {
+      var parts = p.trim().split("|");
+      return { name: parts[0], small: parts[1] || "" };
+    });
+    var x = {};
+    names.forEach(function (p, i) { x[p.name] = 80 + i * (W - 160) / (names.length - 1); });
+    var root = svg("svg", { "class": "sequence", role: "img", "aria-label": e.title });
+    var lives = svg("g", {}, root), y = 62;
+    names.forEach(function (p) {
+      svg("rect", { "class": "head", x: x[p.name] - 74, y: 4, width: 148, height: 44, rx: 6 }, root);
+      svgText(root, [p.name], x[p.name], p.small ? 22 : 31, "name");
+      if (p.small) svgText(root, [p.small], x[p.name], 39, "small");
+    });
+    e.lines.slice(1).forEach(function (line) {
+      line = line.replace(/(\d+) giây/g, "$1 giây");
+      var m;
+      if ((m = /^== (.*)$/.exec(line))) {
+        y += 8;
+        svg("rect", { "class": "band", x: 4, y: y, width: W - 8, height: 26, rx: 4 }, root);
+        svgText(root, [m[1].replace(/ /g, " ")], W / 2, y + 18, "bold");
+        y += 26 + GAP;
+      } else if ((m = /^note ([^:]+): (.*)$/.exec(line))) {
+        var xs = m[1].split(",").map(function (n) { return x[n.trim()]; });
+        var width = Math.max(xs[xs.length - 1] - xs[0] + 120, 180);
+        var mid = (xs[0] + xs[xs.length - 1]) / 2;
+        mid = Math.min(Math.max(mid, width / 2 + 4), W - width / 2 - 4);
+        var text = wrapWords(m[2], width - 16), h = text.length * 16 + 10;
+        svg("rect", { "class": "note-box", x: mid - width / 2, y: y, width: width, height: h, rx: 4 }, root);
+        svgText(root, text, mid, y + 17, "note-text");
+        y += h + GAP;
+      } else if ((m = /^(\S+) (--x|-->|->) ([^:]+): (.*)$/.exec(line))) {
+        var from = x[m[1]], to = x[m[3]], dir = to > from ? 1 : -1;
+        var words = wrapWords(m[4], Math.max(Math.abs(to - from) - 14, 150));
+        svgText(root, words, (from + to) / 2, y + 12, "msg");
+        y += words.length * 16 + 4;
+        var lost = m[2] === "--x", end = lost ? to + -dir * 12 : to;
+        svg("line", { "class": "arrow" + (m[2] === "->" ? "" : " answer") + (lost ? " lost" : ""),
+          x1: from, y1: y, x2: end, y2: y }, root);
+        if (lost) {
+          svg("path", { "class": "arrow lost", d: "M" + (end - 6) + " " + (y - 6) + "l12 12m0 -12l-12 12" }, root);
+        } else {
+          svg("path", { "class": "tip", d: "M" + to + " " + y + "l" + (-dir * 9) + " -5v10z" }, root);
+        }
+        y += GAP + 6;
+      }
+    });
+    names.forEach(function (p) {
+      svg("line", { "class": "life", x1: x[p.name], y1: 48, x2: x[p.name], y2: y }, lives);
+    });
+    root.setAttribute("viewBox", "0 0 " + W + " " + (y + 6));
+    add(root);
+  }
+
+  events.forEach(function (e) {
+    useFilled(e.filled || (e.check && e.check.filled));
+    switch (e.type) {
+      case "list":
+        // Before the first section, and after a section is over, a list is a part of its own.
+        if (!part || part.getAttribute("data-run") === null) { startPart(e.title); }
+        else add(el("h3", { text: e.title }));
+        add(el(e.numbered ? "ol" : "ul", null, e.items.map(function (it) {
+          var text = /^Kịch bản/.test(e.title) ? marked(it.text) : it.text;
+          return el("li", null, [text, it.sub.length ? bullets(it.sub) : null]);
+        })));
+        break;
+      case "see_also":
+        add(el("p", null, [el("strong", { text: e.label + ": " }), el("a", { href: e.link || e.path, text: e.path })]));
+        break;
+      case "section": startPart(e.text); part.setAttribute("data-run", ""); break;
+      case "step": startStep(e.number ? "Thời điểm " + e.number + " · " + e.text : e.text); break;
+      case "item": add(el("h4", { text: e.text })); break;
+      case "note": add(keywordEl("p", { "class": "note" }, e.text)); break;
+      case "action": add(el("div", { "class": "action", text: e.text })); break;
+      case "check": add(el("div", { "class": "check", text: e.text })); break;
+      case "fail": add(el("div", { "class": "fail", text: e.text })); break;
+      case "request": renderRequest(e); break;
+      case "response": renderResponse(e); break;
+      case "verify": renderVerify(e); break;
+      case "compare": renderCompare(e); break;
+      case "timeline": renderTimeline(e); break;
+      case "table": renderTable(e); break;
+      case "sequence": renderSequence(e); break;
+      default: break;
+    }
+  });
+  container = main;
+  part = null;
+  add(keywordEl("footer", null, "Báo cáo do script tạo ra từ chính lần chạy này. Mọi Thực tế là output thật, không chỉnh sửa."));
+})();
+</script>
+</body>
+</html>
