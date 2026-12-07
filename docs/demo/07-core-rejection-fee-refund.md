@@ -422,13 +422,16 @@ sequenceDiagram
 
 Script cũng đã tự động chạy kiểm tra ngầm các khối xác minh. Kết quả: Đạt. Cần xem cụ thể, hãy chạy trực tiếp lệnh trong từng khối.
 
-## Ngoài phạm vi
+## Ngoài phạm vi của kịch bản demo này
 
-- Xử lý trường hợp dịch vụ phí từ chối hoàn phí dứt khoát. Nếu chưa xác nhận hoàn phí, Saga ghi
-  nhật ký theo lý do và thử lại với cùng mã hoàn phí.
-- Chuyển giao dịch sang xử lý thủ công hoặc đưa vào hàng đợi lỗi (DLQ) khi kết quả Core Banking
-  vẫn chưa rõ sau thời gian dài.
+**Các tình huống và nội dung không được trình diễn**
+
+- Nếu hoàn phí chưa được xác nhận và còn trong thời hạn tự xử lý, Saga thử lại với cùng mã hoàn phí. Quá hạn hoặc dịch vụ phí từ chối chính yêu cầu hoàn phí thì Saga gắn cờ chờ người vận hành, giữ giao dịch ở FEE_REFUNDING và hồ sơ ở DISBURSING.
+- Nếu kết quả chuyển tiền vẫn chưa rõ sau thời hạn đối soát, Saga gắn cờ CORE_OUTCOME_UNRESOLVED. Giao dịch giữ CORE_TIMEOUT_UNKNOWN, hồ sơ vẫn DISBURSING và worker dừng xử lý tự động giao dịch đó.
 - Gửi thông báo riêng cho khách hàng. Khách hàng xem trạng thái qua API hồ sơ hiện có của BFF.
-- Mở rộng API của BFF. Demo sử dụng các trường hiện có, gồm `applicationStatus` và
-  `disbursementTransactionId`.
+- Mở rộng API của BFF. Demo sử dụng các trường hiện có, gồm applicationStatus và disbursementTransactionId.
 - Dùng Redis, bảng outbox riêng hoặc hệ thống trung chuyển thông điệp (message broker).
+
+**Cách xử lý khi hoàn phí chưa được xác nhận:** [docs/highlights/saga-compensation.md](../highlights/saga-compensation.md)
+
+**Cách xử lý khi quá hạn đối soát Core Banking:** [docs/highlights/unknown-outcome.md](../highlights/unknown-outcome.md)

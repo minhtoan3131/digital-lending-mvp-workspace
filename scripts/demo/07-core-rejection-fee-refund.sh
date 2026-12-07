@@ -291,3 +291,14 @@ Giao dịch kết thúc là FAILED với lý do CORE_REJECTED_FEE_REFUNDED. Khá
 EOF
 
 demo_done
+
+demo_section "Ngoài phạm vi của kịch bản demo này"
+demo_list "Các tình huống và nội dung không được trình diễn" <<'EOF'
+Nếu hoàn phí chưa được xác nhận và còn trong thời hạn tự xử lý, Saga thử lại với cùng mã hoàn phí. Quá hạn hoặc dịch vụ phí từ chối chính yêu cầu hoàn phí thì Saga gắn cờ chờ người vận hành, giữ giao dịch ở FEE_REFUNDING và hồ sơ ở DISBURSING.
+Nếu kết quả chuyển tiền vẫn chưa rõ sau thời hạn đối soát, Saga gắn cờ CORE_OUTCOME_UNRESOLVED. Giao dịch giữ CORE_TIMEOUT_UNKNOWN, hồ sơ vẫn DISBURSING và worker dừng xử lý tự động giao dịch đó.
+Gửi thông báo riêng cho khách hàng. Khách hàng xem trạng thái qua API hồ sơ hiện có của BFF.
+Mở rộng API của BFF. Demo sử dụng các trường hiện có, gồm applicationStatus và disbursementTransactionId.
+Dùng Redis, bảng outbox riêng hoặc hệ thống trung chuyển thông điệp (message broker).
+EOF
+demo_see_also "Cách xử lý khi hoàn phí chưa được xác nhận" docs/highlights/saga-compensation.md
+demo_see_also "Cách xử lý khi quá hạn đối soát Core Banking" docs/highlights/unknown-outcome.md
