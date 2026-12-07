@@ -1,0 +1,2069 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo demo</title>
+<!--
+  Template of the HTML report that every demo script writes (see scripts/demo/lib.sh).
+  The script puts the events of the run in place of the DEMO_DATA marker below, so the report is
+  one file that opens straight from disk, with no server and no outside links.
+
+  The report reads like a document, top to bottom, in one column. Each part and each moment is
+  boxed by a line, and a heading is never larger than its parent. Only the optional blocks (how to
+  read the report, verification commands) are collapsed until the reader opens them.
+-->
+<style>
+:root {
+  --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --code-bg: #f3f5f7;
+  --accent: #0969da;
+  --expected: #0a4fb0; --expected-bg: #eaf2ff; --expected-line: #6ea2f0;
+  --actual: #6b2fa8; --actual-bg: #f5eefc; --actual-line: #b48ae6;
+  --ok: #1a7f37; --ok-bg: #dafbe1; --bad: #cf222e; --bad-bg: #ffebe9;
+  --note-bg: #fff8c5; --note-fg: #6b4f00; --mark-bg: #fff1a8; --mark-fg: #5c3c00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1419; --fg: #e6edf3; --muted: #9da7b3; --border: #30363d; --code-bg: #1b2129;
+    --accent: #4493f8;
+    --expected: #8cb8ff; --expected-bg: #13233d; --expected-line: #3a6fc4;
+    --actual: #d2a8ff; --actual-bg: #261a38; --actual-line: #8957c7;
+    --ok: #56d364; --ok-bg: #12301b; --bad: #ff7b72; --bad-bg: #3d1614;
+    --note-bg: #332b0f; --note-fg: #f0d684; --mark-bg: #4a3d0a; --mark-fg: #ffe58a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 17px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 96px; }
+code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; }
+a { color: var(--accent); }
+/* Heading sizes go down with depth: title, part, moment, block, label. */
+h1 { font-size: 30px; line-height: 1.3; margin: 0 0 8px; }
+h2 { font-size: 24px; line-height: 1.35; margin: 0 0 14px; }
+h3 { font-size: 20px; line-height: 1.4; margin: 0 0 12px; }
+h4 { font-size: 17.5px; margin: 28px 0 8px; }
+.part { border-top: 2px solid var(--border); margin-top: 32px; padding-top: 22px; }
+.step { margin-top: 28px; }
+.step + .step { border-top: 1px dashed var(--border); padding-top: 24px; }
+.step > .body { border-left: 3px solid var(--border); padding-left: 18px; }
+.step > .body > :first-child { margin-top: 0; }
+p { margin: 10px 0; }
+ul, ol { margin: 8px 0 16px; padding-left: 28px; }
+li { margin: 4px 0; }
+li > ul { margin: 4px 0; }
+.meta { color: var(--muted); margin: 0 0 12px; }
+.status { font-weight: 700; padding: 10px 14px; border-radius: 8px; margin: 12px 0 24px; }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.bad { background: var(--bad-bg); color: var(--bad); }
+details { border: 1px solid var(--border); border-radius: 8px; padding: 0 16px; margin: 16px 0; }
+summary { cursor: pointer; font-weight: 700; font-size: 16px; padding: 10px 0; }
+details[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.field-label { font-weight: 700; font-size: 16px; margin: 16px 0 6px; }
+.field-label.expected { color: var(--expected); }
+.field-label.actual { color: var(--actual); }
+pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; margin: 6px 0 12px;
+  white-space: pre-wrap; word-break: break-word; }
+pre.cmd { position: relative; padding-right: 96px; }
+pre.expected { background: var(--expected-bg); border-left: 4px solid var(--expected-line); }
+pre.actual { background: var(--actual-bg); border-left: 4px solid var(--actual-line); }
+.copy { position: absolute; top: 10px; right: 10px; border: 1px solid var(--border); background: var(--bg);
+  color: var(--fg); border-radius: 6px; font: 14px/1.4 inherit; padding: 4px 12px; cursor: pointer; }
+.result-wrap { margin: 6px 0 12px; padding: 4px 0 4px 14px; border-left: 4px solid; overflow-x: auto; }
+.result-wrap.expected { border-color: var(--expected-line); }
+.result-wrap.actual { border-color: var(--actual-line); }
+.result-wrap:not(.expected):not(.actual) { border: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+td, td span { font-size: 13px; }
+th, td { border: 1px solid var(--border); padding: 6px 7px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
+td { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+td.long { white-space: normal; overflow-wrap: anywhere; min-width: 13ch; }
+.result-wrap.expected td { color: var(--expected); background: var(--expected-bg); }
+.result-wrap.actual td { color: var(--actual); background: var(--actual-bg); }
+td.num { text-align: right; }
+td.mismatch, .result-wrap.actual td.mismatch { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+.rows { color: var(--muted); font-size: 15px; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.placeholder { font-style: italic; }
+.filled { background: var(--actual-bg); color: var(--actual); border-radius: 4px; padding: 0 3px;
+  outline: 1px solid var(--actual-line); }
+.empty { color: var(--muted); }
+.line-bad { background: var(--bad-bg); color: var(--bad); font-weight: 700; display: inline-block; width: 100%; }
+.verdict { display: inline-block; font-weight: 700; font-size: 16px; padding: 6px 14px; border-radius: 8px; margin: 8px 0; }
+.verdict.ok { background: var(--ok-bg); color: var(--ok); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); }
+.diffs { color: var(--bad); }
+.note { color: var(--muted); }
+.fail { background: var(--bad-bg); color: var(--bad); font-weight: 700; padding: 10px 14px; border-radius: 8px; }
+.action { background: var(--note-bg); color: var(--note-fg); padding: 8px 12px; border-radius: 6px; margin: 12px 0; }
+.check { color: var(--ok); margin: 4px 0; }
+.w-expected, .w-actual, .w-ok, .w-bad { font-weight: 700; }
+.w-expected { color: var(--expected); }
+.w-actual { color: var(--actual); }
+.w-ok { color: var(--ok); }
+.w-bad { color: var(--bad); }
+mark { background: var(--mark-bg); color: var(--mark-fg); font-weight: 700; border-radius: 4px; padding: 0 4px; }
+.script-path { background: var(--mark-bg); color: var(--mark-fg); font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+.sequence { width: 100%; height: auto; display: block; font-size: 13px; }
+.sequence text { fill: var(--fg); }
+.sequence .head { fill: var(--code-bg); stroke: var(--border); }
+.sequence .name { font-weight: 700; font-size: 14px; }
+.sequence .small { fill: var(--muted); font-size: 12px; }
+.sequence .life { stroke: var(--border); stroke-width: 1.5; }
+.sequence .arrow { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.sequence .answer { stroke-dasharray: 6 4; }
+.sequence .tip { fill: var(--fg); }
+.sequence .lost { stroke: var(--bad); }
+.sequence .note-box { fill: var(--note-bg); stroke: var(--note-fg); stroke-width: .6; }
+.sequence .note-text { fill: var(--note-fg); }
+.sequence .band { fill: var(--bg); stroke: var(--fg); stroke-width: .8; }
+.sequence .bold { font-weight: 700; }
+.sequence .msg { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+footer { margin-top: 48px; color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script>
+window.DEMO_EVENTS = [
+  {
+    "type": "run",
+    "id": "04-20261207-232458",
+    "demo": "04-contract-signing-security.sh",
+    "startedAt": "2026-12-07 23:24:58 +0700"
+  },
+  {
+    "type": "title",
+    "text": "Demo ký hợp đồng an toàn: đúng chủ hồ sơ, đúng trạng thái, đúng OTP",
+    "summary": ""
+  },
+  {
+    "type": "list",
+    "title": "Kịch bản tình huống",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Khách hàng có một hồ sơ vay đã được duyệt và ký hợp đồng bằng mã OTP.",
+        "sub": []
+      },
+      {
+        "text": "Khách hàng này còn có một hồ sơ bị từ chối.",
+        "sub": []
+      },
+      {
+        "text": "Một khách hàng khác biết ID của hồ sơ được duyệt và thử đọc, thử ký.",
+        "sub": []
+      },
+      {
+        "text": "Ứng dụng di động có thể gửi lại request ký khi không nhận được response.",
+        "sub": []
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Xử lý sai thường gặp",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Chỉ kiểm tra đăng nhập, không kiểm tra hồ sơ thuộc về ai.",
+        "sub": [
+          "Khách hàng khác đọc hoặc ký được hồ sơ chỉ nhờ biết ID."
+        ]
+      },
+      {
+        "text": "Trả lỗi \"không có quyền\" cho hồ sơ của người khác.",
+        "sub": [
+          "Người ngoài biết được ID nào là thật."
+        ]
+      },
+      {
+        "text": "Ký lại làm đổi thời điểm ký hoặc phiên bản hợp đồng.",
+        "sub": [
+          "Mất bằng chứng về lần ký đầu tiên."
+        ]
+      },
+      {
+        "text": "Không ghi lại các lần truy cập trái phép.",
+        "sub": [
+          "Đội vận hành không có dữ liệu để điều tra."
+        ]
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Xử lý đúng (kỳ vọng)",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Khách hàng khác nhận 404 giống hệt như với ID không tồn tại, khi đọc và khi ký.",
+        "sub": []
+      },
+      {
+        "text": "OTP sai: 422, hợp đồng không được ký.",
+        "sub": []
+      },
+      {
+        "text": "OTP đúng: hợp đồng được ký.",
+        "sub": []
+      },
+      {
+        "text": "Gửi lại đúng request ký: trả kết quả của lần ký đầu, không ghi gì thêm.",
+        "sub": []
+      },
+      {
+        "text": "Ký phiên bản khác hoặc ký hồ sơ không ở trạng thái APPROVED: 409, dữ liệu không đổi.",
+        "sub": []
+      },
+      {
+        "text": "Truy cập hồ sơ của người khác và vi phạm trạng thái được ghi vào bảng audit bảo mật.",
+        "sub": []
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Tổng quan cách làm của script",
+    "numbered": true,
+    "items": [
+      {
+        "text": "Chuẩn bị một hồ sơ được duyệt và một hồ sơ bị từ chối của khách hàng chính.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 1: khách hàng khác đọc và ký hồ sơ được duyệt, so với một ID không tồn tại.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 2: chủ hồ sơ gửi OTP sai.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 3: chủ hồ sơ gửi OTP đúng.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 4: gửi lại đúng request ký.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 5: ký lại với phiên bản hợp đồng khác.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 6: ký hồ sơ đã bị từ chối.",
+        "sub": []
+      },
+      {
+        "text": "Sau mỗi thao tác, đọc database của Saga hoặc của Simulator.",
+        "sub": []
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "text": "Báo cáo kết quả và tiến trình demo"
+  },
+  {
+    "type": "step",
+    "number": null,
+    "text": "Chuẩn bị"
+  },
+  {
+    "type": "note",
+    "text": "Script đăng nhập khách hàng chính customer-user-001, đọc tài khoản nhận tiền từ dashboard, upload một chứng từ thu nhập rồi nộp hai hồ sơ (không in request)."
+  },
+  {
+    "type": "verify",
+    "label": "chứng từ đã upload ở phần Chuẩn bị",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-8a7d7a3b42a140c09384162fd93f612d'\"",
+    "filled": [
+      {
+        "value": "DMS-OBJ-8a7d7a3b42a140c09384162fd93f612d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "Simulator đóng vai hệ thống lưu tài liệu (DMS) và đã nhận đúng file script upload."
+    ],
+    "expected": {
+      "header": [
+        "document_reference",
+        "document_type",
+        "original_file_name",
+        "size_bytes",
+        "stored_at"
+      ],
+      "rows": [
+        [
+          "DMS-OBJ-8a7d7a3b42a140c09384162fd93f612d",
+          "INCOME_PROOF",
+          "income-proof.pdf",
+          "13062",
+          "<thời điểm lưu chứng từ>"
+        ]
+      ],
+      "text": "            document_reference            | document_type | original_file_name | size_bytes |        stored_at         \n------------------------------------------+---------------+--------------------+------------+--------------------------\n DMS-OBJ-8a7d7a3b42a140c09384162fd93f612d | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "document_reference",
+        "document_type",
+        "original_file_name",
+        "size_bytes",
+        "stored_at"
+      ],
+      "rows": [
+        [
+          "DMS-OBJ-8a7d7a3b42a140c09384162fd93f612d",
+          "INCOME_PROOF",
+          "income-proof.pdf",
+          "13062",
+          "2026-12-07 16:24:59.563718+00"
+        ]
+      ],
+      "text": "            document_reference            | document_type | original_file_name | size_bytes |           stored_at           \n------------------------------------------+---------------+--------------------+------------+-------------------------------\n DMS-OBJ-8a7d7a3b42a140c09384162fd93f612d | INCOME_PROOF  | income-proof.pdf   |      13062 | 2026-12-07 16:24:59.563718+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "hồ sơ được duyệt ở phần Chuẩn bị",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, customer_subject, requested_amount, application_status FROM loan_application WHERE id = '8b8c0ea6-fa99-4e58-89f5-c009d412bf27'\"",
+    "filled": [
+      {
+        "value": "customer-user-001",
+        "source": "claim sub trong token của khách hàng chính customer-user-001"
+      },
+      {
+        "value": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+        "source": "loanApplicationId của hồ sơ được duyệt"
+      }
+    ],
+    "why": [
+      "customer_subject: hồ sơ thuộc về khách hàng chính customer-user-001.",
+      "application_status APPROVED: đúng trạng thái demo cần."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "customer_subject",
+        "requested_amount",
+        "application_status"
+      ],
+      "rows": [
+        [
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "customer-user-001",
+          "50000000",
+          "APPROVED"
+        ]
+      ],
+      "text": "                  id                  | customer_subject  | requested_amount | application_status \n--------------------------------------+-------------------+------------------+--------------------\n 8b8c0ea6-fa99-4e58-89f5-c009d412bf27 | customer-user-001 |         50000000 | APPROVED\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "customer_subject",
+        "requested_amount",
+        "application_status"
+      ],
+      "rows": [
+        [
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "customer-user-001",
+          "50000000",
+          "APPROVED"
+        ]
+      ],
+      "text": "                  id                  | customer_subject  | requested_amount | application_status \n--------------------------------------+-------------------+------------------+--------------------\n 8b8c0ea6-fa99-4e58-89f5-c009d412bf27 | customer-user-001 |         50000000 | APPROVED\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "note",
+    "text": "Script bật lỗi giả lập AML_HARD_HIT trên Simulator, để hồ sơ thứ hai bị từ chối."
+  },
+  {
+    "type": "verify",
+    "label": "lỗi giả lập đang bật ở phần Chuẩn bị",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT active_profile, updated_at FROM simulator_fault_profile WHERE profile_key = 'ACTIVE'\"",
+    "filled": [],
+    "why": [
+      "Simulator đọc active_profile mỗi khi nhận một lệnh, nên AML_HARD_HIT có hiệu lực ngay."
+    ],
+    "expected": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "AML_HARD_HIT",
+          "<thời điểm script bật lỗi giả lập>"
+        ]
+      ],
+      "text": " active_profile |             updated_at             \n----------------+------------------------------------\n AML_HARD_HIT   | <thời điểm script bật lỗi giả lập>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "AML_HARD_HIT",
+          "2026-12-07 16:25:01.272278+00"
+        ]
+      ],
+      "text": " active_profile |          updated_at           \n----------------+-------------------------------\n AML_HARD_HIT   | 2026-12-07 16:25:01.272278+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "hồ sơ bị từ chối ở phần Chuẩn bị",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, customer_subject, requested_amount, application_status FROM loan_application WHERE id = '8dada26e-3d0c-42cb-a7e4-342973522a84'\"",
+    "filled": [
+      {
+        "value": "customer-user-001",
+        "source": "claim sub trong token của khách hàng chính customer-user-001"
+      },
+      {
+        "value": "8dada26e-3d0c-42cb-a7e4-342973522a84",
+        "source": "loanApplicationId của hồ sơ bị từ chối"
+      }
+    ],
+    "why": [
+      "customer_subject: hồ sơ thuộc về khách hàng chính customer-user-001.",
+      "application_status REJECTED: đúng trạng thái demo cần."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "customer_subject",
+        "requested_amount",
+        "application_status"
+      ],
+      "rows": [
+        [
+          "8dada26e-3d0c-42cb-a7e4-342973522a84",
+          "customer-user-001",
+          "50000000",
+          "REJECTED"
+        ]
+      ],
+      "text": "                  id                  | customer_subject  | requested_amount | application_status \n--------------------------------------+-------------------+------------------+--------------------\n 8dada26e-3d0c-42cb-a7e4-342973522a84 | customer-user-001 |         50000000 | REJECTED\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "customer_subject",
+        "requested_amount",
+        "application_status"
+      ],
+      "rows": [
+        [
+          "8dada26e-3d0c-42cb-a7e4-342973522a84",
+          "customer-user-001",
+          "50000000",
+          "REJECTED"
+        ]
+      ],
+      "text": "                  id                  | customer_subject  | requested_amount | application_status \n--------------------------------------+-------------------+------------------+--------------------\n 8dada26e-3d0c-42cb-a7e4-342973522a84 | customer-user-001 |         50000000 | REJECTED\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 1,
+    "text": "Khách hàng khác đọc và ký hồ sơ không phải của mình"
+  },
+  {
+    "type": "note",
+    "text": "Script đăng nhập khách hàng thứ hai customer-user-002. Người này biết loanApplicationId của hồ sơ được duyệt."
+  },
+  {
+    "type": "item",
+    "text": "1. Đọc hồ sơ của người khác"
+  },
+  {
+    "type": "request",
+    "method": "GET",
+    "path": "/api/v1/loan-applications/8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": null,
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [],
+    "body": {
+      "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "retryable": false,
+        "details": []
+      },
+      "meta": {
+        "correlationId": "98685abf-533d-42de-9f10-075754f03afe",
+        "timestamp": "2026-12-07T16:25:03.360639Z"
+      }
+    },
+    "check": {
+      "status": 404,
+      "reason": "Not Found",
+      "body": {
+        "error": {
+          "code": "RESOURCE_NOT_FOUND",
+          "message": "The requested resource was not found.",
+          "retryable": false,
+          "details": []
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "404 chứ không phải 403: response không xác nhận hồ sơ này có tồn tại."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "audit của request đọc hồ sơ của người khác",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT event_type, action, reason_code, principal_id, resource_id FROM security_audit_event WHERE correlation_id = '98685abf-533d-42de-9f10-075754f03afe'\"",
+    "filled": [
+      {
+        "value": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+        "source": "loanApplicationId của hồ sơ được duyệt"
+      },
+      {
+        "value": "customer-user-002",
+        "source": "claim sub trong token của khách hàng thứ hai customer-user-002"
+      },
+      {
+        "value": "98685abf-533d-42de-9f10-075754f03afe",
+        "source": "meta.correlationId trong response của request đọc hồ sơ của người khác"
+      }
+    ],
+    "why": [
+      "Bên ngoài chỉ thấy 404, nhưng Saga ghi rõ: ai (principal_id) đã thử đọc hồ sơ nào (resource_id)."
+    ],
+    "expected": {
+      "header": [
+        "event_type",
+        "action",
+        "reason_code",
+        "principal_id",
+        "resource_id"
+      ],
+      "rows": [
+        [
+          "RESOURCE_OWNERSHIP_VIOLATION",
+          "READ_APPLICATION",
+          "OWNERSHIP_MISMATCH",
+          "customer-user-002",
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27"
+        ]
+      ],
+      "text": "          event_type          |      action      |    reason_code     |   principal_id    |             resource_id              \n------------------------------+------------------+--------------------+-------------------+--------------------------------------\n RESOURCE_OWNERSHIP_VIOLATION | READ_APPLICATION | OWNERSHIP_MISMATCH | customer-user-002 | 8b8c0ea6-fa99-4e58-89f5-c009d412bf27\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "event_type",
+        "action",
+        "reason_code",
+        "principal_id",
+        "resource_id"
+      ],
+      "rows": [
+        [
+          "RESOURCE_OWNERSHIP_VIOLATION",
+          "READ_APPLICATION",
+          "OWNERSHIP_MISMATCH",
+          "customer-user-002",
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27"
+        ]
+      ],
+      "text": "          event_type          |      action      |    reason_code     |   principal_id    |             resource_id              \n------------------------------+------------------+--------------------+-------------------+--------------------------------------\n RESOURCE_OWNERSHIP_VIOLATION | READ_APPLICATION | OWNERSHIP_MISMATCH | customer-user-002 | 8b8c0ea6-fa99-4e58-89f5-c009d412bf27\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "item",
+    "text": "2. Đọc một ID không tồn tại"
+  },
+  {
+    "type": "note",
+    "text": "Script tạo ngẫu nhiên một ID không thuộc hồ sơ nào."
+  },
+  {
+    "type": "request",
+    "method": "GET",
+    "path": "/api/v1/loan-applications/0143fa6e-2320-4e8d-9db0-d539d36d4011",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": null,
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [],
+    "body": {
+      "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "retryable": false,
+        "details": []
+      },
+      "meta": {
+        "correlationId": "ad216f80-b424-4390-a1e2-71bdcb33ecc9",
+        "timestamp": "2026-12-07T16:25:04.094590Z"
+      }
+    },
+    "check": {
+      "status": 404,
+      "reason": "Not Found",
+      "body": {
+        "error": {
+          "code": "RESOURCE_NOT_FOUND",
+          "message": "The requested resource was not found.",
+          "retryable": false,
+          "details": []
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "Giống hệt lỗi ở request 1, chỉ khác correlationId và timestamp."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "audit của request đọc ID không tồn tại",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT count(*) AS audit_events FROM security_audit_event WHERE correlation_id = 'ad216f80-b424-4390-a1e2-71bdcb33ecc9'\"",
+    "filled": [
+      {
+        "value": "ad216f80-b424-4390-a1e2-71bdcb33ecc9",
+        "source": "meta.correlationId trong response của request đọc ID không tồn tại"
+      }
+    ],
+    "why": [
+      "Không có hồ sơ nào mang ID này, nên không có dữ liệu của ai bị truy cập và Saga không ghi audit."
+    ],
+    "expected": {
+      "header": [
+        "audit_events"
+      ],
+      "rows": [
+        [
+          "0"
+        ]
+      ],
+      "text": " audit_events \n--------------\n            0\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "audit_events"
+      ],
+      "rows": [
+        [
+          "0"
+        ]
+      ],
+      "text": " audit_events \n--------------\n            0\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "item",
+    "text": "3. Ký hồ sơ của người khác bằng đúng OTP"
+  },
+  {
+    "type": "note",
+    "text": "Báo cáo luôn che mã OTP thành ******."
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications/8b8c0ea6-fa99-4e58-89f5-c009d412bf27/contract-signatures",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": {
+      "contractVersion": "1.0",
+      "otpCode": "******"
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [],
+    "body": {
+      "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "retryable": false,
+        "details": []
+      },
+      "meta": {
+        "correlationId": "b3a51d8f-1f77-4510-843f-f27cdd905903",
+        "timestamp": "2026-12-07T16:25:04.832282Z"
+      }
+    },
+    "check": {
+      "status": 404,
+      "reason": "Not Found",
+      "body": {
+        "error": {
+          "code": "RESOURCE_NOT_FOUND",
+          "message": "The requested resource was not found.",
+          "retryable": false,
+          "details": []
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "Kiểm tra quyền sở hữu chạy trước, nên OTP đúng cũng không giúp được."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "audit và hợp đồng sau request ký hồ sơ của người khác",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT e.event_type, e.action, e.reason_code, e.principal_id, COALESCE(a.contract_signed_at <= '2026-12-07T16:25:04.832282Z', false) AS signed_by_then FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'b3a51d8f-1f77-4510-843f-f27cdd905903'\"",
+    "filled": [
+      {
+        "value": "customer-user-002",
+        "source": "claim sub trong token của khách hàng thứ hai customer-user-002"
+      },
+      {
+        "value": "b3a51d8f-1f77-4510-843f-f27cdd905903",
+        "source": "meta.correlationId trong response của request ký hồ sơ của người khác"
+      },
+      {
+        "value": "2026-12-07T16:25:04.832282Z",
+        "source": "meta.timestamp trong response của request ký hồ sơ của người khác"
+      }
+    ],
+    "why": [
+      "Saga ghi lại lần thử ký.",
+      "signed_by_then f: tính đến lúc BFF trả lời, hợp đồng chưa được ký."
+    ],
+    "expected": {
+      "header": [
+        "event_type",
+        "action",
+        "reason_code",
+        "principal_id",
+        "signed_by_then"
+      ],
+      "rows": [
+        [
+          "RESOURCE_OWNERSHIP_VIOLATION",
+          "SIGN_CONTRACT",
+          "OWNERSHIP_MISMATCH",
+          "customer-user-002",
+          "f"
+        ]
+      ],
+      "text": "          event_type          |    action     |    reason_code     |   principal_id    | signed_by_then \n------------------------------+---------------+--------------------+-------------------+----------------\n RESOURCE_OWNERSHIP_VIOLATION | SIGN_CONTRACT | OWNERSHIP_MISMATCH | customer-user-002 | f\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "event_type",
+        "action",
+        "reason_code",
+        "principal_id",
+        "signed_by_then"
+      ],
+      "rows": [
+        [
+          "RESOURCE_OWNERSHIP_VIOLATION",
+          "SIGN_CONTRACT",
+          "OWNERSHIP_MISMATCH",
+          "customer-user-002",
+          "f"
+        ]
+      ],
+      "text": "          event_type          |    action     |    reason_code     |   principal_id    | signed_by_then \n------------------------------+---------------+--------------------+-------------------+----------------\n RESOURCE_OWNERSHIP_VIOLATION | SIGN_CONTRACT | OWNERSHIP_MISMATCH | customer-user-002 | f\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "item",
+    "text": "4. Ký một ID không tồn tại"
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications/0143fa6e-2320-4e8d-9db0-d539d36d4011/contract-signatures",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": {
+      "contractVersion": "1.0",
+      "otpCode": "******"
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [],
+    "body": {
+      "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "retryable": false,
+        "details": []
+      },
+      "meta": {
+        "correlationId": "fd230815-250d-4d6d-97ff-005848f9e982",
+        "timestamp": "2026-12-07T16:25:05.590190Z"
+      }
+    },
+    "check": {
+      "status": 404,
+      "reason": "Not Found",
+      "body": {
+        "error": {
+          "code": "RESOURCE_NOT_FOUND",
+          "message": "The requested resource was not found.",
+          "retryable": false,
+          "details": []
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "Giống hệt lỗi ở request 3, chỉ khác correlationId và timestamp."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "audit của request ký ID không tồn tại",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT count(*) AS audit_events FROM security_audit_event WHERE correlation_id = 'fd230815-250d-4d6d-97ff-005848f9e982'\"",
+    "filled": [
+      {
+        "value": "fd230815-250d-4d6d-97ff-005848f9e982",
+        "source": "meta.correlationId trong response của request ký ID không tồn tại"
+      }
+    ],
+    "why": [
+      "Không có hồ sơ nào mang ID này, nên không có dữ liệu của ai bị truy cập và Saga không ghi audit."
+    ],
+    "expected": {
+      "header": [
+        "audit_events"
+      ],
+      "rows": [
+        [
+          "0"
+        ]
+      ],
+      "text": " audit_events \n--------------\n            0\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "audit_events"
+      ],
+      "rows": [
+        [
+          "0"
+        ]
+      ],
+      "text": " audit_events \n--------------\n            0\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 2,
+    "text": "Chủ hồ sơ gửi OTP sai"
+  },
+  {
+    "type": "note",
+    "text": "Script đăng nhập lại khách hàng chính customer-user-001 và gửi một mã OTP sai."
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications/8b8c0ea6-fa99-4e58-89f5-c009d412bf27/contract-signatures",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": {
+      "contractVersion": "1.0",
+      "otpCode": "******"
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 422,
+    "reason": "Unprocessable Entity",
+    "headers": [],
+    "body": {
+      "error": {
+        "code": "OTP_VERIFICATION_FAILED",
+        "message": "The OTP could not be verified.",
+        "retryable": false,
+        "details": []
+      },
+      "meta": {
+        "correlationId": "63b8ae64-f400-4e8c-be4d-b2e0111bd91b",
+        "timestamp": "2026-12-07T16:25:06.443989Z"
+      }
+    },
+    "check": {
+      "status": 422,
+      "reason": "Unprocessable Entity",
+      "body": {
+        "error": {
+          "code": "OTP_VERIFICATION_FAILED",
+          "message": "The OTP could not be verified.",
+          "retryable": false,
+          "details": []
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "422 OTP_VERIFICATION_FAILED: hồ sơ và trạng thái hợp lệ, chỉ mã OTP không đúng."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "hợp đồng và audit sau request OTP sai",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, COALESCE(contract_signed_at <= '2026-12-07T16:25:06.443989Z', false) AS signed_by_then, (SELECT count(*) FROM security_audit_event WHERE correlation_id = '63b8ae64-f400-4e8c-be4d-b2e0111bd91b') AS audit_events FROM loan_application WHERE id = '8b8c0ea6-fa99-4e58-89f5-c009d412bf27'\"",
+    "filled": [
+      {
+        "value": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+        "source": "loanApplicationId của hồ sơ được duyệt"
+      },
+      {
+        "value": "63b8ae64-f400-4e8c-be4d-b2e0111bd91b",
+        "source": "meta.correlationId trong response của request OTP sai"
+      },
+      {
+        "value": "2026-12-07T16:25:06.443989Z",
+        "source": "meta.timestamp trong response của request OTP sai"
+      }
+    ],
+    "why": [
+      "signed_by_then f: tính đến lúc BFF trả lời, hợp đồng chưa được ký.",
+      "audit_events 0: nhập sai OTP không được ghi vào bảng audit bảo mật."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "application_status",
+        "signed_by_then",
+        "audit_events"
+      ],
+      "rows": [
+        [
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "APPROVED",
+          "f",
+          "0"
+        ]
+      ],
+      "text": "                  id                  | application_status | signed_by_then | audit_events \n--------------------------------------+--------------------+----------------+--------------\n 8b8c0ea6-fa99-4e58-89f5-c009d412bf27 | APPROVED           | f              |            0\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "application_status",
+        "signed_by_then",
+        "audit_events"
+      ],
+      "rows": [
+        [
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "APPROVED",
+          "f",
+          "0"
+        ]
+      ],
+      "text": "                  id                  | application_status | signed_by_then | audit_events \n--------------------------------------+--------------------+----------------+--------------\n 8b8c0ea6-fa99-4e58-89f5-c009d412bf27 | APPROVED           | f              |            0\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 3,
+    "text": "Chủ hồ sơ gửi OTP đúng"
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications/8b8c0ea6-fa99-4e58-89f5-c009d412bf27/contract-signatures",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": {
+      "contractVersion": "1.0",
+      "otpCode": "******"
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 200,
+    "reason": "OK",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+        "contractVersion": "1.0",
+        "contractSigned": true,
+        "contractSignedAt": "2026-12-07T16:25:07.274411Z"
+      },
+      "meta": {
+        "correlationId": "193f8757-dca7-4741-9a0b-d2f8c9ae14e7",
+        "timestamp": "2026-12-07T16:25:07.281899Z"
+      }
+    },
+    "check": {
+      "status": 200,
+      "reason": "OK",
+      "body": {
+        "data": {
+          "loanApplicationId": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "contractVersion": "1.0",
+          "contractSigned": true,
+          "contractSignedAt": "<thời điểm ký hợp đồng>"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "Hợp đồng phiên bản 1.0 được ký."
+      ],
+      "filled": [
+        {
+          "value": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "source": "loanApplicationId của hồ sơ được duyệt"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "hợp đồng vừa ký",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, contract_signed, contract_version, contract_signed_at, version FROM loan_application WHERE id = '8b8c0ea6-fa99-4e58-89f5-c009d412bf27'\"",
+    "filled": [
+      {
+        "value": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+        "source": "loanApplicationId của hồ sơ được duyệt"
+      }
+    ],
+    "why": [
+      "Saga lưu chữ ký. Hồ sơ vẫn ở APPROVED.",
+      "version: số tăng mỗi lần dòng dữ liệu của hồ sơ bị ghi. Thời điểm 4 và 5 đối chiếu lại số này."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "application_status",
+        "contract_signed",
+        "contract_version",
+        "contract_signed_at",
+        "version"
+      ],
+      "rows": [
+        [
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "APPROVED",
+          "t",
+          "1.0",
+          "<thời điểm ký hợp đồng>",
+          "<số phiên bản của dòng dữ liệu>"
+        ]
+      ],
+      "text": "                  id                  | application_status | contract_signed | contract_version |   contract_signed_at    |             version             \n--------------------------------------+--------------------+-----------------+------------------+-------------------------+---------------------------------\n 8b8c0ea6-fa99-4e58-89f5-c009d412bf27 | APPROVED           | t               | 1.0              | <thời điểm ký hợp đồng> | <số phiên bản của dòng dữ liệu>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "application_status",
+        "contract_signed",
+        "contract_version",
+        "contract_signed_at",
+        "version"
+      ],
+      "rows": [
+        [
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "APPROVED",
+          "t",
+          "1.0",
+          "2026-12-07 16:25:07.274411+00",
+          "2"
+        ]
+      ],
+      "text": "                  id                  | application_status | contract_signed | contract_version |      contract_signed_at       | version \n--------------------------------------+--------------------+-----------------+------------------+-------------------------------+---------\n 8b8c0ea6-fa99-4e58-89f5-c009d412bf27 | APPROVED           | t               | 1.0              | 2026-12-07 16:25:07.274411+00 |       2\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 4,
+    "text": "Gửi lại đúng request ký"
+  },
+  {
+    "type": "note",
+    "text": "Ứng dụng không nhận được response nên gửi lại cùng nội dung."
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications/8b8c0ea6-fa99-4e58-89f5-c009d412bf27/contract-signatures",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": {
+      "contractVersion": "1.0",
+      "otpCode": "******"
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 200,
+    "reason": "OK",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+        "contractVersion": "1.0",
+        "contractSigned": true,
+        "contractSignedAt": "2026-12-07T16:25:07.274411Z"
+      },
+      "meta": {
+        "correlationId": "ef48e6b9-85b5-4953-9820-d3c8fbd8ebfd",
+        "timestamp": "2026-12-07T16:25:08.194577Z"
+      }
+    },
+    "check": {
+      "status": 200,
+      "reason": "OK",
+      "body": {
+        "data": {
+          "loanApplicationId": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "contractVersion": "1.0",
+          "contractSigned": true,
+          "contractSignedAt": "2026-12-07T16:25:07.274411Z"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "200 và contractSignedAt không đổi: Saga trả lại kết quả của lần ký đầu.",
+        "Với hợp đồng đã ký cùng phiên bản, Saga trả kết quả mà không kiểm tra lại OTP. Chỉ chủ hồ sơ nhận được, và không có gì được ghi."
+      ],
+      "filled": [
+        {
+          "value": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "source": "loanApplicationId của hồ sơ được duyệt"
+        },
+        {
+          "value": "2026-12-07T16:25:07.274411Z",
+          "source": "contractSignedAt trong response ở Thời điểm 3"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "hợp đồng sau khi gửi lại request ký",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, contract_version, contract_signed_at, version FROM loan_application WHERE id = '8b8c0ea6-fa99-4e58-89f5-c009d412bf27'\"",
+    "filled": [
+      {
+        "value": "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+        "source": "loanApplicationId của hồ sơ được duyệt"
+      },
+      {
+        "value": "2026-12-07 16:25:07.274411+00",
+        "source": "contract_signed_at trong Saga ở Thời điểm 3"
+      }
+    ],
+    "why": [
+      "contract_signed_at và version giống Thời điểm 3: request gửi lại không ghi gì vào hồ sơ."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "contract_version",
+        "contract_signed_at",
+        "version"
+      ],
+      "rows": [
+        [
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "1.0",
+          "2026-12-07 16:25:07.274411+00",
+          "2"
+        ]
+      ],
+      "text": "                  id                  | contract_version |      contract_signed_at       | version \n--------------------------------------+------------------+-------------------------------+---------\n 8b8c0ea6-fa99-4e58-89f5-c009d412bf27 | 1.0              | 2026-12-07 16:25:07.274411+00 |       2\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "contract_version",
+        "contract_signed_at",
+        "version"
+      ],
+      "rows": [
+        [
+          "8b8c0ea6-fa99-4e58-89f5-c009d412bf27",
+          "1.0",
+          "2026-12-07 16:25:07.274411+00",
+          "2"
+        ]
+      ],
+      "text": "                  id                  | contract_version |      contract_signed_at       | version \n--------------------------------------+------------------+-------------------------------+---------\n 8b8c0ea6-fa99-4e58-89f5-c009d412bf27 | 1.0              | 2026-12-07 16:25:07.274411+00 |       2\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 5,
+    "text": "Ký lại với một phiên bản hợp đồng khác"
+  },
+  {
+    "type": "note",
+    "text": "Script gửi phiên bản 2.0 sau khi hợp đồng 1.0 đã được ký."
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications/8b8c0ea6-fa99-4e58-89f5-c009d412bf27/contract-signatures",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": {
+      "contractVersion": "2.0",
+      "otpCode": "******"
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 409,
+    "reason": "Conflict",
+    "headers": [],
+    "body": {
+      "error": {
+        "code": "APPLICATION_STATE_CONFLICT",
+        "message": "The application is not in a valid state for this operation.",
+        "retryable": false,
+        "details": []
+      },
+      "meta": {
+        "correlationId": "c5e811b1-7628-4b9b-a0ca-aa85855a8dbf",
+        "timestamp": "2026-12-07T16:25:09.102552Z"
+      }
+    },
+    "check": {
+      "status": 409,
+      "reason": "Conflict",
+      "body": {
+        "error": {
+          "code": "APPLICATION_STATE_CONFLICT",
+          "message": "The application is not in a valid state for this operation.",
+          "retryable": false,
+          "details": []
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "409: mỗi hồ sơ chỉ ký một lần."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "audit và hợp đồng sau request ký phiên bản 2.0",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT e.event_type, e.reason_code, a.contract_version, a.contract_signed_at, a.version FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'c5e811b1-7628-4b9b-a0ca-aa85855a8dbf'\"",
+    "filled": [
+      {
+        "value": "2026-12-07 16:25:07.274411+00",
+        "source": "contract_signed_at trong Saga ở Thời điểm 3"
+      },
+      {
+        "value": "c5e811b1-7628-4b9b-a0ca-aa85855a8dbf",
+        "source": "meta.correlationId trong response của request ký phiên bản 2.0"
+      }
+    ],
+    "why": [
+      "Saga ghi audit với lý do CONTRACT_VERSION_CONFLICT.",
+      "Chữ ký phiên bản 1.0 và version của dòng dữ liệu không đổi."
+    ],
+    "expected": {
+      "header": [
+        "event_type",
+        "reason_code",
+        "contract_version",
+        "contract_signed_at",
+        "version"
+      ],
+      "rows": [
+        [
+          "APPLICATION_STATE_GUARD_REJECTED",
+          "CONTRACT_VERSION_CONFLICT",
+          "1.0",
+          "2026-12-07 16:25:07.274411+00",
+          "2"
+        ]
+      ],
+      "text": "            event_type            |        reason_code        | contract_version |      contract_signed_at       | version \n----------------------------------+---------------------------+------------------+-------------------------------+---------\n APPLICATION_STATE_GUARD_REJECTED | CONTRACT_VERSION_CONFLICT | 1.0              | 2026-12-07 16:25:07.274411+00 |       2\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "event_type",
+        "reason_code",
+        "contract_version",
+        "contract_signed_at",
+        "version"
+      ],
+      "rows": [
+        [
+          "APPLICATION_STATE_GUARD_REJECTED",
+          "CONTRACT_VERSION_CONFLICT",
+          "1.0",
+          "2026-12-07 16:25:07.274411+00",
+          "2"
+        ]
+      ],
+      "text": "            event_type            |        reason_code        | contract_version |      contract_signed_at       | version \n----------------------------------+---------------------------+------------------+-------------------------------+---------\n APPLICATION_STATE_GUARD_REJECTED | CONTRACT_VERSION_CONFLICT | 1.0              | 2026-12-07 16:25:07.274411+00 |       2\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 6,
+    "text": "Ký hợp đồng cho hồ sơ đã bị từ chối"
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications/8dada26e-3d0c-42cb-a7e4-342973522a84/contract-signatures",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": {
+      "contractVersion": "1.0",
+      "otpCode": "******"
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 409,
+    "reason": "Conflict",
+    "headers": [],
+    "body": {
+      "error": {
+        "code": "APPLICATION_STATE_CONFLICT",
+        "message": "The application is not in a valid state for this operation.",
+        "retryable": false,
+        "details": []
+      },
+      "meta": {
+        "correlationId": "f1dbb74f-b07a-43c9-83d1-de314010a9e1",
+        "timestamp": "2026-12-07T16:25:10.002459Z"
+      }
+    },
+    "check": {
+      "status": 409,
+      "reason": "Conflict",
+      "body": {
+        "error": {
+          "code": "APPLICATION_STATE_CONFLICT",
+          "message": "The application is not in a valid state for this operation.",
+          "retryable": false,
+          "details": []
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "409: chỉ hồ sơ APPROVED mới được ký. Saga kiểm tra trạng thái trước OTP, nên OTP đúng cũng không giúp được."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "audit và hợp đồng sau request ký hồ sơ bị từ chối",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT e.event_type, e.reason_code, a.application_status, a.contract_signed FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'f1dbb74f-b07a-43c9-83d1-de314010a9e1'\"",
+    "filled": [
+      {
+        "value": "f1dbb74f-b07a-43c9-83d1-de314010a9e1",
+        "source": "meta.correlationId trong response của request ký hồ sơ bị từ chối"
+      }
+    ],
+    "why": [
+      "Saga ghi audit với lý do APPLICATION_NOT_APPROVED. Hồ sơ bị từ chối vẫn chưa ký."
+    ],
+    "expected": {
+      "header": [
+        "event_type",
+        "reason_code",
+        "application_status",
+        "contract_signed"
+      ],
+      "rows": [
+        [
+          "APPLICATION_STATE_GUARD_REJECTED",
+          "APPLICATION_NOT_APPROVED",
+          "REJECTED",
+          "f"
+        ]
+      ],
+      "text": "            event_type            |       reason_code        | application_status | contract_signed \n----------------------------------+--------------------------+--------------------+-----------------\n APPLICATION_STATE_GUARD_REJECTED | APPLICATION_NOT_APPROVED | REJECTED           | f\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "event_type",
+        "reason_code",
+        "application_status",
+        "contract_signed"
+      ],
+      "rows": [
+        [
+          "APPLICATION_STATE_GUARD_REJECTED",
+          "APPLICATION_NOT_APPROVED",
+          "REJECTED",
+          "f"
+        ]
+      ],
+      "text": "            event_type            |       reason_code        | application_status | contract_signed \n----------------------------------+--------------------------+--------------------+-----------------\n APPLICATION_STATE_GUARD_REJECTED | APPLICATION_NOT_APPROVED | REJECTED           | f\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "sequence",
+    "title": "Sơ đồ tuần tự của demo",
+    "lines": [
+      "participants: Script|ứng dụng di động; BFF; Saga; Simulator|AML, DMS",
+      "== Chuẩn bị",
+      "note Script,BFF: Khách hàng chính đọc tài khoản nhận tiền, upload chứng từ thu nhập",
+      "Script -> BFF: Nộp hồ sơ thứ nhất",
+      "BFF -> Saga: Chuyển yêu cầu nộp hồ sơ",
+      "note Saga: Hồ sơ APPROVED",
+      "Script -> Simulator: Bật lỗi giả lập AML_HARD_HIT",
+      "Script -> BFF: Nộp hồ sơ thứ hai",
+      "BFF -> Saga: Chuyển yêu cầu nộp hồ sơ",
+      "Saga -> Simulator: AML_SCREEN",
+      "Simulator --> Saga: HARD_HIT",
+      "note Saga: Hồ sơ REJECTED",
+      "== Thời điểm 1 · Khách hàng khác đọc và ký hồ sơ không phải của mình",
+      "note Script: Đăng nhập khách hàng thứ hai",
+      "Script -> BFF: Đọc hồ sơ được duyệt",
+      "BFF -> Saga: Đọc hồ sơ",
+      "note Saga: Ghi audit OWNERSHIP_MISMATCH",
+      "Saga --> BFF: Không tìm thấy",
+      "BFF --> Script: 404",
+      "Script -> BFF: Đọc ID không tồn tại",
+      "BFF -> Saga: Đọc hồ sơ",
+      "Saga --> BFF: Không tìm thấy",
+      "BFF --> Script: 404",
+      "Script -> BFF: Ký hồ sơ được duyệt",
+      "BFF -> Saga: Ký hợp đồng",
+      "note Saga: Ghi audit OWNERSHIP_MISMATCH",
+      "Saga --> BFF: Không tìm thấy",
+      "BFF --> Script: 404",
+      "Script -> BFF: Ký ID không tồn tại",
+      "BFF -> Saga: Ký hợp đồng",
+      "Saga --> BFF: Không tìm thấy",
+      "BFF --> Script: 404",
+      "== Thời điểm 2 · Chủ hồ sơ gửi OTP sai",
+      "note Script: Đăng nhập lại khách hàng chính",
+      "Script -> BFF: Ký 1.0, OTP sai",
+      "BFF -> Saga: Ký hợp đồng",
+      "Saga --> BFF: OTP không đúng",
+      "BFF --> Script: 422",
+      "== Thời điểm 3 · Chủ hồ sơ gửi OTP đúng",
+      "Script -> BFF: Ký 1.0, OTP đúng",
+      "BFF -> Saga: Ký hợp đồng",
+      "note Saga: Lưu chữ ký",
+      "Saga --> BFF: Đã ký",
+      "BFF --> Script: 200",
+      "== Thời điểm 4 · Gửi lại đúng request ký",
+      "Script -> BFF: Ký 1.0, gửi lại",
+      "BFF -> Saga: Ký hợp đồng",
+      "Saga --> BFF: Kết quả của lần ký đầu",
+      "BFF --> Script: 200",
+      "== Thời điểm 5 · Ký lại với một phiên bản hợp đồng khác",
+      "Script -> BFF: Ký 2.0",
+      "BFF -> Saga: Ký hợp đồng",
+      "note Saga: Ghi audit CONTRACT_VERSION_CONFLICT",
+      "Saga --> BFF: Sai trạng thái",
+      "BFF --> Script: 409",
+      "== Thời điểm 6 · Ký hợp đồng cho hồ sơ đã bị từ chối",
+      "Script -> BFF: Ký hồ sơ bị từ chối",
+      "BFF -> Saga: Ký hợp đồng",
+      "note Saga: Ghi audit APPLICATION_NOT_APPROVED",
+      "Saga --> BFF: Sai trạng thái",
+      "BFF --> Script: 409"
+    ]
+  },
+  {
+    "type": "section",
+    "text": "Kết luận"
+  },
+  {
+    "type": "list",
+    "title": "Đối chiếu với phần Xử lý đúng (kỳ vọng)",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Khách hàng khác nhận 404 giống hệt như với ID không tồn tại, khi đọc và khi ký.",
+        "sub": [
+          "Bằng chứng: bốn response ở Thời điểm 1."
+        ]
+      },
+      {
+        "text": "OTP sai: 422, hợp đồng không được ký.",
+        "sub": [
+          "Bằng chứng: response và xác minh hợp đồng ở Thời điểm 2."
+        ]
+      },
+      {
+        "text": "OTP đúng: hợp đồng được ký.",
+        "sub": [
+          "Bằng chứng: response và xác minh hợp đồng ở Thời điểm 3."
+        ]
+      },
+      {
+        "text": "Gửi lại đúng request ký: trả kết quả của lần ký đầu, không ghi gì thêm.",
+        "sub": [
+          "Bằng chứng: response và xác minh hợp đồng ở Thời điểm 4."
+        ]
+      },
+      {
+        "text": "Ký phiên bản khác hoặc ký hồ sơ không ở trạng thái APPROVED: 409, dữ liệu không đổi.",
+        "sub": [
+          "Bằng chứng: response và xác minh ở Thời điểm 5 và 6."
+        ]
+      },
+      {
+        "text": "Truy cập hồ sơ của người khác và vi phạm trạng thái được ghi vào bảng audit bảo mật.",
+        "sub": [
+          "Bằng chứng: xác minh audit ở Thời điểm 1, 5 và 6."
+        ]
+      }
+    ]
+  },
+  {
+    "type": "note",
+    "text": "Script dừng ngay ở kết luận Không đạt đầu tiên, nên khi in tới đây thì mọi kỳ vọng ở trên đều Đạt."
+  },
+  {
+    "type": "note",
+    "text": "Script cũng đã tự động chạy kiểm tra ngầm các khối xác minh. Kết quả: Đạt. Cần xem cụ thể, hãy chạy trực tiếp lệnh trong từng khối."
+  },
+  {
+    "type": "end",
+    "exitCode": 0
+  }
+]
+;
+</script>
+<script>
+(function () {
+  "use strict";
+  var events = window.DEMO_EVENTS || [];
+  var main = document.getElementById("main");
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "class") node.className = attrs[k];
+      else if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return node;
+  }
+
+  // Content goes into the current container: the page, a part, or the body of a moment.
+  var part = null, container = main;
+  function add(node) { container.appendChild(node); return node; }
+  function startPart(title) {
+    part = main.appendChild(el("section", { "class": "part" }, [el("h2", { text: title })]));
+    container = part;
+  }
+  function startStep(title) {
+    var body = el("div", { "class": "body" });
+    (part || main).appendChild(el("div", { "class": "step" }, [el("h3", { text: title }), body]));
+    container = body;
+  }
+
+  // Text with the report keywords in their own colors.
+  var keywordClass = { "Kỳ vọng": "w-expected", "Thực tế": "w-actual", "Đạt": "w-ok", "Không đạt": "w-bad" };
+  function keywords(text) {
+    var frag = document.createDocumentFragment();
+    String(text).split(/(Không đạt|Kỳ vọng|Thực tế|Đạt)/).forEach(function (piece, i) {
+      if (!piece) return;
+      frag.appendChild(i % 2 ? el("span", { "class": keywordClass[piece], text: piece })
+        : document.createTextNode(piece));
+    });
+    return frag;
+  }
+  function keywordEl(tag, attrs, text) { var n = el(tag, attrs); n.appendChild(keywords(text)); return n; }
+
+  // Text with the waiting times marked, such as "2 giây".
+  function marked(text) {
+    var frag = document.createDocumentFragment();
+    String(text).split(/(\d+ giây)/).forEach(function (piece, i) {
+      if (piece) frag.appendChild(i % 2 ? el("mark", { text: piece }) : document.createTextNode(piece));
+    });
+    return frag;
+  }
+
+  // Values filled in from an earlier actual result. Only the block being drawn highlights them,
+  // so a value is not marked at the place where it first appears.
+  var filledMap = {};
+  var filledValues = [];
+  function useFilled(list) {
+    filledMap = {};
+    (list || []).forEach(function (f) { filledMap[f.value] = f.source; });
+    filledValues = Object.keys(filledMap).sort(function (a, b) { return b.length - a.length; });
+  }
+
+  // Text with filled values highlighted and <placeholders> in italics.
+  function rich(text) {
+    var frag = document.createDocumentFragment();
+    text = String(text);
+    var pattern = filledValues.map(function (v) { return v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    pattern.push("<[^<>\\n]+>");
+    var re = new RegExp(pattern.join("|"), "g"), last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      frag.appendChild(m[0].charAt(0) === "<" && !filledMap[m[0]]
+        ? el("span", { "class": "placeholder", text: m[0] })
+        : el("span", { "class": "filled", text: m[0] }));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    return frag;
+  }
+  function richEl(tag, attrs, text) { var n = el(tag, attrs); n.appendChild(rich(text)); return n; }
+
+  function copyButton(text) {
+    var b = el("button", { "class": "copy", type: "button", text: "Copy" });
+    b.addEventListener("click", function () {
+      var done = function () { b.textContent = "Đã copy"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+    return b;
+  }
+  function commandBlock(text) {
+    var pre = richEl("pre", { "class": "cmd" }, text);
+    pre.appendChild(copyButton(text));
+    return pre;
+  }
+  function label(text, kind) { return el("div", { "class": "field-label" + (kind ? " " + kind : ""), text: text }); }
+  function bullets(items) { return el("ul", null, items.map(function (t) { return richEl("li", null, t); })); }
+
+  function filledBlock(filled) {
+    if (!filled || !filled.length) return;
+    add(el("ul", null, filled.map(function (f) {
+      return el("li", null, [el("code", { "class": "filled", text: f.value }), " — " + f.source]);
+    })));
+  }
+  function whyBlock(why) {
+    if (!why || !why.length) return;
+    add(label("Giải thích:"));
+    add(bullets(why));
+  }
+  function verdictBlock(ok, differences) {
+    add(keywordEl("div", { "class": "verdict " + (ok ? "ok" : "bad") },
+      ok ? "Khớp Kỳ vọng => Đạt" : "Không khớp Kỳ vọng => Không đạt"));
+    if (!ok && differences && differences.length) {
+      add(el("p", { "class": "diffs", text: "Lệch ở:" }));
+      add(el("ul", { "class": "diffs" }, differences.map(function (d) { return el("li", { text: d }); })));
+    }
+  }
+
+  // A query result as a table, with the same columns, values and row count as psql prints.
+  function rowsTable(kind, header, rows, badCells) {
+    var t = el("table");
+    // Column names may break after "_", never in the middle of a word.
+    t.appendChild(el("tr", null, header.map(function (h) {
+      var th = el("th");
+      h.split(/(?<=_)/).forEach(function (piece, i) {
+        if (i) th.appendChild(el("wbr"));
+        th.appendChild(document.createTextNode(piece));
+      });
+      return th;
+    })));
+    rows.forEach(function (r, i) {
+      t.appendChild(el("tr", null, header.map(function (h, j) {
+        var v = r[j] === undefined ? "" : r[j];
+        var cls = /^-?\d+(\.\d+)?$/.test(v) ? "num" : String(v).length > 22 ? "long" : "";
+        if (badCells[(i + 1) + ":" + h]) cls += " mismatch";
+        return richEl("td", { "class": cls.trim() }, v);
+      })));
+    });
+    return el("div", { "class": "result-wrap " + kind }, [t,
+      el("div", { "class": "rows", text: "(" + rows.length + (rows.length === 1 ? " row)" : " rows)") })]);
+  }
+  function badCellsOf(differences) {
+    var bad = {};
+    (differences || []).forEach(function (d) {
+      var m = /^Dòng (\d+), cột ([^:]+):/.exec(d);
+      if (m) bad[m[1] + ":" + m[2]] = true;
+    });
+    return bad;
+  }
+
+  // HTTP status and JSON body as text; lines of fields that differ are marked.
+  function httpText(status, reason, headers, body) {
+    var text = "HTTP " + status + (reason ? " " + reason : "") + "\n";
+    if (headers && headers.length) text += headers.join("\n") + "\n";
+    return text + "\n" + (body === null || body === undefined ? "(body rỗng)"
+      : typeof body === "string" ? body : JSON.stringify(body, null, 2));
+  }
+  function httpBlock(kind, text, differences) {
+    var badKeys = {}, badStatus = false;
+    (differences || []).forEach(function (d) {
+      var path = d.split(": ")[0];
+      if (path === "HTTP status") badStatus = true;
+      else badKeys[path.split(".").pop()] = true;
+    });
+    var pre = el("pre", { "class": kind });
+    text.split("\n").forEach(function (line, i, all) {
+      var key = (/^\s*"([^"]+)":/.exec(line) || [])[1];
+      var bad = kind === "actual" && ((i === 0 && badStatus) || (key && badKeys[key]));
+      var span = el("span", bad ? { "class": "line-bad" } : null);
+      span.appendChild(rich(line));
+      pre.appendChild(span);
+      if (i < all.length - 1) pre.appendChild(document.createTextNode("\n"));
+    });
+    return pre;
+  }
+
+  // ---- header ---------------------------------------------------------------
+  var run = events.filter(function (e) { return e.type === "run"; })[0] || {};
+  var end = events.filter(function (e) { return e.type === "end"; })[0];
+  var title = (events.filter(function (e) { return e.type === "title"; })[0] || {}).text || "Báo cáo demo";
+  document.title = title;
+  var failed = !end || end.exitCode !== 0;
+
+  add(el("h1", { text: title }));
+  add(el("p", { "class": "meta" }, ["Script ",
+    el("code", { "class": "script-path", text: "scripts/demo/" + (run.demo || "") }),
+    " · lần chạy " + (run.id || "") + " · bắt đầu " + (run.startedAt || "")]));
+  if (failed) add(keywordEl("div", { "class": "status bad" },
+    "Demo dừng giữa chừng" + (end ? " (mã thoát " + end.exitCode + ")" : "") + ". Chỗ Không đạt được tô đỏ bên dưới."));
+  add(el("details", null, [
+    el("summary", { text: "Giải thích một số thành phần của báo cáo" }),
+    el("ul", null, [
+      keywordEl("li", null, "Kỳ vọng: là output đúng theo nghiệp vụ, cần đạt được."),
+      keywordEl("li", null, "Thực tế: output sinh ra bởi demo."),
+      el("li", null, [el("span", { "class": "filled", text: "Giá trị đóng khung tím" }),
+        ": là giá trị tự điền, lấy từ kết quả thực tế của demo."]),
+      keywordEl("li", null, "Kết luận Đạt khi Thực tế khớp Kỳ vọng, nghĩa là hệ thống chạy đúng. Không đạt khi Thực tế không khớp Kỳ vọng, nghĩa là hệ thống không chạy đúng, ô hoặc dòng lệch được tô đỏ, và script dừng ngay ở đó."),
+      el("li", null, [el("strong", { text: "Hướng dẫn xác minh" }),
+        ": lệnh hoặc hướng dẫn xác minh trực tiếp khi nghi ngờ hoặc cần kiểm chứng kết quả demo."])
+    ])
+  ]));
+
+  // ---- body -----------------------------------------------------------------
+  function renderRequest(e) {
+    add(el("h4", { text: "→ Script gửi tới BFF" }));
+    var lines = [e.method + " " + e.path].concat(e.headers);
+    var text = lines.join("\n");
+    if (e.body !== null) text += "\n\n" + (typeof e.body === "string" ? e.body : JSON.stringify(e.body, null, 2));
+    if (e.files.length) text += "\n\nmultipart/form-data\n" + e.files.join("\n");
+    add(richEl("pre", null, text));
+  }
+  function renderResponse(e) {
+    add(el("h4", { text: "← BFF trả về" }));
+    var actualText = httpText(e.status, e.reason, e.headers, e.body);
+    if (!e.check) { add(httpBlock("actual", actualText, [])); return; }
+    filledBlock(e.check.filled);
+    add(label("Kỳ vọng:", "expected"));
+    add(httpBlock("expected", httpText(e.check.status, e.check.reason, [], e.check.body), []));
+    whyBlock(e.check.why);
+    add(label("Thực tế:", "actual"));
+    add(httpBlock("actual", actualText, e.check.differences));
+    verdictBlock(e.check.ok, e.check.differences);
+  }
+  // A verification is optional for the reader, so it is collapsed and shows only the command and
+  // what to expect. The actual result appears only when it does not match.
+  function renderVerify(e) {
+    var box = add(el("details", null, [el("summary", { text: "Hướng dẫn xác minh: " + e.label })]));
+    var outer = container;
+    container = box;
+    add(label("Chạy từ thư mục gốc repo:"));
+    add(commandBlock(e.command));
+    filledBlock(e.filled);
+    if (e.expected) {
+      add(label("Kỳ vọng:", "expected"));
+      add(rowsTable("expected", e.expected.header, e.expected.rows, {}));
+      whyBlock(e.why);
+    }
+    if (e.ok === false) {
+      box.setAttribute("open", "");
+      add(label("Thực tế:", "actual"));
+      add(rowsTable("actual", e.actual.header, e.actual.rows, badCellsOf(e.differences)));
+      verdictBlock(false, e.differences);
+    }
+    container = outer;
+  }
+  // A table that the script built from several responses, compared with the expected rows.
+  function renderCompare(e) {
+    add(el("h4", { text: e.label }));
+    filledBlock(e.filled);
+    add(label("Kỳ vọng:", "expected"));
+    add(rowsTable("expected", e.expected.header, e.expected.rows, {}));
+    whyBlock(e.why);
+    add(label("Thực tế:", "actual"));
+    add(rowsTable("actual", e.actual.header, e.actual.rows, badCellsOf(e.differences)));
+    verdictBlock(e.ok, e.differences);
+  }
+  function seconds(t) {
+    var m = /^(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(t);
+    return m ? (+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3]) : null;
+  }
+  function renderTimeline(e) {
+    add(el("h4", { text: e.caption }));
+    var prev = null;
+    var t = el("table");
+    t.appendChild(el("tr", null, ["giờ", "sau mốc trước", "nguồn", "sự kiện"].map(function (h) {
+      return el("th", { text: h });
+    })));
+    e.rows.forEach(function (r) {
+      var s = seconds(r[0]);
+      var delta = prev !== null && s !== null ? "+" + (s - prev).toFixed(3).replace(".", ",") + " giây" : "";
+      prev = s;
+      t.appendChild(el("tr", null, [el("td", { text: r[0] }), el("td", { "class": "num", text: delta }),
+        el("td", { "class": "long", text: r[1] }), el("td", { "class": "long", text: r[2] })]));
+    });
+    add(el("div", { "class": "result-wrap" }, [t]));
+  }
+  function renderTable(e) {
+    add(el("p", null, [el("strong", { text: e.caption })]));
+    var t = el("table");
+    t.appendChild(el("tr", null, e.header.map(function (h) { return el("th", { text: h }); })));
+    e.rows.forEach(function (r) { t.appendChild(el("tr", null, r.map(function (c) {
+      return richEl("td", { "class": String(c).length > 22 ? "long" : "" }, c);
+    }))); });
+    add(t);
+  }
+
+  // Sequence diagram, drawn from the lines of demo_sequence (see scripts/demo/lib.sh).
+  function svg(tag, attrs, parent) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function wrapWords(text, width) {
+    var max = Math.floor(width / 7), lines = [""];
+    text.split(" ").forEach(function (w) {
+      var last = lines[lines.length - 1];
+      if (last && (last + " " + w).length > max) lines.push(w);
+      else lines[lines.length - 1] = last ? last + " " + w : w;
+    });
+    return lines;
+  }
+  // Centered lines of text; waiting times are bold. A time is kept on one line.
+  function svgText(parent, lines, x, y, cls) {
+    lines.forEach(function (line, i) {
+      var t = svg("text", { x: x, y: y + i * 16, "text-anchor": "middle", "class": cls || "" }, parent);
+      line.replace(/ /g, " ").split(/(\d+ giây)/).forEach(function (piece, j) {
+        if (piece) svg("tspan", j % 2 ? { "class": "bold" } : {}, t).textContent = piece;
+      });
+    });
+  }
+  function renderSequence(e) {
+    startPart(e.title);
+    var W = 720, GAP = 10;
+    var names = e.lines[0].replace(/^participants: /, "").split(";").map(function (p) {
+      var parts = p.trim().split("|");
+      return { name: parts[0], small: parts[1] || "" };
+    });
+    var x = {};
+    names.forEach(function (p, i) { x[p.name] = 80 + i * (W - 160) / (names.length - 1); });
+    var root = svg("svg", { "class": "sequence", role: "img", "aria-label": e.title });
+    var lives = svg("g", {}, root), y = 62;
+    names.forEach(function (p) {
+      svg("rect", { "class": "head", x: x[p.name] - 74, y: 4, width: 148, height: 44, rx: 6 }, root);
+      svgText(root, [p.name], x[p.name], p.small ? 22 : 31, "name");
+      if (p.small) svgText(root, [p.small], x[p.name], 39, "small");
+    });
+    e.lines.slice(1).forEach(function (line) {
+      line = line.replace(/(\d+) giây/g, "$1 giây");
+      var m;
+      if ((m = /^== (.*)$/.exec(line))) {
+        y += 8;
+        svg("rect", { "class": "band", x: 4, y: y, width: W - 8, height: 26, rx: 4 }, root);
+        svgText(root, [m[1].replace(/ /g, " ")], W / 2, y + 18, "bold");
+        y += 26 + GAP;
+      } else if ((m = /^note ([^:]+): (.*)$/.exec(line))) {
+        var xs = m[1].split(",").map(function (n) { return x[n.trim()]; });
+        var width = Math.max(xs[xs.length - 1] - xs[0] + 120, 180);
+        var mid = (xs[0] + xs[xs.length - 1]) / 2;
+        mid = Math.min(Math.max(mid, width / 2 + 4), W - width / 2 - 4);
+        var text = wrapWords(m[2], width - 16), h = text.length * 16 + 10;
+        svg("rect", { "class": "note-box", x: mid - width / 2, y: y, width: width, height: h, rx: 4 }, root);
+        svgText(root, text, mid, y + 17, "note-text");
+        y += h + GAP;
+      } else if ((m = /^(\S+) (--x|-->|->) ([^:]+): (.*)$/.exec(line))) {
+        var from = x[m[1]], to = x[m[3]], dir = to > from ? 1 : -1;
+        var words = wrapWords(m[4], Math.max(Math.abs(to - from) - 14, 150));
+        svgText(root, words, (from + to) / 2, y + 12, "msg");
+        y += words.length * 16 + 4;
+        var lost = m[2] === "--x", end = lost ? to + -dir * 12 : to;
+        svg("line", { "class": "arrow" + (m[2] === "->" ? "" : " answer") + (lost ? " lost" : ""),
+          x1: from, y1: y, x2: end, y2: y }, root);
+        if (lost) {
+          svg("path", { "class": "arrow lost", d: "M" + (end - 6) + " " + (y - 6) + "l12 12m0 -12l-12 12" }, root);
+        } else {
+          svg("path", { "class": "tip", d: "M" + to + " " + y + "l" + (-dir * 9) + " -5v10z" }, root);
+        }
+        y += GAP + 6;
+      }
+    });
+    names.forEach(function (p) {
+      svg("line", { "class": "life", x1: x[p.name], y1: 48, x2: x[p.name], y2: y }, lives);
+    });
+    root.setAttribute("viewBox", "0 0 " + W + " " + (y + 6));
+    add(root);
+  }
+
+  events.forEach(function (e) {
+    useFilled(e.filled || (e.check && e.check.filled));
+    switch (e.type) {
+      case "list":
+        // Before the first section, and after a section is over, a list is a part of its own.
+        if (!part || part.getAttribute("data-run") === null) { startPart(e.title); }
+        else add(el("h3", { text: e.title }));
+        add(el(e.numbered ? "ol" : "ul", null, e.items.map(function (it) {
+          var text = /^Kịch bản/.test(e.title) ? marked(it.text) : it.text;
+          return el("li", null, [text, it.sub.length ? bullets(it.sub) : null]);
+        })));
+        break;
+      case "see_also":
+        add(el("p", null, [el("strong", { text: e.label + ": " }), el("a", { href: e.link || e.path, text: e.path })]));
+        break;
+      case "section": startPart(e.text); part.setAttribute("data-run", ""); break;
+      case "step": startStep(e.number ? "Thời điểm " + e.number + " · " + e.text : e.text); break;
+      case "item": add(el("h4", { text: e.text })); break;
+      case "note": add(keywordEl("p", { "class": "note" }, e.text)); break;
+      case "action": add(el("div", { "class": "action", text: e.text })); break;
+      case "check": add(el("div", { "class": "check", text: e.text })); break;
+      case "fail": add(el("div", { "class": "fail", text: e.text })); break;
+      case "request": renderRequest(e); break;
+      case "response": renderResponse(e); break;
+      case "verify": renderVerify(e); break;
+      case "compare": renderCompare(e); break;
+      case "timeline": renderTimeline(e); break;
+      case "table": renderTable(e); break;
+      case "sequence": renderSequence(e); break;
+      default: break;
+    }
+  });
+  container = main;
+  part = null;
+  add(keywordEl("footer", null, "Báo cáo do script tạo ra từ chính lần chạy này. Mọi Thực tế là output thật, không chỉnh sửa."));
+})();
+</script>
+</body>
+</html>

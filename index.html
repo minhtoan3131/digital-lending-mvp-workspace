@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="vi">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,33 +14,55 @@
       color: #182230;
       background: #fff;
     }
-    h1, h2 { line-height: 1.25; }
-    a { color: #1754a4; }
-    dt { font-weight: 600; }
-    dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+
+    h1,
+    h2 {
+      line-height: 1.25;
+    }
+
+    a {
+      color: #1754a4;
+    }
+
+    dt {
+      font-weight: 600;
+    }
+
+    dd {
+      margin: 0 0 .5rem;
+      overflow-wrap: anywhere;
+    }
   </style>
 </head>
+
 <body>
   <main>
     <h1>Báo cáo demo · Digital Lending</h1>
-    <p>Kết quả ghi lại từ môi trường local với các hệ thống đối tác giả lập.</p>
+    <p>Kết quả ghi lại từ các lần chạy local với dữ liệu mẫu và hệ thống đối tác giả lập.</p>
 
-    <h2>Core Banking trả lời chậm</h2>
-    <p>
-      Core đã ghi giao dịch trước khi Saga nhận được phản hồi.
-      Nhật ký Simulator ghi đúng một lệnh chuyển tiền và một lần tra trạng thái
-      với cùng mã thao tác. Hồ sơ kết thúc ở trạng thái <code>DISBURSED</code>.
-    </p>
-    <p><a href="demo-06.html">Mở báo cáo demo 06</a></p>
+    <h2>Hành trình vay</h2>
+    <ul>
+      <li><a href="demo-00.html">00 · Hành trình vay trọn vẹn</a></li>
+    </ul>
 
-    <dl>
-      <dt>Commit nguồn</dt>
-      <dd><code>18828be332784151ecc0d5ffccb67a466a621a4a</code></dd>
-      <dt>ID lần chạy</dt>
-      <dd><code>06-20261207-225044</code></dd>
-      <dt>Thời điểm bắt đầu</dt>
-      <dd>07/12/2026 lúc 22:50:44 (UTC+7)</dd>
-    </dl>
+    <h2>Hai tình huống giải ngân</h2>
+    <ul>
+      <li><a href="demo-06.html">06 · Đối soát khi Core Banking trả lời chậm</a></li>
+      <li><a href="demo-07.html">07 · Hoàn phí khi Core Banking từ chối</a></li>
+    </ul>
+
+    <h2>Các kịch bản còn lại</h2>
+    <ul>
+      <li><a href="demo-01.html">01 · Dashboard khi một hệ thống gặp lỗi</a></li>
+      <li><a href="demo-02.html">02 · Gửi lại yêu cầu nộp hồ sơ</a></li>
+      <li><a href="demo-03.html">03 · Các kết quả thẩm định</a></li>
+      <li><a href="demo-04.html">04 · Bảo mật khi ký hợp đồng</a></li>
+      <li><a href="demo-05.html">05 · Thu phí và giải ngân</a></li>
+    </ul>
+
+    <p>Commit nguồn: <code>18828be332784151ecc0d5ffccb67a466a621a4a</code>.
+      ID và thời điểm chạy nằm ở đầu từng báo cáo.</p>
   </main>
 </body>
+
 </html>

@@ -1,0 +1,2451 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo demo</title>
+<!--
+  Template of the HTML report that every demo script writes (see scripts/demo/lib.sh).
+  The script puts the events of the run in place of the DEMO_DATA marker below, so the report is
+  one file that opens straight from disk, with no server and no outside links.
+
+  The report reads like a document, top to bottom, in one column. Each part and each moment is
+  boxed by a line, and a heading is never larger than its parent. Only the optional blocks (how to
+  read the report, verification commands) are collapsed until the reader opens them.
+-->
+<style>
+:root {
+  --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --code-bg: #f3f5f7;
+  --accent: #0969da;
+  --expected: #0a4fb0; --expected-bg: #eaf2ff; --expected-line: #6ea2f0;
+  --actual: #6b2fa8; --actual-bg: #f5eefc; --actual-line: #b48ae6;
+  --ok: #1a7f37; --ok-bg: #dafbe1; --bad: #cf222e; --bad-bg: #ffebe9;
+  --note-bg: #fff8c5; --note-fg: #6b4f00; --mark-bg: #fff1a8; --mark-fg: #5c3c00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1419; --fg: #e6edf3; --muted: #9da7b3; --border: #30363d; --code-bg: #1b2129;
+    --accent: #4493f8;
+    --expected: #8cb8ff; --expected-bg: #13233d; --expected-line: #3a6fc4;
+    --actual: #d2a8ff; --actual-bg: #261a38; --actual-line: #8957c7;
+    --ok: #56d364; --ok-bg: #12301b; --bad: #ff7b72; --bad-bg: #3d1614;
+    --note-bg: #332b0f; --note-fg: #f0d684; --mark-bg: #4a3d0a; --mark-fg: #ffe58a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 17px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 96px; }
+code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; }
+a { color: var(--accent); }
+/* Heading sizes go down with depth: title, part, moment, block, label. */
+h1 { font-size: 30px; line-height: 1.3; margin: 0 0 8px; }
+h2 { font-size: 24px; line-height: 1.35; margin: 0 0 14px; }
+h3 { font-size: 20px; line-height: 1.4; margin: 0 0 12px; }
+h4 { font-size: 17.5px; margin: 28px 0 8px; }
+.part { border-top: 2px solid var(--border); margin-top: 32px; padding-top: 22px; }
+.step { margin-top: 28px; }
+.step + .step { border-top: 1px dashed var(--border); padding-top: 24px; }
+.step > .body { border-left: 3px solid var(--border); padding-left: 18px; }
+.step > .body > :first-child { margin-top: 0; }
+p { margin: 10px 0; }
+ul, ol { margin: 8px 0 16px; padding-left: 28px; }
+li { margin: 4px 0; }
+li > ul { margin: 4px 0; }
+.meta { color: var(--muted); margin: 0 0 12px; }
+.status { font-weight: 700; padding: 10px 14px; border-radius: 8px; margin: 12px 0 24px; }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.bad { background: var(--bad-bg); color: var(--bad); }
+details { border: 1px solid var(--border); border-radius: 8px; padding: 0 16px; margin: 16px 0; }
+summary { cursor: pointer; font-weight: 700; font-size: 16px; padding: 10px 0; }
+details[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.field-label { font-weight: 700; font-size: 16px; margin: 16px 0 6px; }
+.field-label.expected { color: var(--expected); }
+.field-label.actual { color: var(--actual); }
+pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; margin: 6px 0 12px;
+  white-space: pre-wrap; word-break: break-word; }
+pre.cmd { position: relative; padding-right: 96px; }
+pre.expected { background: var(--expected-bg); border-left: 4px solid var(--expected-line); }
+pre.actual { background: var(--actual-bg); border-left: 4px solid var(--actual-line); }
+.copy { position: absolute; top: 10px; right: 10px; border: 1px solid var(--border); background: var(--bg);
+  color: var(--fg); border-radius: 6px; font: 14px/1.4 inherit; padding: 4px 12px; cursor: pointer; }
+.result-wrap { margin: 6px 0 12px; padding: 4px 0 4px 14px; border-left: 4px solid; overflow-x: auto; }
+.result-wrap.expected { border-color: var(--expected-line); }
+.result-wrap.actual { border-color: var(--actual-line); }
+.result-wrap:not(.expected):not(.actual) { border: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+td, td span { font-size: 13px; }
+th, td { border: 1px solid var(--border); padding: 6px 7px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
+td { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+td.long { white-space: normal; overflow-wrap: anywhere; min-width: 13ch; }
+.result-wrap.expected td { color: var(--expected); background: var(--expected-bg); }
+.result-wrap.actual td { color: var(--actual); background: var(--actual-bg); }
+td.num { text-align: right; }
+td.mismatch, .result-wrap.actual td.mismatch { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+.rows { color: var(--muted); font-size: 15px; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.placeholder { font-style: italic; }
+.filled { background: var(--actual-bg); color: var(--actual); border-radius: 4px; padding: 0 3px;
+  outline: 1px solid var(--actual-line); }
+.empty { color: var(--muted); }
+.line-bad { background: var(--bad-bg); color: var(--bad); font-weight: 700; display: inline-block; width: 100%; }
+.verdict { display: inline-block; font-weight: 700; font-size: 16px; padding: 6px 14px; border-radius: 8px; margin: 8px 0; }
+.verdict.ok { background: var(--ok-bg); color: var(--ok); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); }
+.diffs { color: var(--bad); }
+.note { color: var(--muted); }
+.fail { background: var(--bad-bg); color: var(--bad); font-weight: 700; padding: 10px 14px; border-radius: 8px; }
+.action { background: var(--note-bg); color: var(--note-fg); padding: 8px 12px; border-radius: 6px; margin: 12px 0; }
+.check { color: var(--ok); margin: 4px 0; }
+.w-expected, .w-actual, .w-ok, .w-bad { font-weight: 700; }
+.w-expected { color: var(--expected); }
+.w-actual { color: var(--actual); }
+.w-ok { color: var(--ok); }
+.w-bad { color: var(--bad); }
+mark { background: var(--mark-bg); color: var(--mark-fg); font-weight: 700; border-radius: 4px; padding: 0 4px; }
+.script-path { background: var(--mark-bg); color: var(--mark-fg); font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+.sequence { width: 100%; height: auto; display: block; font-size: 13px; }
+.sequence text { fill: var(--fg); }
+.sequence .head { fill: var(--code-bg); stroke: var(--border); }
+.sequence .name { font-weight: 700; font-size: 14px; }
+.sequence .small { fill: var(--muted); font-size: 12px; }
+.sequence .life { stroke: var(--border); stroke-width: 1.5; }
+.sequence .arrow { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.sequence .answer { stroke-dasharray: 6 4; }
+.sequence .tip { fill: var(--fg); }
+.sequence .lost { stroke: var(--bad); }
+.sequence .note-box { fill: var(--note-bg); stroke: var(--note-fg); stroke-width: .6; }
+.sequence .note-text { fill: var(--note-fg); }
+.sequence .band { fill: var(--bg); stroke: var(--fg); stroke-width: .8; }
+.sequence .bold { font-weight: 700; }
+.sequence .msg { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+footer { margin-top: 48px; color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script>
+window.DEMO_EVENTS = [
+  {
+    "type": "run",
+    "id": "03-20261207-232441",
+    "demo": "03-underwriting-outcomes.sh",
+    "startedAt": "2026-12-07 23:24:41 +0700"
+  },
+  {
+    "type": "title",
+    "text": "Demo hệ thống thẩm định hồ sơ vay: duyệt, từ chối hoặc chuyển xét duyệt thủ công",
+    "summary": ""
+  },
+  {
+    "type": "list",
+    "title": "Kịch bản tình huống",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Khách hàng nộp hồ sơ vay 50.000.000 VND.",
+        "sub": []
+      },
+      {
+        "text": "Worker thẩm định trong Saga kiểm tra hồ sơ qua bốn bước: AML (chống rửa tiền), CIC (thông tin tín dụng), eKYC (xác thực danh tính) và Rule Engine (bộ quy tắc ra quyết định).",
+        "sub": []
+      },
+      {
+        "text": "Saga chờ mỗi hệ thống bên ngoài tối đa 2 giây.",
+        "sub": []
+      },
+      {
+        "text": "Kết quả kiểm tra có thể là đạt, không đạt, hoặc không có câu trả lời.",
+        "sub": []
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Xử lý sai thường gặp",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Hệ thống bên ngoài không trả lời kịp thì vẫn duyệt hồ sơ.",
+        "sub": [
+          "Có thể cho vay khi chưa kiểm tra được tín dụng."
+        ]
+      },
+      {
+        "text": "Hệ thống bên ngoài không trả lời kịp thì từ chối hồ sơ.",
+        "sub": [
+          "Khách hàng đủ điều kiện bị từ chối chỉ vì lỗi kỹ thuật."
+        ]
+      },
+      {
+        "text": "Đã đủ lý do từ chối mà vẫn gọi tiếp các bước sau.",
+        "sub": [
+          "Tốn thêm chi phí và thời gian gọi hệ thống bên ngoài."
+        ]
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Xử lý đúng (kỳ vọng)",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Mọi bước đều đạt: hồ sơ APPROVED, số tiền được duyệt bằng số tiền đề nghị.",
+        "sub": []
+      },
+      {
+        "text": "AML trùng khớp nghiêm trọng: hồ sơ REJECTED ngay, không gọi CIC, eKYC và Rule Engine.",
+        "sub": []
+      },
+      {
+        "text": "CIC không trả lời trong 2 giây: hồ sơ MANUAL_REVIEW để nhân viên xem xét, không gọi các bước sau.",
+        "sub": []
+      },
+      {
+        "text": "Rule Engine từ chối: hồ sơ REJECTED sau khi đã gọi đủ bốn bước.",
+        "sub": []
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "title": "Tổng quan cách làm của script",
+    "numbered": true,
+    "items": [
+      {
+        "text": "Chuẩn bị tài khoản nhận tiền và một chứng từ thu nhập.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 1: nộp hồ sơ khi mọi hệ thống bình thường.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 2: bật lỗi giả lập AML_HARD_HIT, rồi nộp một hồ sơ mới.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 3: bật lỗi giả lập CIC_TIMEOUT, rồi nộp một hồ sơ mới.",
+        "sub": []
+      },
+      {
+        "text": "Thời điểm 4: bật lỗi giả lập RULE_REJECT, rồi nộp một hồ sơ mới.",
+        "sub": []
+      },
+      {
+        "text": "Sau mỗi thao tác, đọc database của Saga hoặc nhật ký của Simulator.",
+        "sub": []
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "text": "Báo cáo kết quả và tiến trình demo"
+  },
+  {
+    "type": "step",
+    "number": null,
+    "text": "Chuẩn bị"
+  },
+  {
+    "type": "note",
+    "text": "Script đọc tài khoản nhận tiền từ dashboard và upload một chứng từ thu nhập (không in request)."
+  },
+  {
+    "type": "verify",
+    "label": "chứng từ đã upload ở phần Chuẩn bị",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-38acf9b13b394919ac35606a49171f0d'\"",
+    "filled": [
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "Simulator đóng vai hệ thống lưu tài liệu (DMS) và đã nhận đúng file script upload."
+    ],
+    "expected": {
+      "header": [
+        "document_reference",
+        "document_type",
+        "original_file_name",
+        "size_bytes",
+        "stored_at"
+      ],
+      "rows": [
+        [
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+          "INCOME_PROOF",
+          "income-proof.pdf",
+          "13062",
+          "<thời điểm lưu chứng từ>"
+        ]
+      ],
+      "text": "            document_reference            | document_type | original_file_name | size_bytes |        stored_at         \n------------------------------------------+---------------+--------------------+------------+--------------------------\n DMS-OBJ-38acf9b13b394919ac35606a49171f0d | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "document_reference",
+        "document_type",
+        "original_file_name",
+        "size_bytes",
+        "stored_at"
+      ],
+      "rows": [
+        [
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+          "INCOME_PROOF",
+          "income-proof.pdf",
+          "13062",
+          "2026-12-07 16:24:42.007975+00"
+        ]
+      ],
+      "text": "            document_reference            | document_type | original_file_name | size_bytes |           stored_at           \n------------------------------------------+---------------+--------------------+------------+-------------------------------\n DMS-OBJ-38acf9b13b394919ac35606a49171f0d | INCOME_PROOF  | income-proof.pdf   |      13062 | 2026-12-07 16:24:42.007975+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 1,
+    "text": "Mọi bước đều đạt: hồ sơ được duyệt"
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>",
+      "X-Idempotency-Key: e69a03de-ce78-4dc9-9977-07f126717de3"
+    ],
+    "body": {
+      "productCode": "CONSUMER_CASH_LOAN_V1",
+      "requestedAmount": 50000000,
+      "termMonths": 24,
+      "loanPurpose": "Sửa nhà",
+      "settlementAccountId": "ACC-000001",
+      "documents": [
+        {
+          "documentId": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+          "documentType": "INCOME_PROOF"
+        }
+      ]
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 202,
+    "reason": "Accepted",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "400be8dc-f090-4e97-a662-df6a45536695",
+        "applicationStatus": "PENDING_EVALUATION",
+        "submittedAt": "2026-12-07T16:24:42.532327Z"
+      },
+      "meta": {
+        "correlationId": "207b177e-d8d2-4436-82d2-36dd8448eb8d",
+        "idempotencyReplayed": false
+      }
+    },
+    "check": {
+      "status": 202,
+      "reason": "Accepted",
+      "body": {
+        "data": {
+          "loanApplicationId": "<UUID của hồ sơ mới>",
+          "applicationStatus": "PENDING_EVALUATION",
+          "submittedAt": "<thời điểm nộp hồ sơ>"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "idempotencyReplayed": false
+        }
+      },
+      "why": [
+        "202 Accepted: BFF trả lời ngay khi hồ sơ được nhận, không chờ thẩm định.",
+        "applicationStatus PENDING_EVALUATION: hồ sơ đang chờ worker thẩm định."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "hồ sơ vừa nộp ở Thời điểm 1",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id, a.requested_amount, a.term_months, d.document_id FROM loan_application a JOIN loan_document_reference d ON d.loan_application_id = a.id WHERE a.id = '400be8dc-f090-4e97-a662-df6a45536695'\"",
+    "filled": [
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "400be8dc-f090-4e97-a662-df6a45536695",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "Hồ sơ đã được lưu trong Saga đúng số tiền, kỳ hạn và chứng từ đã gửi."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "requested_amount",
+        "term_months",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "400be8dc-f090-4e97-a662-df6a45536695",
+          "50000000",
+          "24",
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | term_months |               document_id                \n--------------------------------------+------------------+-------------+------------------------------------------\n 400be8dc-f090-4e97-a662-df6a45536695 |         50000000 |          24 | DMS-OBJ-38acf9b13b394919ac35606a49171f0d\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "requested_amount",
+        "term_months",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "400be8dc-f090-4e97-a662-df6a45536695",
+          "50000000",
+          "24",
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | term_months |               document_id                \n--------------------------------------+------------------+-------------+------------------------------------------\n 400be8dc-f090-4e97-a662-df6a45536695 |         50000000 |          24 | DMS-OBJ-38acf9b13b394919ac35606a49171f0d\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "note",
+    "text": "Script chờ worker thẩm định xong rồi đọc hồ sơ qua BFF."
+  },
+  {
+    "type": "request",
+    "method": "GET",
+    "path": "/api/v1/loan-applications/400be8dc-f090-4e97-a662-df6a45536695",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": null,
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 200,
+    "reason": "OK",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "400be8dc-f090-4e97-a662-df6a45536695",
+        "productCode": "CONSUMER_CASH_LOAN_V1",
+        "requestedAmount": 50000000,
+        "approvedAmount": 50000000,
+        "currency": "VND",
+        "termMonths": 24,
+        "loanPurpose": "Sửa nhà",
+        "applicationStatus": "APPROVED",
+        "contractSigned": false,
+        "submittedAt": "2026-12-07T16:24:42.532327Z",
+        "updatedAt": "2026-12-07T16:24:42.645965Z",
+        "disbursementTransactionId": null
+      },
+      "meta": {
+        "correlationId": "6e4e748f-b3e0-4d4e-b706-03c673c5e934",
+        "timestamp": "2026-12-07T16:24:43.219624Z"
+      }
+    },
+    "check": {
+      "status": 200,
+      "reason": "OK",
+      "body": {
+        "data": {
+          "loanApplicationId": "400be8dc-f090-4e97-a662-df6a45536695",
+          "productCode": "CONSUMER_CASH_LOAN_V1",
+          "requestedAmount": 50000000,
+          "approvedAmount": 50000000,
+          "currency": "VND",
+          "termMonths": 24,
+          "loanPurpose": "Sửa nhà",
+          "applicationStatus": "APPROVED",
+          "contractSigned": false,
+          "submittedAt": "<thời điểm nộp hồ sơ>",
+          "updatedAt": "<thời điểm cập nhật hồ sơ>",
+          "disbursementTransactionId": null
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "applicationStatus APPROVED, approvedAmount bằng requestedAmount: hồ sơ được duyệt đủ số tiền."
+      ],
+      "filled": [
+        {
+          "value": "400be8dc-f090-4e97-a662-df6a45536695",
+          "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "kết quả hồ sơ trong Saga ở Thời điểm 1",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, approved_amount FROM loan_application WHERE id = '400be8dc-f090-4e97-a662-df6a45536695'\"",
+    "filled": [
+      {
+        "value": "400be8dc-f090-4e97-a662-df6a45536695",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
+      }
+    ],
+    "why": [
+      "Saga lưu đúng trạng thái và số tiền được duyệt mà BFF vừa trả về."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "application_status",
+        "approved_amount"
+      ],
+      "rows": [
+        [
+          "400be8dc-f090-4e97-a662-df6a45536695",
+          "APPROVED",
+          "50000000"
+        ]
+      ],
+      "text": "                  id                  | application_status | approved_amount \n--------------------------------------+--------------------+-----------------\n 400be8dc-f090-4e97-a662-df6a45536695 | APPROVED           |        50000000\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "application_status",
+        "approved_amount"
+      ],
+      "rows": [
+        [
+          "400be8dc-f090-4e97-a662-df6a45536695",
+          "APPROVED",
+          "50000000"
+        ]
+      ],
+      "text": "                  id                  | application_status | approved_amount \n--------------------------------------+--------------------+-----------------\n 400be8dc-f090-4e97-a662-df6a45536695 | APPROVED           |        50000000\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "kết luận của worker thẩm định ở Thời điểm 1",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT correlation_id, execution_status, current_step, last_outcome_category FROM underwriting_execution WHERE loan_application_id = '400be8dc-f090-4e97-a662-df6a45536695'\"",
+    "filled": [
+      {
+        "value": "400be8dc-f090-4e97-a662-df6a45536695",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
+      }
+    ],
+    "why": [
+      "last_outcome_category RULE_APPROVE: Rule Engine duyệt hồ sơ.",
+      "execution_status COMPLETED: worker đã kết luận xong hồ sơ này.",
+      "correlation_id: mã Saga tạo cho lần thẩm định và gửi kèm mọi lệnh gọi ra ngoài. Mã này khác meta.correlationId của request nộp hồ sơ."
+    ],
+    "expected": {
+      "header": [
+        "correlation_id",
+        "execution_status",
+        "current_step",
+        "last_outcome_category"
+      ],
+      "rows": [
+        [
+          "<UUID Saga tạo cho lần thẩm định>",
+          "COMPLETED",
+          "COMPLETED",
+          "RULE_APPROVE"
+        ]
+      ],
+      "text": "          correlation_id           | execution_status | current_step | last_outcome_category \n-----------------------------------+------------------+--------------+-----------------------\n <UUID Saga tạo cho lần thẩm định> | COMPLETED        | COMPLETED    | RULE_APPROVE\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "correlation_id",
+        "execution_status",
+        "current_step",
+        "last_outcome_category"
+      ],
+      "rows": [
+        [
+          "e89ca769-74f2-4e5a-8201-9ddf188c1c1c",
+          "COMPLETED",
+          "COMPLETED",
+          "RULE_APPROVE"
+        ]
+      ],
+      "text": "            correlation_id            | execution_status | current_step | last_outcome_category \n--------------------------------------+------------------+--------------+-----------------------\n e89ca769-74f2-4e5a-8201-9ddf188c1c1c | COMPLETED        | COMPLETED    | RULE_APPROVE\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "các lệnh Simulator nhận được khi thẩm định hồ sơ ở Thời điểm 1",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'e89ca769-74f2-4e5a-8201-9ddf188c1c1c' ORDER BY recorded_at\"",
+    "filled": [
+      {
+        "value": "e89ca769-74f2-4e5a-8201-9ddf188c1c1c",
+        "source": "correlation_id của lần thẩm định trong Saga ở Thời điểm 1"
+      }
+    ],
+    "why": [
+      "Bảng nhật ký này do Simulator tự ghi khi nhận lệnh. Saga không ghi vào bảng này.",
+      "Worker gọi đủ bốn bước theo thứ tự, mỗi bước một lần."
+    ],
+    "expected": {
+      "header": [
+        "call_name",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "AML_SCREEN",
+          "SUCCESS",
+          "<thời điểm nhận lệnh AML>"
+        ],
+        [
+          "CIC_INQUIRY",
+          "SUCCESS",
+          "<thời điểm nhận lệnh CIC>"
+        ],
+        [
+          "EKYC_VERIFY",
+          "SUCCESS",
+          "<thời điểm nhận lệnh eKYC>"
+        ],
+        [
+          "RULE_EVALUATE",
+          "SUCCESS",
+          "<thời điểm nhận lệnh Rule Engine>"
+        ]
+      ],
+      "text": "   call_name   | result_status |            recorded_at            \n---------------+---------------+-----------------------------------\n AML_SCREEN    | SUCCESS       | <thời điểm nhận lệnh AML>\n CIC_INQUIRY   | SUCCESS       | <thời điểm nhận lệnh CIC>\n EKYC_VERIFY   | SUCCESS       | <thời điểm nhận lệnh eKYC>\n RULE_EVALUATE | SUCCESS       | <thời điểm nhận lệnh Rule Engine>\n(4 rows)"
+    },
+    "actual": {
+      "header": [
+        "call_name",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "AML_SCREEN",
+          "SUCCESS",
+          "2026-12-07 16:24:42.592295+00"
+        ],
+        [
+          "CIC_INQUIRY",
+          "SUCCESS",
+          "2026-12-07 16:24:42.609928+00"
+        ],
+        [
+          "EKYC_VERIFY",
+          "SUCCESS",
+          "2026-12-07 16:24:42.626201+00"
+        ],
+        [
+          "RULE_EVALUATE",
+          "SUCCESS",
+          "2026-12-07 16:24:42.642802+00"
+        ]
+      ],
+      "text": "   call_name   | result_status |          recorded_at          \n---------------+---------------+-------------------------------\n AML_SCREEN    | SUCCESS       | 2026-12-07 16:24:42.592295+00\n CIC_INQUIRY   | SUCCESS       | 2026-12-07 16:24:42.609928+00\n EKYC_VERIFY   | SUCCESS       | 2026-12-07 16:24:42.626201+00\n RULE_EVALUATE | SUCCESS       | 2026-12-07 16:24:42.642802+00\n(4 rows)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 2,
+    "text": "AML phát hiện trùng khớp nghiêm trọng: từ chối ngay"
+  },
+  {
+    "type": "note",
+    "text": "Script bật lỗi giả lập AML_HARD_HIT trên Simulator. Lúc này AML trả kết quả trùng khớp nghiêm trọng (HARD_HIT)."
+  },
+  {
+    "type": "verify",
+    "label": "lỗi giả lập đang bật ở Thời điểm 2",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT active_profile, updated_at FROM simulator_fault_profile WHERE profile_key = 'ACTIVE'\"",
+    "filled": [],
+    "why": [
+      "Simulator đọc active_profile mỗi khi nhận một lệnh, nên AML_HARD_HIT có hiệu lực ngay."
+    ],
+    "expected": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "AML_HARD_HIT",
+          "<thời điểm script bật lỗi giả lập>"
+        ]
+      ],
+      "text": " active_profile |             updated_at             \n----------------+------------------------------------\n AML_HARD_HIT   | <thời điểm script bật lỗi giả lập>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "AML_HARD_HIT",
+          "2026-12-07 16:24:44.946829+00"
+        ]
+      ],
+      "text": " active_profile |          updated_at           \n----------------+-------------------------------\n AML_HARD_HIT   | 2026-12-07 16:24:44.946829+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>",
+      "X-Idempotency-Key: 0ed6a54d-0c4b-41a1-8bae-0ddfd9a1257a"
+    ],
+    "body": {
+      "productCode": "CONSUMER_CASH_LOAN_V1",
+      "requestedAmount": 50000000,
+      "termMonths": 24,
+      "loanPurpose": "Sửa nhà",
+      "settlementAccountId": "ACC-000001",
+      "documents": [
+        {
+          "documentId": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+          "documentType": "INCOME_PROOF"
+        }
+      ]
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 202,
+    "reason": "Accepted",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+        "applicationStatus": "PENDING_EVALUATION",
+        "submittedAt": "2026-12-07T16:24:45.599959Z"
+      },
+      "meta": {
+        "correlationId": "f79b40b3-9ef9-4f0d-9848-6de8247f7018",
+        "idempotencyReplayed": false
+      }
+    },
+    "check": {
+      "status": 202,
+      "reason": "Accepted",
+      "body": {
+        "data": {
+          "loanApplicationId": "<UUID của hồ sơ mới>",
+          "applicationStatus": "PENDING_EVALUATION",
+          "submittedAt": "<thời điểm nộp hồ sơ>"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "idempotencyReplayed": false
+        }
+      },
+      "why": [
+        "202 Accepted: BFF trả lời ngay khi hồ sơ được nhận, không chờ thẩm định.",
+        "applicationStatus PENDING_EVALUATION: hồ sơ đang chờ worker thẩm định."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "hồ sơ vừa nộp ở Thời điểm 2",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id, a.requested_amount, a.term_months, d.document_id FROM loan_application a JOIN loan_document_reference d ON d.loan_application_id = a.id WHERE a.id = '70a6b465-5b0f-4b89-bce3-a9f1a17b4129'\"",
+    "filled": [
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 2"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "Hồ sơ đã được lưu trong Saga đúng số tiền, kỳ hạn và chứng từ đã gửi."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "requested_amount",
+        "term_months",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+          "50000000",
+          "24",
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | term_months |               document_id                \n--------------------------------------+------------------+-------------+------------------------------------------\n 70a6b465-5b0f-4b89-bce3-a9f1a17b4129 |         50000000 |          24 | DMS-OBJ-38acf9b13b394919ac35606a49171f0d\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "requested_amount",
+        "term_months",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+          "50000000",
+          "24",
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | term_months |               document_id                \n--------------------------------------+------------------+-------------+------------------------------------------\n 70a6b465-5b0f-4b89-bce3-a9f1a17b4129 |         50000000 |          24 | DMS-OBJ-38acf9b13b394919ac35606a49171f0d\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "note",
+    "text": "Script chờ worker thẩm định xong rồi đọc hồ sơ qua BFF."
+  },
+  {
+    "type": "request",
+    "method": "GET",
+    "path": "/api/v1/loan-applications/70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": null,
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 200,
+    "reason": "OK",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+        "productCode": "CONSUMER_CASH_LOAN_V1",
+        "requestedAmount": 50000000,
+        "approvedAmount": null,
+        "currency": "VND",
+        "termMonths": 24,
+        "loanPurpose": "Sửa nhà",
+        "applicationStatus": "REJECTED",
+        "contractSigned": false,
+        "submittedAt": "2026-12-07T16:24:45.599959Z",
+        "updatedAt": "2026-12-07T16:24:45.695263Z",
+        "disbursementTransactionId": null
+      },
+      "meta": {
+        "correlationId": "d5af18ab-1afc-4138-8930-63966a72d132",
+        "timestamp": "2026-12-07T16:24:46.334585Z"
+      }
+    },
+    "check": {
+      "status": 200,
+      "reason": "OK",
+      "body": {
+        "data": {
+          "loanApplicationId": "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+          "productCode": "CONSUMER_CASH_LOAN_V1",
+          "requestedAmount": 50000000,
+          "approvedAmount": null,
+          "currency": "VND",
+          "termMonths": 24,
+          "loanPurpose": "Sửa nhà",
+          "applicationStatus": "REJECTED",
+          "contractSigned": false,
+          "submittedAt": "<thời điểm nộp hồ sơ>",
+          "updatedAt": "<thời điểm cập nhật hồ sơ>",
+          "disbursementTransactionId": null
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "applicationStatus REJECTED, approvedAmount null: hồ sơ bị từ chối, không có số tiền được duyệt."
+      ],
+      "filled": [
+        {
+          "value": "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+          "source": "loanApplicationId trong response BFF trả về ở Thời điểm 2"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "kết quả hồ sơ trong Saga ở Thời điểm 2",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, approved_amount FROM loan_application WHERE id = '70a6b465-5b0f-4b89-bce3-a9f1a17b4129'\"",
+    "filled": [
+      {
+        "value": "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 2"
+      }
+    ],
+    "why": [
+      "Saga lưu đúng trạng thái và số tiền được duyệt mà BFF vừa trả về."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "application_status",
+        "approved_amount"
+      ],
+      "rows": [
+        [
+          "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+          "REJECTED",
+          ""
+        ]
+      ],
+      "text": "                  id                  | application_status | approved_amount \n--------------------------------------+--------------------+-----------------\n 70a6b465-5b0f-4b89-bce3-a9f1a17b4129 | REJECTED           | \n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "application_status",
+        "approved_amount"
+      ],
+      "rows": [
+        [
+          "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+          "REJECTED",
+          ""
+        ]
+      ],
+      "text": "                  id                  | application_status | approved_amount \n--------------------------------------+--------------------+-----------------\n 70a6b465-5b0f-4b89-bce3-a9f1a17b4129 | REJECTED           |                \n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "kết luận của worker thẩm định ở Thời điểm 2",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT correlation_id, execution_status, current_step, last_outcome_category FROM underwriting_execution WHERE loan_application_id = '70a6b465-5b0f-4b89-bce3-a9f1a17b4129'\"",
+    "filled": [
+      {
+        "value": "70a6b465-5b0f-4b89-bce3-a9f1a17b4129",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 2"
+      }
+    ],
+    "why": [
+      "last_outcome_category AML_REJECT: hồ sơ bị từ chối ở bước AML.",
+      "execution_status COMPLETED: worker đã kết luận xong hồ sơ này.",
+      "correlation_id: mã Saga tạo cho lần thẩm định và gửi kèm mọi lệnh gọi ra ngoài. Mã này khác meta.correlationId của request nộp hồ sơ."
+    ],
+    "expected": {
+      "header": [
+        "correlation_id",
+        "execution_status",
+        "current_step",
+        "last_outcome_category"
+      ],
+      "rows": [
+        [
+          "<UUID Saga tạo cho lần thẩm định>",
+          "COMPLETED",
+          "COMPLETED",
+          "AML_REJECT"
+        ]
+      ],
+      "text": "          correlation_id           | execution_status | current_step | last_outcome_category \n-----------------------------------+------------------+--------------+-----------------------\n <UUID Saga tạo cho lần thẩm định> | COMPLETED        | COMPLETED    | AML_REJECT\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "correlation_id",
+        "execution_status",
+        "current_step",
+        "last_outcome_category"
+      ],
+      "rows": [
+        [
+          "3a2a484a-180a-4490-849b-e5dc4ec7d011",
+          "COMPLETED",
+          "COMPLETED",
+          "AML_REJECT"
+        ]
+      ],
+      "text": "            correlation_id            | execution_status | current_step | last_outcome_category \n--------------------------------------+------------------+--------------+-----------------------\n 3a2a484a-180a-4490-849b-e5dc4ec7d011 | COMPLETED        | COMPLETED    | AML_REJECT\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "các lệnh Simulator nhận được khi thẩm định hồ sơ ở Thời điểm 2",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '3a2a484a-180a-4490-849b-e5dc4ec7d011' ORDER BY recorded_at\"",
+    "filled": [
+      {
+        "value": "3a2a484a-180a-4490-849b-e5dc4ec7d011",
+        "source": "correlation_id của lần thẩm định trong Saga ở Thời điểm 2"
+      }
+    ],
+    "why": [
+      "Chỉ có một dòng AML_SCREEN: kết quả AML đã đủ để từ chối, nên worker không gọi CIC, eKYC và Rule Engine."
+    ],
+    "expected": {
+      "header": [
+        "call_name",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "AML_SCREEN",
+          "BUSINESS_REJECTED",
+          "<thời điểm nhận lệnh AML>"
+        ]
+      ],
+      "text": " call_name  |   result_status   |        recorded_at        \n------------+-------------------+---------------------------\n AML_SCREEN | BUSINESS_REJECTED | <thời điểm nhận lệnh AML>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "call_name",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "AML_SCREEN",
+          "BUSINESS_REJECTED",
+          "2026-12-07 16:24:45.691204+00"
+        ]
+      ],
+      "text": " call_name  |   result_status   |          recorded_at          \n------------+-------------------+-------------------------------\n AML_SCREEN | BUSINESS_REJECTED | 2026-12-07 16:24:45.691204+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 3,
+    "text": "CIC không trả lời kịp: chuyển xét duyệt thủ công"
+  },
+  {
+    "type": "note",
+    "text": "Script bật lỗi giả lập CIC_TIMEOUT trên Simulator. Lúc này CIC không trả lời trong thời gian Saga chờ."
+  },
+  {
+    "type": "verify",
+    "label": "lỗi giả lập đang bật ở Thời điểm 3",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT active_profile, updated_at FROM simulator_fault_profile WHERE profile_key = 'ACTIVE'\"",
+    "filled": [],
+    "why": [
+      "Simulator đọc active_profile mỗi khi nhận một lệnh, nên CIC_TIMEOUT có hiệu lực ngay."
+    ],
+    "expected": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "CIC_TIMEOUT",
+          "<thời điểm script bật lỗi giả lập>"
+        ]
+      ],
+      "text": " active_profile |             updated_at             \n----------------+------------------------------------\n CIC_TIMEOUT    | <thời điểm script bật lỗi giả lập>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "CIC_TIMEOUT",
+          "2026-12-07 16:24:48.608016+00"
+        ]
+      ],
+      "text": " active_profile |          updated_at           \n----------------+-------------------------------\n CIC_TIMEOUT    | 2026-12-07 16:24:48.608016+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>",
+      "X-Idempotency-Key: d0cc5580-1f71-4efc-9670-8aef04205a46"
+    ],
+    "body": {
+      "productCode": "CONSUMER_CASH_LOAN_V1",
+      "requestedAmount": 50000000,
+      "termMonths": 24,
+      "loanPurpose": "Sửa nhà",
+      "settlementAccountId": "ACC-000001",
+      "documents": [
+        {
+          "documentId": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+          "documentType": "INCOME_PROOF"
+        }
+      ]
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 202,
+    "reason": "Accepted",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+        "applicationStatus": "PENDING_EVALUATION",
+        "submittedAt": "2026-12-07T16:24:49.299166Z"
+      },
+      "meta": {
+        "correlationId": "000ab968-05fe-491f-bdb7-03b8d3486b61",
+        "idempotencyReplayed": false
+      }
+    },
+    "check": {
+      "status": 202,
+      "reason": "Accepted",
+      "body": {
+        "data": {
+          "loanApplicationId": "<UUID của hồ sơ mới>",
+          "applicationStatus": "PENDING_EVALUATION",
+          "submittedAt": "<thời điểm nộp hồ sơ>"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "idempotencyReplayed": false
+        }
+      },
+      "why": [
+        "202 Accepted: BFF trả lời ngay khi hồ sơ được nhận, không chờ thẩm định.",
+        "applicationStatus PENDING_EVALUATION: hồ sơ đang chờ worker thẩm định."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "hồ sơ vừa nộp ở Thời điểm 3",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id, a.requested_amount, a.term_months, d.document_id FROM loan_application a JOIN loan_document_reference d ON d.loan_application_id = a.id WHERE a.id = 'd2eec92a-7d80-4bda-a301-e0d9167668fe'\"",
+    "filled": [
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 3"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "Hồ sơ đã được lưu trong Saga đúng số tiền, kỳ hạn và chứng từ đã gửi."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "requested_amount",
+        "term_months",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+          "50000000",
+          "24",
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | term_months |               document_id                \n--------------------------------------+------------------+-------------+------------------------------------------\n d2eec92a-7d80-4bda-a301-e0d9167668fe |         50000000 |          24 | DMS-OBJ-38acf9b13b394919ac35606a49171f0d\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "requested_amount",
+        "term_months",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+          "50000000",
+          "24",
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | term_months |               document_id                \n--------------------------------------+------------------+-------------+------------------------------------------\n d2eec92a-7d80-4bda-a301-e0d9167668fe |         50000000 |          24 | DMS-OBJ-38acf9b13b394919ac35606a49171f0d\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "note",
+    "text": "Script chờ worker thẩm định xong rồi đọc hồ sơ qua BFF."
+  },
+  {
+    "type": "request",
+    "method": "GET",
+    "path": "/api/v1/loan-applications/d2eec92a-7d80-4bda-a301-e0d9167668fe",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": null,
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 200,
+    "reason": "OK",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+        "productCode": "CONSUMER_CASH_LOAN_V1",
+        "requestedAmount": 50000000,
+        "approvedAmount": null,
+        "currency": "VND",
+        "termMonths": 24,
+        "loanPurpose": "Sửa nhà",
+        "applicationStatus": "MANUAL_REVIEW",
+        "contractSigned": false,
+        "submittedAt": "2026-12-07T16:24:49.299166Z",
+        "updatedAt": "2026-12-07T16:24:51.774228Z",
+        "disbursementTransactionId": null
+      },
+      "meta": {
+        "correlationId": "d370e1d6-5b5a-43de-a98e-9a20f96393e5",
+        "timestamp": "2026-12-07T16:24:51.864208Z"
+      }
+    },
+    "check": {
+      "status": 200,
+      "reason": "OK",
+      "body": {
+        "data": {
+          "loanApplicationId": "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+          "productCode": "CONSUMER_CASH_LOAN_V1",
+          "requestedAmount": 50000000,
+          "approvedAmount": null,
+          "currency": "VND",
+          "termMonths": 24,
+          "loanPurpose": "Sửa nhà",
+          "applicationStatus": "MANUAL_REVIEW",
+          "contractSigned": false,
+          "submittedAt": "<thời điểm nộp hồ sơ>",
+          "updatedAt": "<thời điểm cập nhật hồ sơ>",
+          "disbursementTransactionId": null
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "applicationStatus MANUAL_REVIEW: Saga không biết kết quả tín dụng, nên không tự duyệt và không tự từ chối."
+      ],
+      "filled": [
+        {
+          "value": "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+          "source": "loanApplicationId trong response BFF trả về ở Thời điểm 3"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "kết quả hồ sơ trong Saga ở Thời điểm 3",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, approved_amount FROM loan_application WHERE id = 'd2eec92a-7d80-4bda-a301-e0d9167668fe'\"",
+    "filled": [
+      {
+        "value": "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 3"
+      }
+    ],
+    "why": [
+      "Saga lưu đúng trạng thái và số tiền được duyệt mà BFF vừa trả về."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "application_status",
+        "approved_amount"
+      ],
+      "rows": [
+        [
+          "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+          "MANUAL_REVIEW",
+          ""
+        ]
+      ],
+      "text": "                  id                  | application_status | approved_amount \n--------------------------------------+--------------------+-----------------\n d2eec92a-7d80-4bda-a301-e0d9167668fe | MANUAL_REVIEW      | \n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "application_status",
+        "approved_amount"
+      ],
+      "rows": [
+        [
+          "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+          "MANUAL_REVIEW",
+          ""
+        ]
+      ],
+      "text": "                  id                  | application_status | approved_amount \n--------------------------------------+--------------------+-----------------\n d2eec92a-7d80-4bda-a301-e0d9167668fe | MANUAL_REVIEW      |                \n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "kết luận của worker thẩm định ở Thời điểm 3",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT correlation_id, execution_status, current_step, last_outcome_category FROM underwriting_execution WHERE loan_application_id = 'd2eec92a-7d80-4bda-a301-e0d9167668fe'\"",
+    "filled": [
+      {
+        "value": "d2eec92a-7d80-4bda-a301-e0d9167668fe",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 3"
+      }
+    ],
+    "why": [
+      "last_outcome_category CIC_UNCERTAIN: hồ sơ chuyển xét duyệt thủ công vì kết quả CIC chưa rõ.",
+      "execution_status COMPLETED: worker đã kết luận xong hồ sơ này.",
+      "correlation_id: mã Saga tạo cho lần thẩm định và gửi kèm mọi lệnh gọi ra ngoài. Mã này khác meta.correlationId của request nộp hồ sơ."
+    ],
+    "expected": {
+      "header": [
+        "correlation_id",
+        "execution_status",
+        "current_step",
+        "last_outcome_category"
+      ],
+      "rows": [
+        [
+          "<UUID Saga tạo cho lần thẩm định>",
+          "COMPLETED",
+          "COMPLETED",
+          "CIC_UNCERTAIN"
+        ]
+      ],
+      "text": "          correlation_id           | execution_status | current_step | last_outcome_category \n-----------------------------------+------------------+--------------+-----------------------\n <UUID Saga tạo cho lần thẩm định> | COMPLETED        | COMPLETED    | CIC_UNCERTAIN\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "correlation_id",
+        "execution_status",
+        "current_step",
+        "last_outcome_category"
+      ],
+      "rows": [
+        [
+          "cc80d624-87e1-4bd0-b231-161214887666",
+          "COMPLETED",
+          "COMPLETED",
+          "CIC_UNCERTAIN"
+        ]
+      ],
+      "text": "            correlation_id            | execution_status | current_step | last_outcome_category \n--------------------------------------+------------------+--------------+-----------------------\n cc80d624-87e1-4bd0-b231-161214887666 | COMPLETED        | COMPLETED    | CIC_UNCERTAIN\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "các lệnh Simulator nhận được khi thẩm định hồ sơ ở Thời điểm 3",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'cc80d624-87e1-4bd0-b231-161214887666' ORDER BY recorded_at\"",
+    "filled": [
+      {
+        "value": "cc80d624-87e1-4bd0-b231-161214887666",
+        "source": "correlation_id của lần thẩm định trong Saga ở Thời điểm 3"
+      }
+    ],
+    "why": [
+      "CIC_INQUIRY TECHNICAL_UNCERTAINTY: lệnh CIC không có kết quả nghiệp vụ.",
+      "Không có EKYC_VERIFY và RULE_EVALUATE: worker dừng sau CIC."
+    ],
+    "expected": {
+      "header": [
+        "call_name",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "AML_SCREEN",
+          "SUCCESS",
+          "<thời điểm nhận lệnh AML>"
+        ],
+        [
+          "CIC_INQUIRY",
+          "TECHNICAL_UNCERTAINTY",
+          "<thời điểm nhận lệnh CIC>"
+        ]
+      ],
+      "text": "  call_name  |     result_status     |        recorded_at        \n-------------+-----------------------+---------------------------\n AML_SCREEN  | SUCCESS               | <thời điểm nhận lệnh AML>\n CIC_INQUIRY | TECHNICAL_UNCERTAINTY | <thời điểm nhận lệnh CIC>\n(2 rows)"
+    },
+    "actual": {
+      "header": [
+        "call_name",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "AML_SCREEN",
+          "SUCCESS",
+          "2026-12-07 16:24:49.752415+00"
+        ],
+        [
+          "CIC_INQUIRY",
+          "TECHNICAL_UNCERTAINTY",
+          "2026-12-07 16:24:49.773439+00"
+        ]
+      ],
+      "text": "  call_name  |     result_status     |          recorded_at          \n-------------+-----------------------+-------------------------------\n AML_SCREEN  | SUCCESS               | 2026-12-07 16:24:49.752415+00\n CIC_INQUIRY | TECHNICAL_UNCERTAINTY | 2026-12-07 16:24:49.773439+00\n(2 rows)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "step",
+    "number": 4,
+    "text": "Rule Engine từ chối: từ chối sau khi đã qua ba bước kiểm tra"
+  },
+  {
+    "type": "note",
+    "text": "Script bật lỗi giả lập RULE_REJECT trên Simulator. Lúc này Rule Engine từ chối hồ sơ."
+  },
+  {
+    "type": "verify",
+    "label": "lỗi giả lập đang bật ở Thời điểm 4",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT active_profile, updated_at FROM simulator_fault_profile WHERE profile_key = 'ACTIVE'\"",
+    "filled": [],
+    "why": [
+      "Simulator đọc active_profile mỗi khi nhận một lệnh, nên RULE_REJECT có hiệu lực ngay."
+    ],
+    "expected": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "RULE_REJECT",
+          "<thời điểm script bật lỗi giả lập>"
+        ]
+      ],
+      "text": " active_profile |             updated_at             \n----------------+------------------------------------\n RULE_REJECT    | <thời điểm script bật lỗi giả lập>\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "active_profile",
+        "updated_at"
+      ],
+      "rows": [
+        [
+          "RULE_REJECT",
+          "2026-12-07 16:24:54.114477+00"
+        ]
+      ],
+      "text": " active_profile |          updated_at           \n----------------+-------------------------------\n RULE_REJECT    | 2026-12-07 16:24:54.114477+00\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "request",
+    "method": "POST",
+    "path": "/api/v1/loan-applications",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>",
+      "X-Idempotency-Key: 55fbbccd-c3cf-48c9-8bc7-4f6afba72961"
+    ],
+    "body": {
+      "productCode": "CONSUMER_CASH_LOAN_V1",
+      "requestedAmount": 50000000,
+      "termMonths": 24,
+      "loanPurpose": "Sửa nhà",
+      "settlementAccountId": "ACC-000001",
+      "documents": [
+        {
+          "documentId": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+          "documentType": "INCOME_PROOF"
+        }
+      ]
+    },
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 202,
+    "reason": "Accepted",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+        "applicationStatus": "PENDING_EVALUATION",
+        "submittedAt": "2026-12-07T16:24:54.847834Z"
+      },
+      "meta": {
+        "correlationId": "ad168e16-1b0d-43ee-bf65-ce994f0025b0",
+        "idempotencyReplayed": false
+      }
+    },
+    "check": {
+      "status": 202,
+      "reason": "Accepted",
+      "body": {
+        "data": {
+          "loanApplicationId": "<UUID của hồ sơ mới>",
+          "applicationStatus": "PENDING_EVALUATION",
+          "submittedAt": "<thời điểm nộp hồ sơ>"
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "idempotencyReplayed": false
+        }
+      },
+      "why": [
+        "202 Accepted: BFF trả lời ngay khi hồ sơ được nhận, không chờ thẩm định.",
+        "applicationStatus PENDING_EVALUATION: hồ sơ đang chờ worker thẩm định."
+      ],
+      "filled": [],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "hồ sơ vừa nộp ở Thời điểm 4",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id, a.requested_amount, a.term_months, d.document_id FROM loan_application a JOIN loan_document_reference d ON d.loan_application_id = a.id WHERE a.id = '02f633cd-e9e9-4caf-be92-b0ea8d97db11'\"",
+    "filled": [
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      },
+      {
+        "value": "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 4"
+      },
+      {
+        "value": "DMS-OBJ-38acf9b13b394919ac35606a49171f0d",
+        "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
+      }
+    ],
+    "why": [
+      "Hồ sơ đã được lưu trong Saga đúng số tiền, kỳ hạn và chứng từ đã gửi."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "requested_amount",
+        "term_months",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+          "50000000",
+          "24",
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | term_months |               document_id                \n--------------------------------------+------------------+-------------+------------------------------------------\n 02f633cd-e9e9-4caf-be92-b0ea8d97db11 |         50000000 |          24 | DMS-OBJ-38acf9b13b394919ac35606a49171f0d\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "requested_amount",
+        "term_months",
+        "document_id"
+      ],
+      "rows": [
+        [
+          "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+          "50000000",
+          "24",
+          "DMS-OBJ-38acf9b13b394919ac35606a49171f0d"
+        ]
+      ],
+      "text": "                  id                  | requested_amount | term_months |               document_id                \n--------------------------------------+------------------+-------------+------------------------------------------\n 02f633cd-e9e9-4caf-be92-b0ea8d97db11 |         50000000 |          24 | DMS-OBJ-38acf9b13b394919ac35606a49171f0d\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "note",
+    "text": "Script chờ worker thẩm định xong rồi đọc hồ sơ qua BFF."
+  },
+  {
+    "type": "request",
+    "method": "GET",
+    "path": "/api/v1/loan-applications/02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+    "headers": [
+      "Authorization: Bearer <token của khách hàng>"
+    ],
+    "body": null,
+    "files": []
+  },
+  {
+    "type": "response",
+    "status": 200,
+    "reason": "OK",
+    "headers": [],
+    "body": {
+      "data": {
+        "loanApplicationId": "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+        "productCode": "CONSUMER_CASH_LOAN_V1",
+        "requestedAmount": 50000000,
+        "approvedAmount": null,
+        "currency": "VND",
+        "termMonths": 24,
+        "loanPurpose": "Sửa nhà",
+        "applicationStatus": "REJECTED",
+        "contractSigned": false,
+        "submittedAt": "2026-12-07T16:24:54.847834Z",
+        "updatedAt": "2026-12-07T16:24:55.614259Z",
+        "disbursementTransactionId": null
+      },
+      "meta": {
+        "correlationId": "7013c6ae-8b48-44e1-8a9a-6e1517f2d04a",
+        "timestamp": "2026-12-07T16:24:55.923489Z"
+      }
+    },
+    "check": {
+      "status": 200,
+      "reason": "OK",
+      "body": {
+        "data": {
+          "loanApplicationId": "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+          "productCode": "CONSUMER_CASH_LOAN_V1",
+          "requestedAmount": 50000000,
+          "approvedAmount": null,
+          "currency": "VND",
+          "termMonths": 24,
+          "loanPurpose": "Sửa nhà",
+          "applicationStatus": "REJECTED",
+          "contractSigned": false,
+          "submittedAt": "<thời điểm nộp hồ sơ>",
+          "updatedAt": "<thời điểm cập nhật hồ sơ>",
+          "disbursementTransactionId": null
+        },
+        "meta": {
+          "correlationId": "<UUID của request này>",
+          "timestamp": "<thời điểm BFF trả lời>"
+        }
+      },
+      "why": [
+        "applicationStatus REJECTED: AML, CIC và eKYC đều đạt, nhưng quyết định cuối cùng thuộc về Rule Engine."
+      ],
+      "filled": [
+        {
+          "value": "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+          "source": "loanApplicationId trong response BFF trả về ở Thời điểm 4"
+        }
+      ],
+      "differences": [],
+      "ok": true
+    }
+  },
+  {
+    "type": "verify",
+    "label": "kết quả hồ sơ trong Saga ở Thời điểm 4",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, approved_amount FROM loan_application WHERE id = '02f633cd-e9e9-4caf-be92-b0ea8d97db11'\"",
+    "filled": [
+      {
+        "value": "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 4"
+      }
+    ],
+    "why": [
+      "Saga lưu đúng trạng thái và số tiền được duyệt mà BFF vừa trả về."
+    ],
+    "expected": {
+      "header": [
+        "id",
+        "application_status",
+        "approved_amount"
+      ],
+      "rows": [
+        [
+          "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+          "REJECTED",
+          ""
+        ]
+      ],
+      "text": "                  id                  | application_status | approved_amount \n--------------------------------------+--------------------+-----------------\n 02f633cd-e9e9-4caf-be92-b0ea8d97db11 | REJECTED           | \n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "id",
+        "application_status",
+        "approved_amount"
+      ],
+      "rows": [
+        [
+          "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+          "REJECTED",
+          ""
+        ]
+      ],
+      "text": "                  id                  | application_status | approved_amount \n--------------------------------------+--------------------+-----------------\n 02f633cd-e9e9-4caf-be92-b0ea8d97db11 | REJECTED           |                \n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "kết luận của worker thẩm định ở Thời điểm 4",
+    "target": "saga",
+    "command": "scripts/demo/sql.sh saga \"SELECT correlation_id, execution_status, current_step, last_outcome_category FROM underwriting_execution WHERE loan_application_id = '02f633cd-e9e9-4caf-be92-b0ea8d97db11'\"",
+    "filled": [
+      {
+        "value": "02f633cd-e9e9-4caf-be92-b0ea8d97db11",
+        "source": "loanApplicationId trong response BFF trả về ở Thời điểm 4"
+      }
+    ],
+    "why": [
+      "last_outcome_category RULE_REJECT: hồ sơ bị từ chối ở bước Rule Engine.",
+      "execution_status COMPLETED: worker đã kết luận xong hồ sơ này.",
+      "correlation_id: mã Saga tạo cho lần thẩm định và gửi kèm mọi lệnh gọi ra ngoài. Mã này khác meta.correlationId của request nộp hồ sơ."
+    ],
+    "expected": {
+      "header": [
+        "correlation_id",
+        "execution_status",
+        "current_step",
+        "last_outcome_category"
+      ],
+      "rows": [
+        [
+          "<UUID Saga tạo cho lần thẩm định>",
+          "COMPLETED",
+          "COMPLETED",
+          "RULE_REJECT"
+        ]
+      ],
+      "text": "          correlation_id           | execution_status | current_step | last_outcome_category \n-----------------------------------+------------------+--------------+-----------------------\n <UUID Saga tạo cho lần thẩm định> | COMPLETED        | COMPLETED    | RULE_REJECT\n(1 row)"
+    },
+    "actual": {
+      "header": [
+        "correlation_id",
+        "execution_status",
+        "current_step",
+        "last_outcome_category"
+      ],
+      "rows": [
+        [
+          "fef90aa4-f473-44ba-ac69-86f47ad6bda9",
+          "COMPLETED",
+          "COMPLETED",
+          "RULE_REJECT"
+        ]
+      ],
+      "text": "            correlation_id            | execution_status | current_step | last_outcome_category \n--------------------------------------+------------------+--------------+-----------------------\n fef90aa4-f473-44ba-ac69-86f47ad6bda9 | COMPLETED        | COMPLETED    | RULE_REJECT\n(1 row)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "verify",
+    "label": "các lệnh Simulator nhận được khi thẩm định hồ sơ ở Thời điểm 4",
+    "target": "simulator",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'fef90aa4-f473-44ba-ac69-86f47ad6bda9' ORDER BY recorded_at\"",
+    "filled": [
+      {
+        "value": "fef90aa4-f473-44ba-ac69-86f47ad6bda9",
+        "source": "correlation_id của lần thẩm định trong Saga ở Thời điểm 4"
+      }
+    ],
+    "why": [
+      "Worker gọi đủ bốn bước. Chỉ bước cuối trả kết quả từ chối."
+    ],
+    "expected": {
+      "header": [
+        "call_name",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "AML_SCREEN",
+          "SUCCESS",
+          "<thời điểm nhận lệnh AML>"
+        ],
+        [
+          "CIC_INQUIRY",
+          "SUCCESS",
+          "<thời điểm nhận lệnh CIC>"
+        ],
+        [
+          "EKYC_VERIFY",
+          "SUCCESS",
+          "<thời điểm nhận lệnh eKYC>"
+        ],
+        [
+          "RULE_EVALUATE",
+          "BUSINESS_REJECTED",
+          "<thời điểm nhận lệnh Rule Engine>"
+        ]
+      ],
+      "text": "   call_name   |   result_status   |            recorded_at            \n---------------+-------------------+-----------------------------------\n AML_SCREEN    | SUCCESS           | <thời điểm nhận lệnh AML>\n CIC_INQUIRY   | SUCCESS           | <thời điểm nhận lệnh CIC>\n EKYC_VERIFY   | SUCCESS           | <thời điểm nhận lệnh eKYC>\n RULE_EVALUATE | BUSINESS_REJECTED | <thời điểm nhận lệnh Rule Engine>\n(4 rows)"
+    },
+    "actual": {
+      "header": [
+        "call_name",
+        "result_status",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          "AML_SCREEN",
+          "SUCCESS",
+          "2026-12-07 16:24:55.455309+00"
+        ],
+        [
+          "CIC_INQUIRY",
+          "SUCCESS",
+          "2026-12-07 16:24:55.552193+00"
+        ],
+        [
+          "EKYC_VERIFY",
+          "SUCCESS",
+          "2026-12-07 16:24:55.586437+00"
+        ],
+        [
+          "RULE_EVALUATE",
+          "BUSINESS_REJECTED",
+          "2026-12-07 16:24:55.609699+00"
+        ]
+      ],
+      "text": "   call_name   |   result_status   |          recorded_at          \n---------------+-------------------+-------------------------------\n AML_SCREEN    | SUCCESS           | 2026-12-07 16:24:55.455309+00\n CIC_INQUIRY   | SUCCESS           | 2026-12-07 16:24:55.552193+00\n EKYC_VERIFY   | SUCCESS           | 2026-12-07 16:24:55.586437+00\n RULE_EVALUATE | BUSINESS_REJECTED | 2026-12-07 16:24:55.609699+00\n(4 rows)"
+    },
+    "differences": [],
+    "ok": true
+  },
+  {
+    "type": "sequence",
+    "title": "Sơ đồ tuần tự của demo",
+    "lines": [
+      "participants: Script|ứng dụng di động; BFF; Saga; Simulator|AML, CIC, eKYC, Rule Engine",
+      "== Chuẩn bị",
+      "note Script,BFF: Đọc tài khoản nhận tiền, upload chứng từ thu nhập",
+      "== Thời điểm 1 · Mọi bước đều đạt: hồ sơ được duyệt",
+      "Script -> BFF: Nộp hồ sơ 50.000.000 VND",
+      "BFF -> Saga: Chuyển yêu cầu nộp hồ sơ",
+      "Saga --> BFF: Đã nhận hồ sơ",
+      "BFF --> Script: 202, PENDING_EVALUATION",
+      "Saga -> Simulator: AML_SCREEN",
+      "Simulator --> Saga: Đạt",
+      "Saga -> Simulator: CIC_INQUIRY",
+      "Simulator --> Saga: Đạt",
+      "Saga -> Simulator: EKYC_VERIFY",
+      "Simulator --> Saga: Đạt",
+      "Saga -> Simulator: RULE_EVALUATE",
+      "Simulator --> Saga: Duyệt",
+      "Script -> BFF: Đọc hồ sơ",
+      "BFF -> Saga: Đọc hồ sơ",
+      "Saga --> BFF: APPROVED",
+      "BFF --> Script: 200, APPROVED",
+      "== Thời điểm 2 · AML phát hiện trùng khớp nghiêm trọng: từ chối ngay",
+      "Script -> Simulator: Bật lỗi giả lập AML_HARD_HIT",
+      "Script -> BFF: Nộp hồ sơ",
+      "BFF -> Saga: Chuyển yêu cầu nộp hồ sơ",
+      "Saga --> BFF: Đã nhận hồ sơ",
+      "BFF --> Script: 202, PENDING_EVALUATION",
+      "Saga -> Simulator: AML_SCREEN",
+      "Simulator --> Saga: HARD_HIT",
+      "Script -> BFF: Đọc hồ sơ",
+      "BFF -> Saga: Đọc hồ sơ",
+      "Saga --> BFF: REJECTED",
+      "BFF --> Script: 200, REJECTED",
+      "== Thời điểm 3 · CIC không trả lời kịp: chuyển xét duyệt thủ công",
+      "Script -> Simulator: Bật lỗi giả lập CIC_TIMEOUT",
+      "Script -> BFF: Nộp hồ sơ",
+      "BFF -> Saga: Chuyển yêu cầu nộp hồ sơ",
+      "Saga --> BFF: Đã nhận hồ sơ",
+      "BFF --> Script: 202, PENDING_EVALUATION",
+      "Saga -> Simulator: AML_SCREEN",
+      "Simulator --> Saga: Đạt",
+      "Saga -> Simulator: CIC_INQUIRY",
+      "note Saga: Hết 2 giây không có trả lời",
+      "Script -> BFF: Đọc hồ sơ",
+      "BFF -> Saga: Đọc hồ sơ",
+      "Saga --> BFF: MANUAL_REVIEW",
+      "BFF --> Script: 200, MANUAL_REVIEW",
+      "== Thời điểm 4 · Rule Engine từ chối: từ chối sau khi đã qua ba bước kiểm tra",
+      "Script -> Simulator: Bật lỗi giả lập RULE_REJECT",
+      "Script -> BFF: Nộp hồ sơ",
+      "BFF -> Saga: Chuyển yêu cầu nộp hồ sơ",
+      "Saga --> BFF: Đã nhận hồ sơ",
+      "BFF --> Script: 202, PENDING_EVALUATION",
+      "Saga -> Simulator: AML_SCREEN",
+      "Simulator --> Saga: Đạt",
+      "Saga -> Simulator: CIC_INQUIRY",
+      "Simulator --> Saga: Đạt",
+      "Saga -> Simulator: EKYC_VERIFY",
+      "Simulator --> Saga: Đạt",
+      "Saga -> Simulator: RULE_EVALUATE",
+      "Simulator --> Saga: Từ chối",
+      "Script -> BFF: Đọc hồ sơ",
+      "BFF -> Saga: Đọc hồ sơ",
+      "Saga --> BFF: REJECTED",
+      "BFF --> Script: 200, REJECTED"
+    ]
+  },
+  {
+    "type": "section",
+    "text": "Kết luận"
+  },
+  {
+    "type": "list",
+    "title": "Đối chiếu với phần Xử lý đúng (kỳ vọng)",
+    "numbered": false,
+    "items": [
+      {
+        "text": "Mọi bước đều đạt: hồ sơ APPROVED, số tiền được duyệt bằng số tiền đề nghị.",
+        "sub": [
+          "Bằng chứng: response đọc hồ sơ ở Thời điểm 1."
+        ]
+      },
+      {
+        "text": "AML trùng khớp nghiêm trọng: hồ sơ REJECTED ngay, không gọi CIC, eKYC và Rule Engine.",
+        "sub": [
+          "Bằng chứng: response và xác minh nhật ký của Simulator ở Thời điểm 2."
+        ]
+      },
+      {
+        "text": "CIC không trả lời trong 2 giây: hồ sơ MANUAL_REVIEW để nhân viên xem xét, không gọi các bước sau.",
+        "sub": [
+          "Bằng chứng: response và xác minh nhật ký của Simulator ở Thời điểm 3."
+        ]
+      },
+      {
+        "text": "Rule Engine từ chối: hồ sơ REJECTED sau khi đã gọi đủ bốn bước.",
+        "sub": [
+          "Bằng chứng: response và xác minh nhật ký của Simulator ở Thời điểm 4."
+        ]
+      }
+    ]
+  },
+  {
+    "type": "note",
+    "text": "Script dừng ngay ở kết luận Không đạt đầu tiên, nên khi in tới đây thì mọi kỳ vọng ở trên đều Đạt."
+  },
+  {
+    "type": "note",
+    "text": "Script cũng đã tự động chạy kiểm tra ngầm các khối xác minh. Kết quả: Đạt. Cần xem cụ thể, hãy chạy trực tiếp lệnh trong từng khối."
+  },
+  {
+    "type": "end",
+    "exitCode": 0
+  }
+]
+;
+</script>
+<script>
+(function () {
+  "use strict";
+  var events = window.DEMO_EVENTS || [];
+  var main = document.getElementById("main");
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "class") node.className = attrs[k];
+      else if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return node;
+  }
+
+  // Content goes into the current container: the page, a part, or the body of a moment.
+  var part = null, container = main;
+  function add(node) { container.appendChild(node); return node; }
+  function startPart(title) {
+    part = main.appendChild(el("section", { "class": "part" }, [el("h2", { text: title })]));
+    container = part;
+  }
+  function startStep(title) {
+    var body = el("div", { "class": "body" });
+    (part || main).appendChild(el("div", { "class": "step" }, [el("h3", { text: title }), body]));
+    container = body;
+  }
+
+  // Text with the report keywords in their own colors.
+  var keywordClass = { "Kỳ vọng": "w-expected", "Thực tế": "w-actual", "Đạt": "w-ok", "Không đạt": "w-bad" };
+  function keywords(text) {
+    var frag = document.createDocumentFragment();
+    String(text).split(/(Không đạt|Kỳ vọng|Thực tế|Đạt)/).forEach(function (piece, i) {
+      if (!piece) return;
+      frag.appendChild(i % 2 ? el("span", { "class": keywordClass[piece], text: piece })
+        : document.createTextNode(piece));
+    });
+    return frag;
+  }
+  function keywordEl(tag, attrs, text) { var n = el(tag, attrs); n.appendChild(keywords(text)); return n; }
+
+  // Text with the waiting times marked, such as "2 giây".
+  function marked(text) {
+    var frag = document.createDocumentFragment();
+    String(text).split(/(\d+ giây)/).forEach(function (piece, i) {
+      if (piece) frag.appendChild(i % 2 ? el("mark", { text: piece }) : document.createTextNode(piece));
+    });
+    return frag;
+  }
+
+  // Values filled in from an earlier actual result. Only the block being drawn highlights them,
+  // so a value is not marked at the place where it first appears.
+  var filledMap = {};
+  var filledValues = [];
+  function useFilled(list) {
+    filledMap = {};
+    (list || []).forEach(function (f) { filledMap[f.value] = f.source; });
+    filledValues = Object.keys(filledMap).sort(function (a, b) { return b.length - a.length; });
+  }
+
+  // Text with filled values highlighted and <placeholders> in italics.
+  function rich(text) {
+    var frag = document.createDocumentFragment();
+    text = String(text);
+    var pattern = filledValues.map(function (v) { return v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    pattern.push("<[^<>\\n]+>");
+    var re = new RegExp(pattern.join("|"), "g"), last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      frag.appendChild(m[0].charAt(0) === "<" && !filledMap[m[0]]
+        ? el("span", { "class": "placeholder", text: m[0] })
+        : el("span", { "class": "filled", text: m[0] }));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    return frag;
+  }
+  function richEl(tag, attrs, text) { var n = el(tag, attrs); n.appendChild(rich(text)); return n; }
+
+  function copyButton(text) {
+    var b = el("button", { "class": "copy", type: "button", text: "Copy" });
+    b.addEventListener("click", function () {
+      var done = function () { b.textContent = "Đã copy"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+    return b;
+  }
+  function commandBlock(text) {
+    var pre = richEl("pre", { "class": "cmd" }, text);
+    pre.appendChild(copyButton(text));
+    return pre;
+  }
+  function label(text, kind) { return el("div", { "class": "field-label" + (kind ? " " + kind : ""), text: text }); }
+  function bullets(items) { return el("ul", null, items.map(function (t) { return richEl("li", null, t); })); }
+
+  function filledBlock(filled) {
+    if (!filled || !filled.length) return;
+    add(el("ul", null, filled.map(function (f) {
+      return el("li", null, [el("code", { "class": "filled", text: f.value }), " — " + f.source]);
+    })));
+  }
+  function whyBlock(why) {
+    if (!why || !why.length) return;
+    add(label("Giải thích:"));
+    add(bullets(why));
+  }
+  function verdictBlock(ok, differences) {
+    add(keywordEl("div", { "class": "verdict " + (ok ? "ok" : "bad") },
+      ok ? "Khớp Kỳ vọng => Đạt" : "Không khớp Kỳ vọng => Không đạt"));
+    if (!ok && differences && differences.length) {
+      add(el("p", { "class": "diffs", text: "Lệch ở:" }));
+      add(el("ul", { "class": "diffs" }, differences.map(function (d) { return el("li", { text: d }); })));
+    }
+  }
+
+  // A query result as a table, with the same columns, values and row count as psql prints.
+  function rowsTable(kind, header, rows, badCells) {
+    var t = el("table");
+    // Column names may break after "_", never in the middle of a word.
+    t.appendChild(el("tr", null, header.map(function (h) {
+      var th = el("th");
+      h.split(/(?<=_)/).forEach(function (piece, i) {
+        if (i) th.appendChild(el("wbr"));
+        th.appendChild(document.createTextNode(piece));
+      });
+      return th;
+    })));
+    rows.forEach(function (r, i) {
+      t.appendChild(el("tr", null, header.map(function (h, j) {
+        var v = r[j] === undefined ? "" : r[j];
+        var cls = /^-?\d+(\.\d+)?$/.test(v) ? "num" : String(v).length > 22 ? "long" : "";
+        if (badCells[(i + 1) + ":" + h]) cls += " mismatch";
+        return richEl("td", { "class": cls.trim() }, v);
+      })));
+    });
+    return el("div", { "class": "result-wrap " + kind }, [t,
+      el("div", { "class": "rows", text: "(" + rows.length + (rows.length === 1 ? " row)" : " rows)") })]);
+  }
+  function badCellsOf(differences) {
+    var bad = {};
+    (differences || []).forEach(function (d) {
+      var m = /^Dòng (\d+), cột ([^:]+):/.exec(d);
+      if (m) bad[m[1] + ":" + m[2]] = true;
+    });
+    return bad;
+  }
+
+  // HTTP status and JSON body as text; lines of fields that differ are marked.
+  function httpText(status, reason, headers, body) {
+    var text = "HTTP " + status + (reason ? " " + reason : "") + "\n";
+    if (headers && headers.length) text += headers.join("\n") + "\n";
+    return text + "\n" + (body === null || body === undefined ? "(body rỗng)"
+      : typeof body === "string" ? body : JSON.stringify(body, null, 2));
+  }
+  function httpBlock(kind, text, differences) {
+    var badKeys = {}, badStatus = false;
+    (differences || []).forEach(function (d) {
+      var path = d.split(": ")[0];
+      if (path === "HTTP status") badStatus = true;
+      else badKeys[path.split(".").pop()] = true;
+    });
+    var pre = el("pre", { "class": kind });
+    text.split("\n").forEach(function (line, i, all) {
+      var key = (/^\s*"([^"]+)":/.exec(line) || [])[1];
+      var bad = kind === "actual" && ((i === 0 && badStatus) || (key && badKeys[key]));
+      var span = el("span", bad ? { "class": "line-bad" } : null);
+      span.appendChild(rich(line));
+      pre.appendChild(span);
+      if (i < all.length - 1) pre.appendChild(document.createTextNode("\n"));
+    });
+    return pre;
+  }
+
+  // ---- header ---------------------------------------------------------------
+  var run = events.filter(function (e) { return e.type === "run"; })[0] || {};
+  var end = events.filter(function (e) { return e.type === "end"; })[0];
+  var title = (events.filter(function (e) { return e.type === "title"; })[0] || {}).text || "Báo cáo demo";
+  document.title = title;
+  var failed = !end || end.exitCode !== 0;
+
+  add(el("h1", { text: title }));
+  add(el("p", { "class": "meta" }, ["Script ",
+    el("code", { "class": "script-path", text: "scripts/demo/" + (run.demo || "") }),
+    " · lần chạy " + (run.id || "") + " · bắt đầu " + (run.startedAt || "")]));
+  if (failed) add(keywordEl("div", { "class": "status bad" },
+    "Demo dừng giữa chừng" + (end ? " (mã thoát " + end.exitCode + ")" : "") + ". Chỗ Không đạt được tô đỏ bên dưới."));
+  add(el("details", null, [
+    el("summary", { text: "Giải thích một số thành phần của báo cáo" }),
+    el("ul", null, [
+      keywordEl("li", null, "Kỳ vọng: là output đúng theo nghiệp vụ, cần đạt được."),
+      keywordEl("li", null, "Thực tế: output sinh ra bởi demo."),
+      el("li", null, [el("span", { "class": "filled", text: "Giá trị đóng khung tím" }),
+        ": là giá trị tự điền, lấy từ kết quả thực tế của demo."]),
+      keywordEl("li", null, "Kết luận Đạt khi Thực tế khớp Kỳ vọng, nghĩa là hệ thống chạy đúng. Không đạt khi Thực tế không khớp Kỳ vọng, nghĩa là hệ thống không chạy đúng, ô hoặc dòng lệch được tô đỏ, và script dừng ngay ở đó."),
+      el("li", null, [el("strong", { text: "Hướng dẫn xác minh" }),
+        ": lệnh hoặc hướng dẫn xác minh trực tiếp khi nghi ngờ hoặc cần kiểm chứng kết quả demo."])
+    ])
+  ]));
+
+  // ---- body -----------------------------------------------------------------
+  function renderRequest(e) {
+    add(el("h4", { text: "→ Script gửi tới BFF" }));
+    var lines = [e.method + " " + e.path].concat(e.headers);
+    var text = lines.join("\n");
+    if (e.body !== null) text += "\n\n" + (typeof e.body === "string" ? e.body : JSON.stringify(e.body, null, 2));
+    if (e.files.length) text += "\n\nmultipart/form-data\n" + e.files.join("\n");
+    add(richEl("pre", null, text));
+  }
+  function renderResponse(e) {
+    add(el("h4", { text: "← BFF trả về" }));
+    var actualText = httpText(e.status, e.reason, e.headers, e.body);
+    if (!e.check) { add(httpBlock("actual", actualText, [])); return; }
+    filledBlock(e.check.filled);
+    add(label("Kỳ vọng:", "expected"));
+    add(httpBlock("expected", httpText(e.check.status, e.check.reason, [], e.check.body), []));
+    whyBlock(e.check.why);
+    add(label("Thực tế:", "actual"));
+    add(httpBlock("actual", actualText, e.check.differences));
+    verdictBlock(e.check.ok, e.check.differences);
+  }
+  // A verification is optional for the reader, so it is collapsed and shows only the command and
+  // what to expect. The actual result appears only when it does not match.
+  function renderVerify(e) {
+    var box = add(el("details", null, [el("summary", { text: "Hướng dẫn xác minh: " + e.label })]));
+    var outer = container;
+    container = box;
+    add(label("Chạy từ thư mục gốc repo:"));
+    add(commandBlock(e.command));
+    filledBlock(e.filled);
+    if (e.expected) {
+      add(label("Kỳ vọng:", "expected"));
+      add(rowsTable("expected", e.expected.header, e.expected.rows, {}));
+      whyBlock(e.why);
+    }
+    if (e.ok === false) {
+      box.setAttribute("open", "");
+      add(label("Thực tế:", "actual"));
+      add(rowsTable("actual", e.actual.header, e.actual.rows, badCellsOf(e.differences)));
+      verdictBlock(false, e.differences);
+    }
+    container = outer;
+  }
+  // A table that the script built from several responses, compared with the expected rows.
+  function renderCompare(e) {
+    add(el("h4", { text: e.label }));
+    filledBlock(e.filled);
+    add(label("Kỳ vọng:", "expected"));
+    add(rowsTable("expected", e.expected.header, e.expected.rows, {}));
+    whyBlock(e.why);
+    add(label("Thực tế:", "actual"));
+    add(rowsTable("actual", e.actual.header, e.actual.rows, badCellsOf(e.differences)));
+    verdictBlock(e.ok, e.differences);
+  }
+  function seconds(t) {
+    var m = /^(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(t);
+    return m ? (+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3]) : null;
+  }
+  function renderTimeline(e) {
+    add(el("h4", { text: e.caption }));
+    var prev = null;
+    var t = el("table");
+    t.appendChild(el("tr", null, ["giờ", "sau mốc trước", "nguồn", "sự kiện"].map(function (h) {
+      return el("th", { text: h });
+    })));
+    e.rows.forEach(function (r) {
+      var s = seconds(r[0]);
+      var delta = prev !== null && s !== null ? "+" + (s - prev).toFixed(3).replace(".", ",") + " giây" : "";
+      prev = s;
+      t.appendChild(el("tr", null, [el("td", { text: r[0] }), el("td", { "class": "num", text: delta }),
+        el("td", { "class": "long", text: r[1] }), el("td", { "class": "long", text: r[2] })]));
+    });
+    add(el("div", { "class": "result-wrap" }, [t]));
+  }
+  function renderTable(e) {
+    add(el("p", null, [el("strong", { text: e.caption })]));
+    var t = el("table");
+    t.appendChild(el("tr", null, e.header.map(function (h) { return el("th", { text: h }); })));
+    e.rows.forEach(function (r) { t.appendChild(el("tr", null, r.map(function (c) {
+      return richEl("td", { "class": String(c).length > 22 ? "long" : "" }, c);
+    }))); });
+    add(t);
+  }
+
+  // Sequence diagram, drawn from the lines of demo_sequence (see scripts/demo/lib.sh).
+  function svg(tag, attrs, parent) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function wrapWords(text, width) {
+    var max = Math.floor(width / 7), lines = [""];
+    text.split(" ").forEach(function (w) {
+      var last = lines[lines.length - 1];
+      if (last && (last + " " + w).length > max) lines.push(w);
+      else lines[lines.length - 1] = last ? last + " " + w : w;
+    });
+    return lines;
+  }
+  // Centered lines of text; waiting times are bold. A time is kept on one line.
+  function svgText(parent, lines, x, y, cls) {
+    lines.forEach(function (line, i) {
+      var t = svg("text", { x: x, y: y + i * 16, "text-anchor": "middle", "class": cls || "" }, parent);
+      line.replace(/ /g, " ").split(/(\d+ giây)/).forEach(function (piece, j) {
+        if (piece) svg("tspan", j % 2 ? { "class": "bold" } : {}, t).textContent = piece;
+      });
+    });
+  }
+  function renderSequence(e) {
+    startPart(e.title);
+    var W = 720, GAP = 10;
+    var names = e.lines[0].replace(/^participants: /, "").split(";").map(function (p) {
+      var parts = p.trim().split("|");
+      return { name: parts[0], small: parts[1] || "" };
+    });
+    var x = {};
+    names.forEach(function (p, i) { x[p.name] = 80 + i * (W - 160) / (names.length - 1); });
+    var root = svg("svg", { "class": "sequence", role: "img", "aria-label": e.title });
+    var lives = svg("g", {}, root), y = 62;
+    names.forEach(function (p) {
+      svg("rect", { "class": "head", x: x[p.name] - 74, y: 4, width: 148, height: 44, rx: 6 }, root);
+      svgText(root, [p.name], x[p.name], p.small ? 22 : 31, "name");
+      if (p.small) svgText(root, [p.small], x[p.name], 39, "small");
+    });
+    e.lines.slice(1).forEach(function (line) {
+      line = line.replace(/(\d+) giây/g, "$1 giây");
+      var m;
+      if ((m = /^== (.*)$/.exec(line))) {
+        y += 8;
+        svg("rect", { "class": "band", x: 4, y: y, width: W - 8, height: 26, rx: 4 }, root);
+        svgText(root, [m[1].replace(/ /g, " ")], W / 2, y + 18, "bold");
+        y += 26 + GAP;
+      } else if ((m = /^note ([^:]+): (.*)$/.exec(line))) {
+        var xs = m[1].split(",").map(function (n) { return x[n.trim()]; });
+        var width = Math.max(xs[xs.length - 1] - xs[0] + 120, 180);
+        var mid = (xs[0] + xs[xs.length - 1]) / 2;
+        mid = Math.min(Math.max(mid, width / 2 + 4), W - width / 2 - 4);
+        var text = wrapWords(m[2], width - 16), h = text.length * 16 + 10;
+        svg("rect", { "class": "note-box", x: mid - width / 2, y: y, width: width, height: h, rx: 4 }, root);
+        svgText(root, text, mid, y + 17, "note-text");
+        y += h + GAP;
+      } else if ((m = /^(\S+) (--x|-->|->) ([^:]+): (.*)$/.exec(line))) {
+        var from = x[m[1]], to = x[m[3]], dir = to > from ? 1 : -1;
+        var words = wrapWords(m[4], Math.max(Math.abs(to - from) - 14, 150));
+        svgText(root, words, (from + to) / 2, y + 12, "msg");
+        y += words.length * 16 + 4;
+        var lost = m[2] === "--x", end = lost ? to + -dir * 12 : to;
+        svg("line", { "class": "arrow" + (m[2] === "->" ? "" : " answer") + (lost ? " lost" : ""),
+          x1: from, y1: y, x2: end, y2: y }, root);
+        if (lost) {
+          svg("path", { "class": "arrow lost", d: "M" + (end - 6) + " " + (y - 6) + "l12 12m0 -12l-12 12" }, root);
+        } else {
+          svg("path", { "class": "tip", d: "M" + to + " " + y + "l" + (-dir * 9) + " -5v10z" }, root);
+        }
+        y += GAP + 6;
+      }
+    });
+    names.forEach(function (p) {
+      svg("line", { "class": "life", x1: x[p.name], y1: 48, x2: x[p.name], y2: y }, lives);
+    });
+    root.setAttribute("viewBox", "0 0 " + W + " " + (y + 6));
+    add(root);
+  }
+
+  events.forEach(function (e) {
+    useFilled(e.filled || (e.check && e.check.filled));
+    switch (e.type) {
+      case "list":
+        // Before the first section, and after a section is over, a list is a part of its own.
+        if (!part || part.getAttribute("data-run") === null) { startPart(e.title); }
+        else add(el("h3", { text: e.title }));
+        add(el(e.numbered ? "ol" : "ul", null, e.items.map(function (it) {
+          var text = /^Kịch bản/.test(e.title) ? marked(it.text) : it.text;
+          return el("li", null, [text, it.sub.length ? bullets(it.sub) : null]);
+        })));
+        break;
+      case "see_also":
+        add(el("p", null, [el("strong", { text: e.label + ": " }), el("a", { href: e.link || e.path, text: e.path })]));
+        break;
+      case "section": startPart(e.text); part.setAttribute("data-run", ""); break;
+      case "step": startStep(e.number ? "Thời điểm " + e.number + " · " + e.text : e.text); break;
+      case "item": add(el("h4", { text: e.text })); break;
+      case "note": add(keywordEl("p", { "class": "note" }, e.text)); break;
+      case "action": add(el("div", { "class": "action", text: e.text })); break;
+      case "check": add(el("div", { "class": "check", text: e.text })); break;
+      case "fail": add(el("div", { "class": "fail", text: e.text })); break;
+      case "request": renderRequest(e); break;
+      case "response": renderResponse(e); break;
+      case "verify": renderVerify(e); break;
+      case "compare": renderCompare(e); break;
+      case "timeline": renderTimeline(e); break;
+      case "table": renderTable(e); break;
+      case "sequence": renderSequence(e); break;
+      default: break;
+    }
+  });
+  container = main;
+  part = null;
+  add(keywordEl("footer", null, "Báo cáo do script tạo ra từ chính lần chạy này. Mọi Thực tế là output thật, không chỉnh sửa."));
+})();
+</script>
+</body>
+</html>
