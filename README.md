@@ -7,7 +7,14 @@
 ![Docker Compose](https://img.shields.io/badge/Docker_Compose-local-2496ED?logo=docker&logoColor=white)
 [![Demo](https://img.shields.io/badge/Demo-8_b%C3%A1o_c%C3%A1o-0A7EA4)](https://minhtoan7868.github.io/digital-lending-mvp-workspace/)
 
-Digital Lending là dự án backend Java cá nhân, mô phỏng quy trình vay tiêu dùng số từ lúc khách mở dashboard đến khi nhận tiền: tải chứng từ, nộp hồ sơ, thẩm định, ký hợp đồng bằng OTP và giải ngân. Backend phối hợp với CRM, kho chứng từ, các dịch vụ thẩm định, dịch vụ thu phí và Core Banking. Các hệ thống này được giả lập để tái hiện từng kịch bản trên một máy.
+Digital Lending là dự án backend Java cá nhân cho quy trình vay tiêu dùng số: khách xem dashboard, tải chứng từ, nộp hồ sơ, chờ thẩm định, ký hợp đồng bằng OTP và nhận giải ngân.
+
+| Phạm vi | Thành phần |
+|---|---|
+| **Trọng tâm** | **Cổng API cho ứng dụng di động** (`lending-bff-gateway`)<br>Xác thực khách, kiểm tra request, gộp dữ liệu dashboard, chuyển thao tác hồ sơ sang bộ điều phối.<br><br>**Bộ điều phối hồ sơ vay** (`lending-saga-orchestrator`)<br>Giữ trạng thái hồ sơ, điều phối thẩm định, ký hợp đồng và giải ngân. |
+| **Giả lập** | **Bộ giả lập hệ thống bên ngoài** (`external-systems-simulator`)<br>Đóng vai CRM, kho chứng từ, AML, CIC, eKYC, rule engine, dịch vụ phí, Core Banking. Trả dữ liệu mẫu, chặn lệnh trùng và bật lỗi theo ý muốn để kiểm tra backend; không chứa nghiệp vụ thật. |
+| **Dùng sẵn** | **Keycloak** cấp và xác thực token, **PostgreSQL** lưu dữ liệu. Cả hai chạy bằng Docker Compose. |
+| **Ngoài phạm vi** | Ứng dụng di động, giao diện cho nhân viên vận hành, kết nối tới hệ thống thật. |
 
 Mục tiêu là thực hành thiết kế, triển khai và kiểm chứng một backend phân tán. Nghiệp vụ cho vay đặt ra những yêu cầu cụ thể để đo thiết kế: request gửi lại không được tạo giao dịch thứ hai, nhiều worker không được xử lý trùng một việc, và trạng thái hồ sơ phải phản ánh đúng những gì đã xảy ra với tiền của khách, kể cả khi hệ thống đối tác lỗi hoặc trả lời muộn.
 
