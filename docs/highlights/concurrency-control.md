@@ -1,5 +1,11 @@
 # Xử lý tranh chấp khi nhiều luồng cùng xử lý một bản ghi
 
+**Tóm tắt**
+
+- **Vấn đề:** nhiều worker hoặc nhiều request cùng ghi một bản ghi. Worker cũ bị treo rồi tỉnh lại có thể ghi đè kết quả mới.
+- **Cách giải:** để database quyết định ai thắng: `FOR UPDATE SKIP LOCKED` để nhận việc, lease thay cho khóa dài, `UPDATE` có điều kiện về `version`, trạng thái và người giữ lease, ràng buộc `UNIQUE` chặn bản ghi trùng.
+- **Bằng chứng:** integration test chạy nhiều luồng cùng lúc trên PostgreSQL thật, liệt kê ở mục Bằng chứng.
+
 ## Vấn đề
 
 Hệ thống có hai nguồn tranh chấp:

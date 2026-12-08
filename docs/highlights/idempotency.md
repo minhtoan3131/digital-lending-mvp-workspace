@@ -1,5 +1,11 @@
 # Idempotency: gửi lại bao nhiêu lần cũng chỉ thực hiện một lần
 
+**Tóm tắt**
+
+- **Vấn đề:** client, worker hay chính Saga gửi lại một lệnh khi không biết lần trước đã thành công chưa. Nếu mỗi lần gửi lại là một lệnh mới, khách có thể có hai hồ sơ hoặc bị trừ phí hai lần.
+- **Cách giải:** mỗi lệnh mang một mã do bên gửi tạo một lần. Bên nhận lưu mã cùng kết quả trong cùng transaction với dữ liệu nghiệp vụ, và ràng buộc `UNIQUE` bảo đảm mỗi mã chỉ được thực hiện một lần.
+- **Bằng chứng:** [Demo 02](../demo/02-idempotent-submit.md): gửi lại đúng request, dùng lại key với nội dung khác, và 5 request cùng key gửi đồng thời. Chỉ một hồ sơ được tạo.
+
 ## Vấn đề
 
 Trong hệ thống nhiều service, gửi lại request là chuyện bình thường. Client hết thời gian chờ nên gửi lại. Người dùng bấm hai lần. Worker chết giữa chừng và worker khác làm lại bước đó. Bên gửi thường không biết lần trước đã thành công hay chưa.
@@ -42,7 +48,7 @@ Các điểm chi tiết:
 - **Key thuộc về từng khách hàng và từng loại thao tác.** Hai khách hàng tình cờ dùng cùng một key vẫn có hai hồ sơ riêng. Cùng một key dùng cho hai loại thao tác khác nhau thì không xung đột.
 - **Kết quả được lưu cùng transaction với dữ liệu nghiệp vụ.** Việc ghi bản ghi idempotency, tạo hồ sơ và lưu kết quả để phát lại diễn ra trong một transaction database. Lỗi giữa chừng thì không còn lại gì, không có chuyện đã tạo hồ sơ mà mất kết quả để phát lại. Gửi lại sau một lần lỗi sẽ được xử lý như lần đầu.
 - **BFF chặn sớm.** Request thiếu key hoặc key sai định dạng bị BFF từ chối ngay, không gọi sang Saga.
-- **Với Core, gửi lại không phải là cách đầu tiên.** Saga lưu `coreTraceNo` và chuyển sang trạng thái `CORE_DISBURSING` trước khi gửi lệnh. Nếu bị gián đoạn, lần chạy sau không gửi lệnh mới mà hỏi Core trạng thái của chính mã đó. Phía Core vẫn chặn trùng theo mã, phòng trường hợp lệnh cũ đến muộn. Cách Saga phân biệt "bị từ chối" với "chưa rõ" được trình bày ở [Không đoán khi không biết](unknown-outcome.md).
+- **Với Core, không gửi lại lệnh chuyển tiền.** Có mã cố định nhưng Saga vẫn không dựa vào việc Core chặn trùng: khi bị gián đoạn, Saga chỉ hỏi trạng thái theo `coreTraceNo` đã lưu. Chặn trùng ở phía Core chỉ là lớp phòng thủ thứ hai, cho trường hợp lệnh cũ đến muộn. Chi tiết ở [Không đoán khi không biết](unknown-outcome.md).
 
 ## Vì sao không làm cách đơn giản hơn
 
@@ -85,5 +91,5 @@ Phần tranh chấp khi nhiều request đến cùng lúc được trình bày k
 ## Giới hạn
 
 - **Bản ghi idempotency chưa có hạn dùng.** Cột `expires_at` đã có trong bảng nhưng chưa được dùng. Bản ghi được giữ mãi và không có job dọn dẹp.
-- **Chỉ hai thao tác có idempotency theo key**: nộp hồ sơ và xác nhận giải ngân. Ký hợp đồng dựa vào `version` của hồ sơ để nhận ra request gửi lại, không dùng key.
+- **Chỉ hai thao tác có idempotency theo key**: nộp hồ sơ và xác nhận giải ngân. Ký hợp đồng nhận ra request gửi lại bằng cách so `contractVersion` với phiên bản đã ký, không dùng key.
 - **Hành vi idempotency của hệ thống phí và Core là của bản giả lập.** Khi kết nối hệ thống thật, cần xác nhận hệ thống đó có chặn trùng theo mã thao tác như giả định hay không.

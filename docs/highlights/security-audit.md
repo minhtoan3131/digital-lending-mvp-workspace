@@ -1,5 +1,11 @@
 # Bảo mật và audit: đúng người, đúng nơi gọi, có dấu vết khi bị từ chối
 
+**Tóm tắt**
+
+- **Vấn đề:** khách thao tác trên hồ sơ của người khác, client tự khai dữ liệu mà backend phải quyết định, token bị dùng sai chỗ, và lần bị từ chối không để lại dấu vết.
+- **Cách giải:** danh tính chỉ lấy từ JWT, mỗi endpoint một scope, Saga chỉ tin token của BFF, không phải chủ hồ sơ thì trả 404. Mỗi lần từ chối đều ghi audit; không ghi được audit thì trả 500.
+- **Bằng chứng:** [Demo 04](../demo/04-contract-signing-security.md): ký hồ sơ của người khác, ký khi chưa được duyệt, ký với OTP sai. Mỗi trường hợp có câu truy vấn kiểm tra bảng audit.
+
 ## Vấn đề
 
 Một hồ sơ vay chứa thông tin cá nhân, số tiền được duyệt và lệnh chuyển tiền. Các rủi ro cụ thể:
@@ -18,7 +24,7 @@ Nguyên tắc chung: **mặc định từ chối, và chỉ tin những gì đã
 
 **2. Mỗi endpoint cần một scope riêng, đường dẫn không khai báo thì bị chặn.** Ví dụ `lending.contract.sign` để ký hợp đồng, `lending.disbursement.confirm` để xác nhận giải ngân. Thiếu scope thì BFF trả 403 ngay, không gọi sang Saga. Mọi đường dẫn không có trong danh sách đều bị chặn (`anyRequest().denyAll()`).
 
-**3. Saga chỉ tin BFF.** API nội bộ của Saga yêu cầu token có audience của Saga, `azp` (client đã xin token) đúng là BFF, và scope `lending.saga.invoke`. Token của khách gọi thẳng vào Saga bị trả 403, nên các header danh tính `X-Customer-Subject` và `X-Customer-Cif-Code` chỉ được tin khi đi cùng token của BFF. BFF và Saga không chuyển tiếp token của khách. Mỗi bên tự lấy token dịch vụ (client credentials) với scope riêng cho từng nơi nhận. API cho người vận hành dùng một loại token khác hẳn: audience riêng, role `LENDING_OPERATIONS` và scope riêng.
+**3. Saga chỉ tin BFF.** API nội bộ của Saga yêu cầu token có audience của Saga, `azp` (client đã xin token) đúng là BFF, và scope `lending.saga.invoke`. Token của khách gọi thẳng vào Saga bị trả 403, nên các header danh tính `X-Customer-Subject` và `X-Customer-Cif-Code` chỉ được tin khi đi cùng token của BFF. BFF và Saga không chuyển tiếp token của khách. Mỗi bên tự lấy token dịch vụ (client credentials) với scope riêng cho từng nơi nhận. Token của người vận hành được tách hẳn (audience riêng, role `LENDING_OPERATIONS`, scope riêng) và Saga đã kiểm tra được, nhưng hiện chưa có API nghiệp vụ nào cho vận hành dùng.
 
 **4. Kiểm tra chủ hồ sơ trước mọi thứ khác, và trả về 404 giống như hồ sơ không tồn tại.** Khách phải khớp cả `sub` lẫn mã CIF. Không phải chủ thì nhận đúng response của "không tìm thấy", nên người lạ không dò được ID nào có thật, hồ sơ đang ở trạng thái gì hay số tiền bao nhiêu. Khi ký hợp đồng, thứ tự là: kiểm tra chủ hồ sơ, kiểm tra trạng thái, rồi mới kiểm tra OTP, cuối cùng mới ghi. Lệnh ghi chữ ký kiểm tra lại chủ hồ sơ một lần nữa ngay trong câu truy vấn.
 

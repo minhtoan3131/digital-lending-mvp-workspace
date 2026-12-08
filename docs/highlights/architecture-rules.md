@@ -1,5 +1,11 @@
 # Kiến trúc được kiểm tra tự động: hexagonal và ArchUnit
 
+**Tóm tắt**
+
+- **Vấn đề:** ranh giới kiến trúc bị phá dần qua từng commit, trong khi nhiều đảm bảo nghiệp vụ ở các tài liệu highlight khác dựa vào chính các ranh giới đó.
+- **Cách giải:** chia module theo kiến trúc hexagonal và viết ranh giới thành 93 luật ArchUnit chạy cùng unit test, trong đó có nhóm luật giữ trực tiếp các đảm bảo nghiệp vụ. Các service quan trọng còn tự kiểm tra transaction lúc chạy.
+- **Bằng chứng:** chính các test kiến trúc: vi phạm thì build hỏng, kèm tên class và dòng phụ thuộc sai.
+
 ## Vấn đề
 
 Sơ đồ kiến trúc thường đúng vào ngày được vẽ, rồi lệch dần theo từng commit. Ranh giới bị phá theo những cách rất bình thường:
@@ -12,7 +18,7 @@ Sơ đồ kiến trúc thường đúng vào ngày được vẽ, rồi lệch d
 - ai đó thêm `@Transactional` bao quanh service điều phối, để transaction database mở suốt lúc gọi Core qua mạng;
 - thêm `@Retryable` vào thao tác nộp hồ sơ, làm một lệnh có thể được thực hiện hai lần.
 
-Code review không bắt được hết những lỗi này, nhất là khi code nhiều lên. Trong dự án này, nhiều đảm bảo ở các highlight khác dựa vào ranh giới. Ví dụ, "mọi kết quả đều được ghi bằng `UPDATE` có điều kiện" ([Xử lý tranh chấp](concurrency-control.md)) chỉ đúng khi không có code nào ghi vòng qua port lưu trữ. "Lời gọi ra ngoài nằm ngoài transaction" ([Saga bù trừ](saga-compensation.md)) chỉ đúng khi không ai thêm `@Transactional` vào service điều phối.
+Code review không bắt được hết những lỗi này, nhất là khi code nhiều lên. Trong dự án này, nhiều đảm bảo ở các tài liệu highlight khác dựa vào ranh giới. Ví dụ, "mọi kết quả đều được ghi bằng `UPDATE` có điều kiện" ([Xử lý tranh chấp](concurrency-control.md)) chỉ đúng khi không có code nào ghi vòng qua port lưu trữ. "Lời gọi ra ngoài nằm ngoài transaction" ([Saga bù trừ](saga-compensation.md)) chỉ đúng khi không ai thêm `@Transactional` vào service điều phối.
 
 ## Cách giải
 
@@ -67,9 +73,9 @@ static final ArchRule disbursement_orchestration_must_not_be_transactional =
 | Ứng dụng | Không ứng dụng nào import code của ứng dụng khác. BFF không truy cập database. Simulator không được có các khái niệm nghiệp vụ cho vay như hồ sơ vay, giải ngân hay idempotency: nó chỉ đóng vai hệ thống bên ngoài. |
 | Kiểu sinh từ `.proto` | Kiểu gRPC của dịch vụ phí và rule engine chỉ nằm trong adapter tương ứng. Các adapter REST của Simulator không dùng kiểu gRPC. Model wire của BFF không được `public`. |
 | Đảm bảo tính đúng của nghiệp vụ | Xem điểm 4. |
-| Chống mẫu xấu | Cấm package kỹ thuật dùng chung toàn ứng dụng (`controller`, `service`, `repository`, `util`, `helper`, `common`). Cấm class tên `SagaService` (một service làm mọi thứ), `GenericSimulatorService`, `GenericMockService`. Cấm WebFlux, Spring Statemachine, Temporal và Camunda. |
+| Chống mẫu xấu | Cấm package kỹ thuật dùng chung toàn ứng dụng (`controller`, `service`, `repository`, `util`, `helper`, `common`). Cấm class tên `SagaService` và `SimulatorService` (một service làm mọi thứ), `GenericMockService`. Cấm WebFlux, Spring Statemachine, Temporal và Camunda. |
 
-**4. Luật bảo vệ tính đúng của nghiệp vụ.** Đây là nhóm làm ArchUnit có giá trị hơn một bộ luật "đặt file đúng thư mục". Mỗi luật giữ một đảm bảo đã trình bày ở highlight khác:
+**4. Luật bảo vệ tính đúng của nghiệp vụ.** Đây là nhóm làm ArchUnit có giá trị hơn một bộ luật "đặt file đúng thư mục". Mỗi luật giữ một đảm bảo đã trình bày ở tài liệu highlight khác:
 
 | Luật | Giữ đảm bảo nào |
 |---|---|

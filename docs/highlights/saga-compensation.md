@@ -1,5 +1,11 @@
 # Saga bù trừ: hoàn phí khi Core Banking từ chối chuyển tiền
 
+**Tóm tắt**
+
+- **Vấn đề:** phí đã thu nhưng Core từ chối chuyển tiền. Khách mất phí mà không nhận được tiền vay.
+- **Cách giải:** lưu từng bước trước khi đi tiếp, chỉ hoàn phí khi Core từ chối dứt khoát, dùng một mã hoàn phí cố định, và chỉ báo thất bại cho khách sau khi phí đã được hoàn.
+- **Bằng chứng:** [Demo 07](../demo/07-core-rejection-fee-refund.md) đối chiếu hai database: lệnh chuyển tiền bị từ chối, phí được hoàn đúng một lần, hồ sơ chỉ thất bại sau khi hoàn phí.
+
 ## Vấn đề
 
 Giải ngân một khoản vay gồm hai bước ở hai hệ thống khác nhau:
@@ -62,7 +68,7 @@ Việc thử lại có hạn (`operator-review-after`, tính từ lúc tạo gia
 
 Vì vậy, kể cả code có lỗi, database không thể chứa một giao dịch "thất bại do Core từ chối" mà không có bằng chứng phí đã được hoàn.
 
-**7. Lời gọi ra ngoài nằm ngoài transaction.** Thu phí, chuyển tiền và hoàn phí đều chạy ngoài transaction database. Mỗi lần ghi kết quả là một transaction ngắn có điều kiện (guarded update), như đã trình bày ở [Xử lý tranh chấp](concurrency-control.md).
+**7. Lời gọi ra ngoài nằm ngoài transaction.** Mỗi lần ghi kết quả là một transaction ngắn có điều kiện, xem [Xử lý tranh chấp](concurrency-control.md).
 
 ## Vì sao không làm cách đơn giản hơn
 

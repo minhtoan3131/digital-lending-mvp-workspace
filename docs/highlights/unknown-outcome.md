@@ -1,5 +1,11 @@
 # Không đoán khi không biết: xử lý kết quả chưa rõ từ Core Banking
 
+**Tóm tắt**
+
+- **Vấn đề:** Core Banking không trả lời kịp. Tiền có thể đã chuyển hoặc chưa, và đoán sai theo hướng nào cũng gây thiệt hại.
+- **Cách giải:** lưu mã lệnh trước khi gửi. Chưa rõ kết quả thì chỉ hỏi trạng thái theo mã cũ, không bao giờ gửi lại. Quá hạn mà vẫn chưa rõ thì dừng và chờ người vận hành.
+- **Bằng chứng:** [Demo 06](../demo/06-core-unknown-outcome-recovery.md): Core chuyển tiền nhưng trả lời sau khi Saga hết thời gian chờ. Saga hoàn tất nhờ hỏi trạng thái, và nhật ký Simulator ghi đúng một lệnh chuyển tiền.
+
 ## Vấn đề
 
 Khi gọi một hệ thống khác qua mạng, câu trả lời không chỉ có "thành công" hoặc "thất bại". Còn một trường hợp thứ ba: **không biết**. Saga gửi lệnh chuyển tiền sang Core Banking rồi hết thời gian chờ. Có thể lệnh chưa tới nơi. Cũng có thể Core đã chuyển tiền xong, chỉ là câu trả lời đến chậm hoặc bị mất trên đường về.

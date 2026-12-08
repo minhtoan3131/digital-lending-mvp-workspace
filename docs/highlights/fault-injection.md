@@ -1,5 +1,11 @@
 # Kiểm thử bằng lỗi có chủ đích: bật lỗi theo ý muốn, kiểm tra hệ thống phản ứng đúng
 
+**Tóm tắt**
+
+- **Vấn đề:** nhánh xử lý lỗi hiếm khi chạy lúc phát triển, và mỗi kiểu hỏng của hệ thống ngoài đòi một phản ứng khác nhau.
+- **Cách giải:** phân loại lỗi thành dứt khoát, chưa rõ và lỗi phía mình, mỗi loại có một phản ứng cố định. Simulator bật được 9 loại lỗi, giống lỗi thật ở những chi tiết quan trọng.
+- **Bằng chứng:** các demo [01](../demo/01-dashboard-degradation.md), [03](../demo/03-underwriting-outcomes.md), [05](../demo/05-disbursement.md), [06](../demo/06-core-unknown-outcome-recovery.md) và [07](../demo/07-core-rejection-fee-refund.md) chạy với lỗi bật thật và đối chiếu với nhật ký của Simulator.
+
 ## Vấn đề
 
 Phần lớn code xử lý lỗi không bao giờ chạy khi phát triển, vì hệ thống ngoài trên máy dev luôn trả lời đúng và nhanh. Lỗi trong nhánh xử lý lỗi chỉ lộ ra trên môi trường thật, đúng lúc nó gây hại nhiều nhất.
@@ -24,7 +30,7 @@ Nguyên tắc chung: **phân loại lỗi trước, rồi mỗi loại có một
 |---|---|---|
 | Câu trả lời nghiệp vụ dứt khoát | AML báo trúng danh sách cấm, Rule engine từ chối, dịch vụ phí từ chối, Core từ chối chuyển tiền | Đây là kết quả thật. Lưu lại và đi tới kết cục tương ứng (từ chối hồ sơ, giải ngân thất bại, hoàn phí). |
 | Không rõ kết quả | Timeout, lỗi 5xx, response sai định dạng, mã tham chiếu trả về không khớp mã đã gửi | Không đoán. Dashboard dùng giá trị thay thế có đánh dấu. Thẩm định chuyển sang người xét duyệt. Với tiền, giữ nguyên trạng thái rồi hỏi lại hoặc thử lại với cùng mã. |
-| Lỗi phía mình | Không lấy được token dịch vụ, bị từ chối xác thực (401, 403), request bị từ chối vì sai định dạng | Không được che đi bằng giá trị thay thế. Ghi lỗi vận hành, log ERROR, giữ nguyên trạng thái nghiệp vụ. |
+| Lỗi phía mình | Không lấy được token dịch vụ. Khi thẩm định: hệ thống ngoài từ chối xác thực (401, 403) hoặc từ chối request vì sai định dạng. | Không được che đi bằng giá trị thay thế. Ghi lỗi vận hành, log ERROR, giữ nguyên trạng thái nghiệp vụ. |
 
 Lỗi phía mình thường là cấu hình sai hoặc lỗi code. Nếu bị biến thành giá trị thay thế như lỗi của hệ thống ngoài, dashboard sẽ âm thầm hiện "Dear customer" cho mọi khách hàng mà không ai phát hiện ra.
 
@@ -112,6 +118,7 @@ Phản ứng của Saga khi giải ngân được trình bày ở [Không đoán
 
 ## Giới hạn
 
+- **Dashboard chưa tách lỗi xác thực khỏi lỗi của hệ thống ngoài.** Khi CRM hoặc Core trả 401, 403, BFF vẫn coi là hệ thống đó không khả dụng và dùng giá trị thay thế. Chỉ lỗi lấy token dịch vụ mới làm dashboard trả lỗi. Thẩm định thì đã tách hai loại này.
 - **Hai lỗi đã khai báo nhưng chưa được cài đặt.** `DMS_UNAVAILABLE` và `UNDERWRITING_PROVIDER_UNAVAILABLE` có trong enum, nhưng chưa hệ thống giả lập nào phản ứng với chúng. Bật chúng lên thì Simulator vẫn trả lời bình thường.
 - **Một công tắc chung cho tất cả.** Mỗi lúc chỉ bật được một lỗi, và lỗi áp cho mọi request. Chưa giả lập được lỗi theo tỉ lệ, lỗi chập chờn, lỗi chỉ với một khách hàng, hay hai hệ thống cùng hỏng. Vì vậy cũng không chạy được hai demo cùng lúc.
 - **Lỗi được giả lập ở tầng ứng dụng** (mã HTTP, mã gRPC, độ trễ), chưa ở tầng mạng như mất gói, kết nối bị reset hay DNS lỗi. Dự án không dùng công cụ như Toxiproxy.

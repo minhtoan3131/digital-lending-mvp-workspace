@@ -1,5 +1,11 @@
 # Dữ liệu tự bảo vệ: database chặn trạng thái sai, kể cả khi code có lỗi
 
+**Tóm tắt**
+
+- **Vấn đề:** một nhánh code lỗi, một câu SQL chạy tay hay một migration mới có thể ghi ra dòng ở trạng thái không thể có. Lỗi kiểu này thường chỉ lộ ra khi đối soát.
+- **Cách giải:** mỗi luật được giữ ở ba lớp: constructor của đối tượng domain, câu `UPDATE` có điều kiện, và hơn 60 ràng buộc `CHECK` trong PostgreSQL, phần lớn ở dạng "có khi và chỉ khi".
+- **Bằng chứng:** integration test chèn thẳng dữ liệu sai bằng SQL, bỏ qua code Java, để chứng minh chính database chặn được.
+
 ## Vấn đề
 
 Luồng giải ngân có nhiều luật nghiệp vụ về hình dạng của dữ liệu:
