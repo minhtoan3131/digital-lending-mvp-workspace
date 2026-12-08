@@ -396,7 +396,7 @@ Nhờ vậy, từ một request của khách có thể lần ra mọi lời gọ
 
 ## Cấu trúc bên trong mỗi ứng dụng
 
-Mỗi ứng dụng chia theo kiến trúc hexagonal: nghiệp vụ ở giữa, web, database và client gọi ra ngoài là các adapter. Hơn 90 luật ArchUnit kiểm tra các ranh giới này ở mỗi lần build.
+BFF và Saga chia theo kiến trúc hexagonal: nghiệp vụ ở giữa, web, database và client gọi ra ngoài là các adapter. Simulator không có nghiệp vụ riêng nên chia theo từng hệ thống giả lập; các hệ thống không phụ thuộc nhau và chỉ `platform.persistence` được dùng framework persistence. Hơn 90 luật ArchUnit kiểm tra các ranh giới này ở mỗi lần build.
 
 Saga là ứng dụng có nhiều nghiệp vụ nhất, nên được chia thành các module theo nghiệp vụ, không theo tầng kỹ thuật:
 

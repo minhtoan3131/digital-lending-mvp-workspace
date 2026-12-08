@@ -3,7 +3,7 @@
 **Tóm tắt**
 
 - **Vấn đề:** khách thao tác trên hồ sơ của người khác, client tự khai dữ liệu mà backend phải quyết định, token bị dùng sai chỗ, và lần bị từ chối không để lại dấu vết.
-- **Cách giải:** danh tính chỉ lấy từ JWT, mỗi endpoint một scope, Saga chỉ tin token của BFF, không phải chủ hồ sơ thì trả 404. Mỗi lần từ chối đều ghi audit; không ghi được audit thì trả 500.
+- **Cách giải:** danh tính chỉ lấy từ JWT, mỗi endpoint một scope, Saga chỉ tin token của BFF, không phải chủ hồ sơ thì trả 404. Mỗi lần từ chối vì sai chủ hồ sơ, sai trạng thái hoặc số tiền bị sửa đều ghi audit; không ghi được audit thì trả 500.
 - **Bằng chứng:** [Demo 04](../demo/04-contract-signing-security.md): ký hồ sơ của người khác, ký khi chưa được duyệt, ký với OTP sai. Mỗi trường hợp có câu truy vấn kiểm tra bảng audit.
 
 ## Vấn đề
