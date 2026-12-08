@@ -1,5 +1,6 @@
 # Digital Lending: API Gateway, Omnichannel BFF và Saga giải ngân
 
+[![CI](https://github.com/minhtoan7868/digital-lending-mvp-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/minhtoan7868/digital-lending-mvp-workspace/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
@@ -172,6 +173,8 @@ scripts/build/mvn-verify.sh saga
 
 Integration test của Saga và Simulator dùng Testcontainers nên cần Docker; của BFF thì không. Integration test của Saga còn cần Keycloak local đang chạy (`scripts/local/start-infra.sh`). Thay `saga` bằng `bff` hoặc `simulator` cho hai ứng dụng còn lại. Chi tiết ở [scripts/build/README.md](scripts/build/README.md).
 
+Trên GitHub, [workflow CI](.github/workflows/ci.yml) chạy unit test và integration test của cả ba ứng dụng ở mỗi lần push lên `main` và mỗi pull request. Riêng job của Saga khởi động PostgreSQL và Keycloak bằng `compose.yaml` trước khi chạy test.
+
 ## Cấu trúc thư mục
 
 ```text
@@ -194,6 +197,6 @@ Integration test của Saga và Simulator dùng Testcontainers nên cần Docker
 
 Phạm vi nghiệp vụ tập trung vào một sản phẩm vay tiền mặt (`CONSUMER_CASH_LOAN_V1`) bằng VND, từ nộp hồ sơ đến kết quả giải ngân. Giữ luồng vay trong phạm vi này giúp kiểm chứng sâu hơn các quy tắc về quyền truy cập, trạng thái hồ sơ và xử lý giao dịch khi hệ thống đối tác gặp lỗi.
 
-Các kịch bản chạy trên môi trường local với dữ liệu mẫu. Kết quả về chống trùng, trả lỗi và tra trạng thái dựa trên hợp đồng đang dùng trong Simulator. Khi tích hợp với đối tác thực tế, các giả định đó cần được xác nhận lại. Với giao dịch cần người vận hành, phạm vi kiểm chứng dừng ở việc Saga gắn cờ và ngừng xử lý tự động. Repository chưa có CI; test chạy trên máy bằng các script trong `scripts/build/`.
+Các kịch bản chạy trên môi trường local với dữ liệu mẫu. Kết quả về chống trùng, trả lỗi và tra trạng thái dựa trên hợp đồng đang dùng trong Simulator. Khi tích hợp với đối tác thực tế, các giả định đó cần được xác nhận lại. Với giao dịch cần người vận hành, phạm vi kiểm chứng dừng ở việc Saga gắn cờ và ngừng xử lý tự động.
 
 [Giới hạn kiến trúc](docs/architecture.md#giới-hạn-của-kiến-trúc-hiện-tại) · [Những thứ cố ý không làm](docs/decisions.md#những-thứ-cố-ý-không-làm) · [Giới hạn và bằng chứng theo từng chủ đề](docs/highlights/README.md)
