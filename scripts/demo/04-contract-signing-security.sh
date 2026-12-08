@@ -185,6 +185,7 @@ Gửi lại đúng request ký: trả kết quả của lần ký đầu, không
 Ký phiên bản khác hoặc ký hồ sơ không ở trạng thái APPROVED: 409, dữ liệu không đổi.
 Truy cập hồ sơ của người khác và vi phạm trạng thái được ghi vào bảng audit bảo mật.
 EOF
+demo_see_also "Tài liệu highlight Bảo mật và audit" docs/highlights/security-audit.md
 
 demo_list --numbered "Tổng quan cách làm của script" <<'EOF'
 Chuẩn bị một hồ sơ được duyệt và một hồ sơ bị từ chối của khách hàng chính.

@@ -196,6 +196,7 @@ AML trùng khớp nghiêm trọng: hồ sơ REJECTED ngay, không gọi CIC, eKY
 CIC không trả lời trong 2 giây: hồ sơ MANUAL_REVIEW để nhân viên xem xét, không gọi các bước sau.
 Rule Engine từ chối: hồ sơ REJECTED sau khi đã gọi đủ bốn bước.
 EOF
+demo_see_also "Tài liệu highlight Kiểm thử bằng lỗi có chủ đích" docs/highlights/fault-injection.md
 
 demo_list --numbered "Tổng quan cách làm của script" <<'EOF'
 Chuẩn bị tài khoản nhận tiền và một chứng từ thu nhập.

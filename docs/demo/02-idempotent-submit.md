@@ -34,6 +34,8 @@
 - Nhiều request cùng key đến cùng lúc: chỉ một request tạo hồ sơ, tất cả nhận về cùng một hồ sơ.
 - Thiếu key, key không phải UUID v4 hoặc không có token: BFF từ chối, không tạo hồ sơ.
 
+**Tài liệu highlight Idempotency:** [docs/highlights/idempotency.md](../../docs/highlights/idempotency.md)
+
 
 **Tổng quan cách làm của script**
 
@@ -60,7 +62,7 @@ Script đọc tài khoản nhận tiền từ dashboard và upload một chứng
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64'"
+scripts/demo/sql.sh simulator "SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6'"
 ```
 
 **Kỳ vọng:**
@@ -68,11 +70,11 @@ scripts/demo/sql.sh simulator "SELECT document_reference, document_type, origina
 ```text
             document_reference            | document_type | original_file_name | size_bytes |        stored_at         
 ------------------------------------------+---------------+--------------------+------------+--------------------------
- DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64 | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>
+ DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6 | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>
 (1 row)
 ```
 
-- DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64: documentId trong response upload chứng từ ở phần Chuẩn bị
+- DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6: documentId trong response upload chứng từ ở phần Chuẩn bị
 
 **Giải thích:**
 
@@ -88,7 +90,7 @@ scripts/demo/sql.sh simulator "SELECT document_reference, document_type, origina
 ```http
 POST /api/v1/loan-applications
 Authorization: Bearer <token của khách hàng>
-X-Idempotency-Key: 0f4a8917-79e1-4310-872d-4b0782ba07a9
+X-Idempotency-Key: 1158c4b3-1195-41fe-b911-a1215771b7b5
 
 {
   "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -98,7 +100,7 @@ X-Idempotency-Key: 0f4a8917-79e1-4310-872d-4b0782ba07a9
   "settlementAccountId": "ACC-000001",
   "documents": [
     {
-      "documentId": "DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64",
+      "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
       "documentType": "INCOME_PROOF"
     }
   ]
@@ -137,12 +139,12 @@ HTTP 202 Accepted
 
 {
   "data": {
-    "loanApplicationId": "80416686-e507-4fc9-b0be-51d84f9e54a8",
+    "loanApplicationId": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
     "applicationStatus": "PENDING_EVALUATION",
-    "submittedAt": "2026-12-01T03:32:05.837701Z"
+    "submittedAt": "2026-12-08T07:45:03.105394Z"
   },
   "meta": {
-    "correlationId": "14b41657-69ce-4e25-a44c-dd04f71e22da",
+    "correlationId": "cf204d78-3953-464b-a7ed-a6f3910860fc",
     "idempotencyReplayed": false
   }
 }
@@ -157,7 +159,7 @@ HTTP 202 Accepted
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-01 03:32:04.790806+00' AND '2026-12-01 03:32:06.082565+00' ORDER BY a.created_at"
+scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:03.35882+00' ORDER BY a.created_at"
 ```
 
 **Kỳ vọng:**
@@ -165,12 +167,12 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 ```text
          loan_application_id          | requested_amount |           idempotency_key            |         request_hash          
 --------------------------------------+------------------+--------------------------------------+-------------------------------
- 80416686-e507-4fc9-b0be-51d84f9e54a8 |         50000000 | 0f4a8917-79e1-4310-872d-4b0782ba07a9 | <mã băm của nội dung request>
+ ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | <mã băm của nội dung request>
 (1 row)
 ```
 
-- 0f4a8917-79e1-4310-872d-4b0782ba07a9: X-Idempotency-Key script gửi ở Thời điểm 1
-- 80416686-e507-4fc9-b0be-51d84f9e54a8: loanApplicationId trong response BFF trả về ở Thời điểm 1
+- 1158c4b3-1195-41fe-b911-a1215771b7b5: X-Idempotency-Key script gửi ở Thời điểm 1
+- ddbd47d3-82d6-4b16-bcbb-40fb909d012d: loanApplicationId trong response BFF trả về ở Thời điểm 1
 
 **Giải thích:**
 
@@ -190,7 +192,7 @@ Script gửi lại request, cùng key và cùng nội dung, như khi ứng dụn
 ```http
 POST /api/v1/loan-applications
 Authorization: Bearer <token của khách hàng>
-X-Idempotency-Key: 0f4a8917-79e1-4310-872d-4b0782ba07a9
+X-Idempotency-Key: 1158c4b3-1195-41fe-b911-a1215771b7b5
 
 {
   "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -200,7 +202,7 @@ X-Idempotency-Key: 0f4a8917-79e1-4310-872d-4b0782ba07a9
   "settlementAccountId": "ACC-000001",
   "documents": [
     {
-      "documentId": "DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64",
+      "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
       "documentType": "INCOME_PROOF"
     }
   ]
@@ -216,9 +218,9 @@ HTTP 202 Accepted
 
 {
   "data": {
-    "loanApplicationId": "80416686-e507-4fc9-b0be-51d84f9e54a8",
+    "loanApplicationId": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
     "applicationStatus": "PENDING_EVALUATION",
-    "submittedAt": "2026-12-01T03:32:05.837701Z"
+    "submittedAt": "2026-12-08T07:45:03.105394Z"
   },
   "meta": {
     "correlationId": "<UUID của request này>",
@@ -227,8 +229,8 @@ HTTP 202 Accepted
 }
 ```
 
-- 80416686-e507-4fc9-b0be-51d84f9e54a8: loanApplicationId trong response BFF trả về ở Thời điểm 1
-- 2026-12-01T03:32:05.837701Z: submittedAt trong response BFF trả về ở Thời điểm 1
+- ddbd47d3-82d6-4b16-bcbb-40fb909d012d: loanApplicationId trong response BFF trả về ở Thời điểm 1
+- 2026-12-08T07:45:03.105394Z: submittedAt trong response BFF trả về ở Thời điểm 1
 
 **Giải thích:**
 
@@ -243,12 +245,12 @@ HTTP 202 Accepted
 
 {
   "data": {
-    "loanApplicationId": "80416686-e507-4fc9-b0be-51d84f9e54a8",
+    "loanApplicationId": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
     "applicationStatus": "PENDING_EVALUATION",
-    "submittedAt": "2026-12-01T03:32:05.837701Z"
+    "submittedAt": "2026-12-08T07:45:03.105394Z"
   },
   "meta": {
-    "correlationId": "4403b736-aa15-44cd-9fc1-4671371759e4",
+    "correlationId": "501e912f-8f24-4105-9ea7-c43ab5a5d5da",
     "idempotencyReplayed": true
   }
 }
@@ -263,7 +265,7 @@ HTTP 202 Accepted
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-01 03:32:04.790806+00' AND '2026-12-01 03:32:07.047717+00' ORDER BY a.created_at"
+scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:04.941062+00' ORDER BY a.created_at"
 ```
 
 **Kỳ vọng:**
@@ -271,13 +273,13 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 ```text
          loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           
 --------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------
- 80416686-e507-4fc9-b0be-51d84f9e54a8 |         50000000 | 0f4a8917-79e1-4310-872d-4b0782ba07a9 | f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c
+ ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc
 (1 row)
 ```
 
-- 0f4a8917-79e1-4310-872d-4b0782ba07a9: X-Idempotency-Key script gửi ở Thời điểm 1
-- 80416686-e507-4fc9-b0be-51d84f9e54a8: loanApplicationId trong response BFF trả về ở Thời điểm 1
-- f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c: request_hash trong database của Saga ở Thời điểm 1
+- 1158c4b3-1195-41fe-b911-a1215771b7b5: X-Idempotency-Key script gửi ở Thời điểm 1
+- ddbd47d3-82d6-4b16-bcbb-40fb909d012d: loanApplicationId trong response BFF trả về ở Thời điểm 1
+- 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc: request_hash trong database của Saga ở Thời điểm 1
 
 **Giải thích:**
 
@@ -296,7 +298,7 @@ Script gửi lại với key của Thời điểm 1, số tiền vay đổi thà
 ```http
 POST /api/v1/loan-applications
 Authorization: Bearer <token của khách hàng>
-X-Idempotency-Key: 0f4a8917-79e1-4310-872d-4b0782ba07a9
+X-Idempotency-Key: 1158c4b3-1195-41fe-b911-a1215771b7b5
 
 {
   "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -306,7 +308,7 @@ X-Idempotency-Key: 0f4a8917-79e1-4310-872d-4b0782ba07a9
   "settlementAccountId": "ACC-000001",
   "documents": [
     {
-      "documentId": "DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64",
+      "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
       "documentType": "INCOME_PROOF"
     }
   ]
@@ -352,8 +354,8 @@ HTTP 409 Conflict
     "details": []
   },
   "meta": {
-    "correlationId": "7b6226b7-24f8-47d3-ac53-2842e29e0860",
-    "timestamp": "2026-12-01T03:32:08.212786Z"
+    "correlationId": "89f4d8c6-7d10-4656-a499-4759a70163cb",
+    "timestamp": "2026-12-08T07:45:05.748158Z"
   }
 }
 ```
@@ -367,7 +369,7 @@ HTTP 409 Conflict
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-01 03:32:04.790806+00' AND '2026-12-01 03:32:08.511275+00' ORDER BY a.created_at"
+scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:06.048856+00' ORDER BY a.created_at"
 ```
 
 **Kỳ vọng:**
@@ -375,13 +377,13 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 ```text
          loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           
 --------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------
- 80416686-e507-4fc9-b0be-51d84f9e54a8 |         50000000 | 0f4a8917-79e1-4310-872d-4b0782ba07a9 | f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c
+ ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc
 (1 row)
 ```
 
-- 0f4a8917-79e1-4310-872d-4b0782ba07a9: X-Idempotency-Key script gửi ở Thời điểm 1
-- 80416686-e507-4fc9-b0be-51d84f9e54a8: loanApplicationId trong response BFF trả về ở Thời điểm 1
-- f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c: request_hash trong database của Saga ở Thời điểm 1
+- 1158c4b3-1195-41fe-b911-a1215771b7b5: X-Idempotency-Key script gửi ở Thời điểm 1
+- ddbd47d3-82d6-4b16-bcbb-40fb909d012d: loanApplicationId trong response BFF trả về ở Thời điểm 1
+- 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc: request_hash trong database của Saga ở Thời điểm 1
 
 **Giải thích:**
 
@@ -394,7 +396,7 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 ### Thời điểm 4 · 5 request cùng key gửi đồng thời
 
 
-Script gửi cùng lúc 5 request POST /api/v1/loan-applications, số tiền vay 30.000.000 VND, cùng X-Idempotency-Key 1f92ad0b-bf63-42d9-b379-8d6223522adb.
+Script gửi cùng lúc 5 request POST /api/v1/loan-applications, số tiền vay 30.000.000 VND, cùng X-Idempotency-Key 8165895f-127c-44e6-9be2-457f5738c2ac.
 
 
 **Kết quả của 5 request**
@@ -404,15 +406,15 @@ Script gửi cùng lúc 5 request POST /api/v1/loan-applications, số tiền va
 ```text
  HTTP | idempotencyReplayed |          loanApplicationId           
 ------+---------------------+--------------------------------------
-  202 | false               | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
-  202 | true                | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
-  202 | true                | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
-  202 | true                | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
-  202 | true                | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
+  202 | false               | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
+  202 | true                | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
+  202 | true                | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
+  202 | true                | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
+  202 | true                | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
 (5 rows)
 ```
 
-- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd: loanApplicationId của request được xử lý thật ở Thời điểm 4
+- 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1: loanApplicationId của request được xử lý thật ở Thời điểm 4
 
 **Giải thích:**
 
@@ -426,11 +428,11 @@ Script gửi cùng lúc 5 request POST /api/v1/loan-applications, số tiền va
 ```text
  HTTP | idempotencyReplayed |          loanApplicationId           
 ------+---------------------+--------------------------------------
-  202 | false               | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
-  202 | true                | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
-  202 | true                | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
-  202 | true                | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
-  202 | true                | 6e5b1cff-4819-46ff-87fd-24cdf367b2bd
+  202 | false               | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
+  202 | true                | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
+  202 | true                | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
+  202 | true                | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
+  202 | true                | 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1
 (5 rows)
 ```
 
@@ -443,7 +445,7 @@ Script gửi cùng lúc 5 request POST /api/v1/loan-applications, số tiền va
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-01 03:32:04.790806+00' AND '2026-12-01 03:32:10.172162+00' ORDER BY a.created_at"
+scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:07.818628+00' ORDER BY a.created_at"
 ```
 
 **Kỳ vọng:**
@@ -451,16 +453,16 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 ```text
          loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           
 --------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------
- 80416686-e507-4fc9-b0be-51d84f9e54a8 |         50000000 | 0f4a8917-79e1-4310-872d-4b0782ba07a9 | f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c
- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd |         30000000 | 1f92ad0b-bf63-42d9-b379-8d6223522adb | <mã băm của nội dung request>
+ ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc
+ 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | <mã băm của nội dung request>
 (2 rows)
 ```
 
-- 0f4a8917-79e1-4310-872d-4b0782ba07a9: X-Idempotency-Key script gửi ở Thời điểm 1
-- 80416686-e507-4fc9-b0be-51d84f9e54a8: loanApplicationId trong response BFF trả về ở Thời điểm 1
-- f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c: request_hash trong database của Saga ở Thời điểm 1
-- 1f92ad0b-bf63-42d9-b379-8d6223522adb: X-Idempotency-Key script gửi ở Thời điểm 4
-- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd: loanApplicationId của request được xử lý thật ở Thời điểm 4
+- 1158c4b3-1195-41fe-b911-a1215771b7b5: X-Idempotency-Key script gửi ở Thời điểm 1
+- ddbd47d3-82d6-4b16-bcbb-40fb909d012d: loanApplicationId trong response BFF trả về ở Thời điểm 1
+- 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc: request_hash trong database của Saga ở Thời điểm 1
+- 8165895f-127c-44e6-9be2-457f5738c2ac: X-Idempotency-Key script gửi ở Thời điểm 4
+- 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1: loanApplicationId của request được xử lý thật ở Thời điểm 4
 
 **Giải thích:**
 
@@ -489,7 +491,7 @@ Authorization: Bearer <token của khách hàng>
   "settlementAccountId": "ACC-000001",
   "documents": [
     {
-      "documentId": "DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64",
+      "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
       "documentType": "INCOME_PROOF"
     }
   ]
@@ -530,8 +532,8 @@ HTTP 400 Bad Request
     "details": []
   },
   "meta": {
-    "correlationId": "aea18792-139c-42ff-b2c3-8f3df81d22ec",
-    "timestamp": "2026-12-01T03:32:10.987527Z"
+    "correlationId": "d52eb8ff-c85a-4481-8ecc-59a8e625a2da",
+    "timestamp": "2026-12-08T07:45:09.030982Z"
   }
 }
 ```
@@ -545,7 +547,7 @@ HTTP 400 Bad Request
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-01 03:32:04.790806+00' AND '2026-12-01 03:32:11.271999+00' ORDER BY a.created_at"
+scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:09.333447+00' ORDER BY a.created_at"
 ```
 
 **Kỳ vọng:**
@@ -553,17 +555,17 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 ```text
          loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           
 --------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------
- 80416686-e507-4fc9-b0be-51d84f9e54a8 |         50000000 | 0f4a8917-79e1-4310-872d-4b0782ba07a9 | f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c
- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd |         30000000 | 1f92ad0b-bf63-42d9-b379-8d6223522adb | f6235983bb9419ce816cdfdded40ab8c2fcae96310334236417d14b91eb80798
+ ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc
+ 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508
 (2 rows)
 ```
 
-- 0f4a8917-79e1-4310-872d-4b0782ba07a9: X-Idempotency-Key script gửi ở Thời điểm 1
-- 80416686-e507-4fc9-b0be-51d84f9e54a8: loanApplicationId trong response BFF trả về ở Thời điểm 1
-- f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c: request_hash trong database của Saga ở Thời điểm 1
-- 1f92ad0b-bf63-42d9-b379-8d6223522adb: X-Idempotency-Key script gửi ở Thời điểm 4
-- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd: loanApplicationId của request được xử lý thật ở Thời điểm 4
-- f6235983bb9419ce816cdfdded40ab8c2fcae96310334236417d14b91eb80798: request_hash của key dùng cho 5 request ở Thời điểm 4
+- 1158c4b3-1195-41fe-b911-a1215771b7b5: X-Idempotency-Key script gửi ở Thời điểm 1
+- ddbd47d3-82d6-4b16-bcbb-40fb909d012d: loanApplicationId trong response BFF trả về ở Thời điểm 1
+- 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc: request_hash trong database của Saga ở Thời điểm 1
+- 8165895f-127c-44e6-9be2-457f5738c2ac: X-Idempotency-Key script gửi ở Thời điểm 4
+- 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1: loanApplicationId của request được xử lý thật ở Thời điểm 4
+- 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508: request_hash của key dùng cho 5 request ở Thời điểm 4
 
 **Giải thích:**
 
@@ -589,7 +591,7 @@ X-Idempotency-Key: order-12345
   "settlementAccountId": "ACC-000001",
   "documents": [
     {
-      "documentId": "DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64",
+      "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
       "documentType": "INCOME_PROOF"
     }
   ]
@@ -630,8 +632,8 @@ HTTP 400 Bad Request
     "details": []
   },
   "meta": {
-    "correlationId": "ecaa72d0-3624-4093-947f-b4447dbedd92",
-    "timestamp": "2026-12-01T03:32:12.068229Z"
+    "correlationId": "abce0814-b253-407d-a348-1b876d156aac",
+    "timestamp": "2026-12-08T07:45:10.177139Z"
   }
 }
 ```
@@ -645,7 +647,7 @@ HTTP 400 Bad Request
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-01 03:32:04.790806+00' AND '2026-12-01 03:32:12.384457+00' ORDER BY a.created_at"
+scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:10.476296+00' ORDER BY a.created_at"
 ```
 
 **Kỳ vọng:**
@@ -653,17 +655,17 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 ```text
          loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           
 --------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------
- 80416686-e507-4fc9-b0be-51d84f9e54a8 |         50000000 | 0f4a8917-79e1-4310-872d-4b0782ba07a9 | f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c
- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd |         30000000 | 1f92ad0b-bf63-42d9-b379-8d6223522adb | f6235983bb9419ce816cdfdded40ab8c2fcae96310334236417d14b91eb80798
+ ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc
+ 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508
 (2 rows)
 ```
 
-- 0f4a8917-79e1-4310-872d-4b0782ba07a9: X-Idempotency-Key script gửi ở Thời điểm 1
-- 80416686-e507-4fc9-b0be-51d84f9e54a8: loanApplicationId trong response BFF trả về ở Thời điểm 1
-- f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c: request_hash trong database của Saga ở Thời điểm 1
-- 1f92ad0b-bf63-42d9-b379-8d6223522adb: X-Idempotency-Key script gửi ở Thời điểm 4
-- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd: loanApplicationId của request được xử lý thật ở Thời điểm 4
-- f6235983bb9419ce816cdfdded40ab8c2fcae96310334236417d14b91eb80798: request_hash của key dùng cho 5 request ở Thời điểm 4
+- 1158c4b3-1195-41fe-b911-a1215771b7b5: X-Idempotency-Key script gửi ở Thời điểm 1
+- ddbd47d3-82d6-4b16-bcbb-40fb909d012d: loanApplicationId trong response BFF trả về ở Thời điểm 1
+- 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc: request_hash trong database của Saga ở Thời điểm 1
+- 8165895f-127c-44e6-9be2-457f5738c2ac: X-Idempotency-Key script gửi ở Thời điểm 4
+- 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1: loanApplicationId của request được xử lý thật ở Thời điểm 4
+- 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508: request_hash của key dùng cho 5 request ở Thời điểm 4
 
 **Giải thích:**
 
@@ -678,7 +680,7 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 
 ```http
 POST /api/v1/loan-applications
-X-Idempotency-Key: 756b0ae2-95c7-46ee-85a6-e09b9cd6dfdc
+X-Idempotency-Key: 99f7661b-a49b-416f-8baf-70b49bdf731b
 
 {
   "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -688,7 +690,7 @@ X-Idempotency-Key: 756b0ae2-95c7-46ee-85a6-e09b9cd6dfdc
   "settlementAccountId": "ACC-000001",
   "documents": [
     {
-      "documentId": "DMS-OBJ-bfcb2c9ce66e40d59ccfa98fffbe3b64",
+      "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
       "documentType": "INCOME_PROOF"
     }
   ]
@@ -729,8 +731,8 @@ HTTP 401 Unauthorized
     "details": []
   },
   "meta": {
-    "correlationId": "4ff7015a-9864-4925-835e-630b96f10eaa",
-    "timestamp": "2026-12-01T03:32:13.221391Z"
+    "correlationId": "6a264842-2720-48c9-8e10-a11131a9aacf",
+    "timestamp": "2026-12-08T07:45:11.389824Z"
   }
 }
 ```
@@ -744,7 +746,7 @@ HTTP 401 Unauthorized
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-01 03:32:04.790806+00' AND '2026-12-01 03:32:13.517946+00' ORDER BY a.created_at"
+scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:11.721855+00' ORDER BY a.created_at"
 ```
 
 **Kỳ vọng:**
@@ -752,17 +754,17 @@ scripts/demo/sql.sh saga "SELECT a.id AS loan_application_id, a.requested_amount
 ```text
          loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           
 --------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------
- 80416686-e507-4fc9-b0be-51d84f9e54a8 |         50000000 | 0f4a8917-79e1-4310-872d-4b0782ba07a9 | f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c
- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd |         30000000 | 1f92ad0b-bf63-42d9-b379-8d6223522adb | f6235983bb9419ce816cdfdded40ab8c2fcae96310334236417d14b91eb80798
+ ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc
+ 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508
 (2 rows)
 ```
 
-- 0f4a8917-79e1-4310-872d-4b0782ba07a9: X-Idempotency-Key script gửi ở Thời điểm 1
-- 80416686-e507-4fc9-b0be-51d84f9e54a8: loanApplicationId trong response BFF trả về ở Thời điểm 1
-- f011ab17116d439343068538185471f109d43dc7a3904bc5d52a362d984d405c: request_hash trong database của Saga ở Thời điểm 1
-- 1f92ad0b-bf63-42d9-b379-8d6223522adb: X-Idempotency-Key script gửi ở Thời điểm 4
-- 6e5b1cff-4819-46ff-87fd-24cdf367b2bd: loanApplicationId của request được xử lý thật ở Thời điểm 4
-- f6235983bb9419ce816cdfdded40ab8c2fcae96310334236417d14b91eb80798: request_hash của key dùng cho 5 request ở Thời điểm 4
+- 1158c4b3-1195-41fe-b911-a1215771b7b5: X-Idempotency-Key script gửi ở Thời điểm 1
+- ddbd47d3-82d6-4b16-bcbb-40fb909d012d: loanApplicationId trong response BFF trả về ở Thời điểm 1
+- 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc: request_hash trong database của Saga ở Thời điểm 1
+- 8165895f-127c-44e6-9be2-457f5738c2ac: X-Idempotency-Key script gửi ở Thời điểm 4
+- 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1: loanApplicationId của request được xử lý thật ở Thời điểm 4
+- 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508: request_hash của key dùng cho 5 request ở Thời điểm 4
 
 **Giải thích:**
 

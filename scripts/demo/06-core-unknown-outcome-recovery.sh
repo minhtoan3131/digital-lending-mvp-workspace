@@ -85,6 +85,8 @@ Saga không gửi lại lệnh chuyển tiền, mà hỏi Core Banking trạng t
 Khi Core Banking xác nhận đã chuyển, Saga ghi hoàn tất cùng mã giao dịch Core Banking cấp.
 Phía Core Banking chỉ có đúng một giao dịch cho lần giải ngân này.
 EOF
+demo_see_also "Tài liệu highlight Không đoán khi không biết" docs/highlights/unknown-outcome.md
+demo_see_also "Tài liệu highlight Kiểm thử bằng lỗi có chủ đích" docs/highlights/fault-injection.md
 
 demo_list --numbered "Tổng quan cách làm của script" <<'EOF'
 Chuẩn bị một hồ sơ đã được duyệt và đã ký hợp đồng.

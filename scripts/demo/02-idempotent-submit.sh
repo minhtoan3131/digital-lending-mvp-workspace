@@ -138,6 +138,7 @@ Cùng key nhưng khác nội dung: HTTP 409 IDEMPOTENCY_PAYLOAD_CONFLICT, hồ s
 Nhiều request cùng key đến cùng lúc: chỉ một request tạo hồ sơ, tất cả nhận về cùng một hồ sơ.
 Thiếu key, key không phải UUID v4 hoặc không có token: BFF từ chối, không tạo hồ sơ.
 EOF
+demo_see_also "Tài liệu highlight Idempotency" docs/highlights/idempotency.md
 
 demo_list --numbered "Tổng quan cách làm của script" <<'EOF'
 Thời điểm 1: nộp hồ sơ 50.000.000 VND với một key mới.

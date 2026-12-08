@@ -35,6 +35,8 @@
 - Khách hàng ký hợp đồng bằng OTP trước khi giải ngân.
 - Giải ngân thu phí trước, chuyển tiền sau, đúng một lần; hồ sơ DISBURSED.
 
+**Danh sách tài liệu highlight:** [docs/highlights/README.md](../../docs/highlights/README.md)
+
 
 **Tổng quan cách làm của script**
 
@@ -114,8 +116,8 @@ HTTP 200 OK
     }
   },
   "meta": {
-    "correlationId": "1b31550b-fb7f-4f4d-a8c3-d02b84f93878",
-    "timestamp": "2026-12-01T03:54:37.701320Z"
+    "correlationId": "48fab950-4331-40d4-8eb6-135a01a98cbe",
+    "timestamp": "2026-12-08T07:44:43.707177Z"
   }
 }
 ```
@@ -129,7 +131,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '1b31550b-fb7f-4f4d-a8c3-d02b84f93878' ORDER BY recorded_at"
+scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '48fab950-4331-40d4-8eb6-135a01a98cbe' ORDER BY recorded_at"
 ```
 
 **Kỳ vọng:**
@@ -202,17 +204,17 @@ HTTP 201 Created
 
 {
   "data": {
-    "documentId": "DMS-OBJ-50704f88285545fa8ae32f5f8f8e55a5",
+    "documentId": "DMS-OBJ-45e324704d314848bde1b0bbbae99fb6",
     "documentType": "INCOME_PROOF",
     "originalFileName": "income-proof.pdf",
     "contentType": "application/pdf",
     "sizeBytes": 13062,
     "checksumSha256": "6d1b6bad8eabe447572aaed33cc1e7d485c6ec7d2bdd86b85b34db442b772176",
-    "uploadedAt": "2026-12-01T03:54:38.535542Z"
+    "uploadedAt": "2026-12-08T07:44:45.579876Z"
   },
   "meta": {
-    "correlationId": "d2de7e5c-ac33-4a43-bb63-ed571aafdbe4",
-    "timestamp": "2026-12-01T03:54:38.529275Z"
+    "correlationId": "be006d34-ed9b-41db-bf4c-83effa988561",
+    "timestamp": "2026-12-08T07:44:45.551702Z"
   }
 }
 ```
@@ -226,7 +228,7 @@ HTTP 201 Created
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT document_reference, document_type, original_file_name, size_bytes, checksum_sha256 FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-50704f88285545fa8ae32f5f8f8e55a5'"
+scripts/demo/sql.sh simulator "SELECT document_reference, document_type, original_file_name, size_bytes, checksum_sha256 FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-45e324704d314848bde1b0bbbae99fb6'"
 ```
 
 **Kỳ vọng:**
@@ -234,11 +236,11 @@ scripts/demo/sql.sh simulator "SELECT document_reference, document_type, origina
 ```text
             document_reference            | document_type | original_file_name | size_bytes |                         checksum_sha256                          
 ------------------------------------------+---------------+--------------------+------------+------------------------------------------------------------------
- DMS-OBJ-50704f88285545fa8ae32f5f8f8e55a5 | INCOME_PROOF  | income-proof.pdf   |      13062 | 6d1b6bad8eabe447572aaed33cc1e7d485c6ec7d2bdd86b85b34db442b772176
+ DMS-OBJ-45e324704d314848bde1b0bbbae99fb6 | INCOME_PROOF  | income-proof.pdf   |      13062 | 6d1b6bad8eabe447572aaed33cc1e7d485c6ec7d2bdd86b85b34db442b772176
 (1 row)
 ```
 
-- DMS-OBJ-50704f88285545fa8ae32f5f8f8e55a5: documentId trong response upload chứng từ ở Thời điểm 2
+- DMS-OBJ-45e324704d314848bde1b0bbbae99fb6: documentId trong response upload chứng từ ở Thời điểm 2
 
 **Giải thích:**
 
@@ -257,7 +259,7 @@ X-Idempotency-Key giúp ứng dụng gửi lại request mà không tạo hồ s
 ```http
 POST /api/v1/loan-applications
 Authorization: Bearer <token của khách hàng>
-X-Idempotency-Key: ab39ccfe-e780-40fa-aaff-ba850e6601bf
+X-Idempotency-Key: 062c85da-a202-4852-a67b-3fb66feb65b7
 
 {
   "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -267,7 +269,7 @@ X-Idempotency-Key: ab39ccfe-e780-40fa-aaff-ba850e6601bf
   "settlementAccountId": "ACC-000001",
   "documents": [
     {
-      "documentId": "DMS-OBJ-50704f88285545fa8ae32f5f8f8e55a5",
+      "documentId": "DMS-OBJ-45e324704d314848bde1b0bbbae99fb6",
       "documentType": "INCOME_PROOF"
     }
   ]
@@ -306,12 +308,12 @@ HTTP 202 Accepted
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
     "applicationStatus": "PENDING_EVALUATION",
-    "submittedAt": "2026-12-01T03:54:39.257531Z"
+    "submittedAt": "2026-12-08T07:44:46.643814Z"
   },
   "meta": {
-    "correlationId": "005cef95-dc0b-4752-bb95-6816cfedf941",
+    "correlationId": "ef5431d3-baef-49e7-8310-ce7627074f22",
     "idempotencyReplayed": false
   }
 }
@@ -326,7 +328,7 @@ HTTP 202 Accepted
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT a.id, a.customer_subject, a.cif_code, a.requested_amount, a.term_months, d.document_id FROM loan_application a JOIN loan_document_reference d ON d.loan_application_id = a.id WHERE a.id = '93c7c77f-6ea4-414f-a272-989abc6118e6'"
+scripts/demo/sql.sh saga "SELECT a.id, a.customer_subject, a.cif_code, a.requested_amount, a.term_months, d.document_id FROM loan_application a JOIN loan_document_reference d ON d.loan_application_id = a.id WHERE a.id = '101081e1-faea-4ac3-b55e-9e6ba48dc2d1'"
 ```
 
 **Kỳ vọng:**
@@ -334,12 +336,12 @@ scripts/demo/sql.sh saga "SELECT a.id, a.customer_subject, a.cif_code, a.request
 ```text
                   id                  | customer_subject  | cif_code  | requested_amount | term_months |               document_id                
 --------------------------------------+-------------------+-----------+------------------+-------------+------------------------------------------
- 93c7c77f-6ea4-414f-a272-989abc6118e6 | customer-user-001 | CIF000001 |         50000000 |          24 | DMS-OBJ-50704f88285545fa8ae32f5f8f8e55a5
+ 101081e1-faea-4ac3-b55e-9e6ba48dc2d1 | customer-user-001 | CIF000001 |         50000000 |          24 | DMS-OBJ-45e324704d314848bde1b0bbbae99fb6
 (1 row)
 ```
 
-- DMS-OBJ-50704f88285545fa8ae32f5f8f8e55a5: documentId trong response upload chứng từ ở Thời điểm 2
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- DMS-OBJ-45e324704d314848bde1b0bbbae99fb6: documentId trong response upload chứng từ ở Thời điểm 2
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
 - customer-user-001: claim sub trong token của khách hàng
 - CIF000001: claim cifCode trong token của khách hàng
 
@@ -359,7 +361,7 @@ Worker trong Saga lần lượt kiểm tra AML (chống rửa tiền), CIC (thô
 **→ Script gửi tới BFF**
 
 ```http
-GET /api/v1/loan-applications/93c7c77f-6ea4-414f-a272-989abc6118e6
+GET /api/v1/loan-applications/101081e1-faea-4ac3-b55e-9e6ba48dc2d1
 Authorization: Bearer <token của khách hàng>
 ```
 
@@ -372,7 +374,7 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
     "productCode": "CONSUMER_CASH_LOAN_V1",
     "requestedAmount": 50000000,
     "approvedAmount": 50000000,
@@ -392,7 +394,7 @@ HTTP 200 OK
 }
 ```
 
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
 
 **Giải thích:**
 
@@ -406,7 +408,7 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
     "productCode": "CONSUMER_CASH_LOAN_V1",
     "requestedAmount": 50000000,
     "approvedAmount": 50000000,
@@ -415,13 +417,13 @@ HTTP 200 OK
     "loanPurpose": "Sửa nhà",
     "applicationStatus": "APPROVED",
     "contractSigned": false,
-    "submittedAt": "2026-12-01T03:54:39.257531Z",
-    "updatedAt": "2026-12-01T03:54:39.424649Z",
+    "submittedAt": "2026-12-08T07:44:46.643814Z",
+    "updatedAt": "2026-12-08T07:44:47.337352Z",
     "disbursementTransactionId": null
   },
   "meta": {
-    "correlationId": "ca99be17-6bd6-4628-b2c0-0b0b53c2aad3",
-    "timestamp": "2026-12-01T03:54:40.078112Z"
+    "correlationId": "e691d0dd-f072-4204-bf6c-7475928ae090",
+    "timestamp": "2026-12-08T07:44:47.584713Z"
   }
 }
 ```
@@ -435,7 +437,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, application_status, approved_amount FROM loan_application WHERE id = '93c7c77f-6ea4-414f-a272-989abc6118e6'"
+scripts/demo/sql.sh saga "SELECT id, application_status, approved_amount FROM loan_application WHERE id = '101081e1-faea-4ac3-b55e-9e6ba48dc2d1'"
 ```
 
 **Kỳ vọng:**
@@ -443,11 +445,11 @@ scripts/demo/sql.sh saga "SELECT id, application_status, approved_amount FROM lo
 ```text
                   id                  | application_status | approved_amount 
 --------------------------------------+--------------------+-----------------
- 93c7c77f-6ea4-414f-a272-989abc6118e6 | APPROVED           |        50000000
+ 101081e1-faea-4ac3-b55e-9e6ba48dc2d1 | APPROVED           |        50000000
 (1 row)
 ```
 
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
 
 **Giải thích:**
 
@@ -462,7 +464,7 @@ scripts/demo/sql.sh saga "SELECT id, application_status, approved_amount FROM lo
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT correlation_id, execution_status, last_outcome_category FROM underwriting_execution WHERE loan_application_id = '93c7c77f-6ea4-414f-a272-989abc6118e6'"
+scripts/demo/sql.sh saga "SELECT correlation_id, execution_status, last_outcome_category FROM underwriting_execution WHERE loan_application_id = '101081e1-faea-4ac3-b55e-9e6ba48dc2d1'"
 ```
 
 **Kỳ vọng:**
@@ -488,7 +490,7 @@ scripts/demo/sql.sh saga "SELECT correlation_id, execution_status, last_outcome_
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'c842af3e-f29a-42c1-8756-ac8576c2aac2' ORDER BY recorded_at"
+scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '4f541633-92ef-4595-908e-52c41cf12667' ORDER BY recorded_at"
 ```
 
 **Kỳ vọng:**
@@ -518,7 +520,7 @@ Saga ở môi trường local chấp nhận một mã OTP test cố định thay
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/93c7c77f-6ea4-414f-a272-989abc6118e6/contract-signatures
+POST /api/v1/loan-applications/101081e1-faea-4ac3-b55e-9e6ba48dc2d1/contract-signatures
 Authorization: Bearer <token của khách hàng>
 
 {
@@ -536,7 +538,7 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
     "contractVersion": "1.0",
     "contractSigned": true,
     "contractSignedAt": "<thời điểm ký hợp đồng>"
@@ -548,7 +550,7 @@ HTTP 200 OK
 }
 ```
 
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
 
 **Giải thích:**
 
@@ -561,14 +563,14 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
     "contractVersion": "1.0",
     "contractSigned": true,
-    "contractSignedAt": "2026-12-01T03:54:42.930055Z"
+    "contractSignedAt": "2026-12-08T07:44:50.066067Z"
   },
   "meta": {
-    "correlationId": "7ea6edbd-1580-4260-94ab-aeeac3599938",
-    "timestamp": "2026-12-01T03:54:42.950952Z"
+    "correlationId": "bfc2c3e0-6c71-4491-9ea0-529ef85f91ae",
+    "timestamp": "2026-12-08T07:44:50.081907Z"
   }
 }
 ```
@@ -582,7 +584,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, contract_signed, contract_version, contract_signed_at FROM loan_application WHERE id = '93c7c77f-6ea4-414f-a272-989abc6118e6'"
+scripts/demo/sql.sh saga "SELECT id, contract_signed, contract_version, contract_signed_at FROM loan_application WHERE id = '101081e1-faea-4ac3-b55e-9e6ba48dc2d1'"
 ```
 
 **Kỳ vọng:**
@@ -590,11 +592,11 @@ scripts/demo/sql.sh saga "SELECT id, contract_signed, contract_version, contract
 ```text
                   id                  | contract_signed | contract_version |   contract_signed_at    
 --------------------------------------+-----------------+------------------+-------------------------
- 93c7c77f-6ea4-414f-a272-989abc6118e6 | t               | 1.0              | <thời điểm ký hợp đồng>
+ 101081e1-faea-4ac3-b55e-9e6ba48dc2d1 | t               | 1.0              | <thời điểm ký hợp đồng>
 (1 row)
 ```
 
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
 
 **Giải thích:**
 
@@ -611,9 +613,9 @@ Khách hàng xác nhận đúng số tiền được duyệt.
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/93c7c77f-6ea4-414f-a272-989abc6118e6/disbursements
+POST /api/v1/loan-applications/101081e1-faea-4ac3-b55e-9e6ba48dc2d1/disbursements
 Authorization: Bearer <token của khách hàng>
-X-Idempotency-Key: c13d5953-d8f9-4018-b2c3-f959b55a3979
+X-Idempotency-Key: 5f7c73ef-5994-4ae3-a9cd-e60434f50f68
 
 {
   "approvedAmount": 50000000
@@ -629,7 +631,7 @@ HTTP 202 Accepted
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
     "disbursementTransactionId": "<UUID do Saga tạo cho giao dịch giải ngân>",
     "applicationStatus": "DISBURSING",
     "acceptedAt": "<thời điểm Saga nhận yêu cầu>"
@@ -641,7 +643,7 @@ HTTP 202 Accepted
 }
 ```
 
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
 
 **Giải thích:**
 
@@ -655,13 +657,13 @@ HTTP 202 Accepted
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
-    "disbursementTransactionId": "47d64151-ab4f-402c-b4d2-e8b5a9124775",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
+    "disbursementTransactionId": "a73fea48-7bff-4cc1-9049-7969be70e158",
     "applicationStatus": "DISBURSING",
-    "acceptedAt": "2026-12-01T03:54:43.866986Z"
+    "acceptedAt": "2026-12-08T07:44:50.960832Z"
   },
   "meta": {
-    "correlationId": "dd802012-36c5-4fde-9021-0d7630a47e90",
+    "correlationId": "0172ead8-3773-4b0f-8b6c-49792bbaf155",
     "idempotencyReplayed": false
   }
 }
@@ -676,7 +678,7 @@ HTTP 202 Accepted
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, loan_application_id, correlation_id, fee_operation_id FROM disbursement_transaction WHERE id = '47d64151-ab4f-402c-b4d2-e8b5a9124775'"
+scripts/demo/sql.sh saga "SELECT id, loan_application_id, correlation_id, fee_operation_id FROM disbursement_transaction WHERE id = 'a73fea48-7bff-4cc1-9049-7969be70e158'"
 ```
 
 **Kỳ vọng:**
@@ -684,13 +686,13 @@ scripts/demo/sql.sh saga "SELECT id, loan_application_id, correlation_id, fee_op
 ```text
                   id                  |         loan_application_id          |            correlation_id            |      fee_operation_id      
 --------------------------------------+--------------------------------------+--------------------------------------+----------------------------
- 47d64151-ab4f-402c-b4d2-e8b5a9124775 | 93c7c77f-6ea4-414f-a272-989abc6118e6 | dd802012-36c5-4fde-9021-0d7630a47e90 | <UUID mã thao tác thu phí>
+ a73fea48-7bff-4cc1-9049-7969be70e158 | 101081e1-faea-4ac3-b55e-9e6ba48dc2d1 | 0172ead8-3773-4b0f-8b6c-49792bbaf155 | <UUID mã thao tác thu phí>
 (1 row)
 ```
 
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
-- 47d64151-ab4f-402c-b4d2-e8b5a9124775: disbursementTransactionId trong response BFF trả về ở Thời điểm 6
-- dd802012-36c5-4fde-9021-0d7630a47e90: meta.correlationId trong response BFF trả về ở Thời điểm 6
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- a73fea48-7bff-4cc1-9049-7969be70e158: disbursementTransactionId trong response BFF trả về ở Thời điểm 6
+- 0172ead8-3773-4b0f-8b6c-49792bbaf155: meta.correlationId trong response BFF trả về ở Thời điểm 6
 
 **Giải thích:**
 
@@ -708,7 +710,7 @@ Worker thu phí giải ngân 100.000 VND, sau đó yêu cầu Core Banking chuy�
 **→ Script gửi tới BFF**
 
 ```http
-GET /api/v1/loan-applications/93c7c77f-6ea4-414f-a272-989abc6118e6
+GET /api/v1/loan-applications/101081e1-faea-4ac3-b55e-9e6ba48dc2d1
 Authorization: Bearer <token của khách hàng>
 ```
 
@@ -721,7 +723,7 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
     "productCode": "CONSUMER_CASH_LOAN_V1",
     "requestedAmount": 50000000,
     "approvedAmount": 50000000,
@@ -732,7 +734,7 @@ HTTP 200 OK
     "contractSigned": true,
     "submittedAt": "<thời điểm nộp hồ sơ>",
     "updatedAt": "<thời điểm cập nhật hồ sơ>",
-    "disbursementTransactionId": "47d64151-ab4f-402c-b4d2-e8b5a9124775"
+    "disbursementTransactionId": "a73fea48-7bff-4cc1-9049-7969be70e158"
   },
   "meta": {
     "correlationId": "<UUID của request này>",
@@ -741,8 +743,8 @@ HTTP 200 OK
 }
 ```
 
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
-- 47d64151-ab4f-402c-b4d2-e8b5a9124775: disbursementTransactionId trong response BFF trả về ở Thời điểm 6
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- a73fea48-7bff-4cc1-9049-7969be70e158: disbursementTransactionId trong response BFF trả về ở Thời điểm 6
 
 **Giải thích:**
 
@@ -756,7 +758,7 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "93c7c77f-6ea4-414f-a272-989abc6118e6",
+    "loanApplicationId": "101081e1-faea-4ac3-b55e-9e6ba48dc2d1",
     "productCode": "CONSUMER_CASH_LOAN_V1",
     "requestedAmount": 50000000,
     "approvedAmount": 50000000,
@@ -765,13 +767,13 @@ HTTP 200 OK
     "loanPurpose": "Sửa nhà",
     "applicationStatus": "DISBURSED",
     "contractSigned": true,
-    "submittedAt": "2026-12-01T03:54:39.257531Z",
-    "updatedAt": "2026-12-01T03:54:44.097440Z",
-    "disbursementTransactionId": "47d64151-ab4f-402c-b4d2-e8b5a9124775"
+    "submittedAt": "2026-12-08T07:44:46.643814Z",
+    "updatedAt": "2026-12-08T07:44:51.622879Z",
+    "disbursementTransactionId": "a73fea48-7bff-4cc1-9049-7969be70e158"
   },
   "meta": {
-    "correlationId": "e47988ab-b732-4705-b7cb-449138e63882",
-    "timestamp": "2026-12-01T03:54:44.944225Z"
+    "correlationId": "7c4f1633-65e4-44ee-959b-22f5fa514874",
+    "timestamp": "2026-12-08T07:44:52.009755Z"
   }
 }
 ```
@@ -785,7 +787,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, application_status, approved_amount FROM loan_application WHERE id = '93c7c77f-6ea4-414f-a272-989abc6118e6'"
+scripts/demo/sql.sh saga "SELECT id, application_status, approved_amount FROM loan_application WHERE id = '101081e1-faea-4ac3-b55e-9e6ba48dc2d1'"
 ```
 
 **Kỳ vọng:**
@@ -793,11 +795,11 @@ scripts/demo/sql.sh saga "SELECT id, application_status, approved_amount FROM lo
 ```text
                   id                  | application_status | approved_amount 
 --------------------------------------+--------------------+-----------------
- 93c7c77f-6ea4-414f-a272-989abc6118e6 | DISBURSED          |        50000000
+ 101081e1-faea-4ac3-b55e-9e6ba48dc2d1 | DISBURSED          |        50000000
 (1 row)
 ```
 
-- 93c7c77f-6ea4-414f-a272-989abc6118e6: loanApplicationId trong response BFF trả về ở Thời điểm 3
+- 101081e1-faea-4ac3-b55e-9e6ba48dc2d1: loanApplicationId trong response BFF trả về ở Thời điểm 3
 
 **Giải thích:**
 
@@ -812,7 +814,7 @@ scripts/demo/sql.sh saga "SELECT id, application_status, approved_amount FROM lo
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'dd802012-36c5-4fde-9021-0d7630a47e90' ORDER BY recorded_at"
+scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '0172ead8-3773-4b0f-8b6c-49792bbaf155' ORDER BY recorded_at"
 ```
 
 **Kỳ vọng:**
@@ -838,7 +840,7 @@ scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT execution_status, fee_transaction_ref, core_trace_no, core_reference_no FROM disbursement_transaction WHERE id = '47d64151-ab4f-402c-b4d2-e8b5a9124775'"
+scripts/demo/sql.sh saga "SELECT execution_status, fee_transaction_ref, core_trace_no, core_reference_no FROM disbursement_transaction WHERE id = 'a73fea48-7bff-4cc1-9049-7969be70e158'"
 ```
 
 **Kỳ vọng:**
@@ -863,7 +865,7 @@ scripts/demo/sql.sh saga "SELECT execution_status, fee_transaction_ref, core_tra
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT client_transaction_ref, host_transaction_id, transaction_status, transaction_amount FROM simulator_core_transaction WHERE client_transaction_ref = 'a2e3f044-bc09-4114-8fa3-b29681d59875'"
+scripts/demo/sql.sh simulator "SELECT client_transaction_ref, host_transaction_id, transaction_status, transaction_amount FROM simulator_core_transaction WHERE client_transaction_ref = '01d30f4b-9ac2-4941-ae51-00b1206bfd7f'"
 ```
 
 **Kỳ vọng:**
@@ -871,12 +873,12 @@ scripts/demo/sql.sh simulator "SELECT client_transaction_ref, host_transaction_i
 ```text
         client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount 
 --------------------------------------+-----------------------+--------------------+--------------------
- a2e3f044-bc09-4114-8fa3-b29681d59875 | CORE-9de1ee1a25b04b55 | BOOKED             |           50000000
+ 01d30f4b-9ac2-4941-ae51-00b1206bfd7f | CORE-e08959e168fd4d75 | BOOKED             |           50000000
 (1 row)
 ```
 
-- a2e3f044-bc09-4114-8fa3-b29681d59875: core_trace_no của giao dịch trong Saga ở Thời điểm 7
-- CORE-9de1ee1a25b04b55: core_reference_no của giao dịch trong Saga ở Thời điểm 7
+- 01d30f4b-9ac2-4941-ae51-00b1206bfd7f: core_trace_no của giao dịch trong Saga ở Thời điểm 7
+- CORE-e08959e168fd4d75: core_reference_no của giao dịch trong Saga ở Thời điểm 7
 
 **Giải thích:**
 

@@ -113,6 +113,7 @@ Thẩm định lần lượt qua AML, CIC, eKYC và Rule Engine, hồ sơ APPROV
 Khách hàng ký hợp đồng bằng OTP trước khi giải ngân.
 Giải ngân thu phí trước, chuyển tiền sau, đúng một lần; hồ sơ DISBURSED.
 EOF
+demo_see_also "Danh sách tài liệu highlight" docs/highlights/README.md
 
 demo_list --numbered "Tổng quan cách làm của script" <<'EOF'
 Thời điểm 1: đăng nhập và mở dashboard.

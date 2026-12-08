@@ -39,6 +39,8 @@
 - Ký phiên bản khác hoặc ký hồ sơ không ở trạng thái APPROVED: 409, dữ liệu không đổi.
 - Truy cập hồ sơ của người khác và vi phạm trạng thái được ghi vào bảng audit bảo mật.
 
+**Tài liệu highlight Bảo mật và audit:** [docs/highlights/security-audit.md](../../docs/highlights/security-audit.md)
+
 
 **Tổng quan cách làm của script**
 
@@ -67,7 +69,7 @@ Script đăng nhập khách hàng chính customer-user-001, đọc tài khoản 
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-ee4035441ebc4cdfa40f14db47366d3c'"
+scripts/demo/sql.sh simulator "SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-cdbb9f7ace0042b58638d272caa8ef0e'"
 ```
 
 **Kỳ vọng:**
@@ -75,11 +77,11 @@ scripts/demo/sql.sh simulator "SELECT document_reference, document_type, origina
 ```text
             document_reference            | document_type | original_file_name | size_bytes |        stored_at         
 ------------------------------------------+---------------+--------------------+------------+--------------------------
- DMS-OBJ-ee4035441ebc4cdfa40f14db47366d3c | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>
+ DMS-OBJ-cdbb9f7ace0042b58638d272caa8ef0e | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>
 (1 row)
 ```
 
-- DMS-OBJ-ee4035441ebc4cdfa40f14db47366d3c: documentId trong response upload chứng từ ở phần Chuẩn bị
+- DMS-OBJ-cdbb9f7ace0042b58638d272caa8ef0e: documentId trong response upload chứng từ ở phần Chuẩn bị
 
 **Giải thích:**
 
@@ -94,7 +96,7 @@ scripts/demo/sql.sh simulator "SELECT document_reference, document_type, origina
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, customer_subject, requested_amount, application_status FROM loan_application WHERE id = '723a63e1-9469-4c98-a122-c3316b4dee82'"
+scripts/demo/sql.sh saga "SELECT id, customer_subject, requested_amount, application_status FROM loan_application WHERE id = '6f418994-26c8-4ec9-b628-656895f3abe1'"
 ```
 
 **Kỳ vọng:**
@@ -102,12 +104,12 @@ scripts/demo/sql.sh saga "SELECT id, customer_subject, requested_amount, applica
 ```text
                   id                  | customer_subject  | requested_amount | application_status 
 --------------------------------------+-------------------+------------------+--------------------
- 723a63e1-9469-4c98-a122-c3316b4dee82 | customer-user-001 |         50000000 | APPROVED
+ 6f418994-26c8-4ec9-b628-656895f3abe1 | customer-user-001 |         50000000 | APPROVED
 (1 row)
 ```
 
 - customer-user-001: claim sub trong token của khách hàng chính customer-user-001
-- 723a63e1-9469-4c98-a122-c3316b4dee82: loanApplicationId của hồ sơ được duyệt
+- 6f418994-26c8-4ec9-b628-656895f3abe1: loanApplicationId của hồ sơ được duyệt
 
 **Giải thích:**
 
@@ -151,7 +153,7 @@ scripts/demo/sql.sh simulator "SELECT active_profile, updated_at FROM simulator_
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, customer_subject, requested_amount, application_status FROM loan_application WHERE id = '4b504091-e8ed-4d75-892d-fd81b6b3beed'"
+scripts/demo/sql.sh saga "SELECT id, customer_subject, requested_amount, application_status FROM loan_application WHERE id = '69c4b810-4d1d-411b-a826-e7269586cca7'"
 ```
 
 **Kỳ vọng:**
@@ -159,12 +161,12 @@ scripts/demo/sql.sh saga "SELECT id, customer_subject, requested_amount, applica
 ```text
                   id                  | customer_subject  | requested_amount | application_status 
 --------------------------------------+-------------------+------------------+--------------------
- 4b504091-e8ed-4d75-892d-fd81b6b3beed | customer-user-001 |         50000000 | REJECTED
+ 69c4b810-4d1d-411b-a826-e7269586cca7 | customer-user-001 |         50000000 | REJECTED
 (1 row)
 ```
 
 - customer-user-001: claim sub trong token của khách hàng chính customer-user-001
-- 4b504091-e8ed-4d75-892d-fd81b6b3beed: loanApplicationId của hồ sơ bị từ chối
+- 69c4b810-4d1d-411b-a826-e7269586cca7: loanApplicationId của hồ sơ bị từ chối
 
 **Giải thích:**
 
@@ -185,7 +187,7 @@ Script đăng nhập khách hàng thứ hai customer-user-002. Người này bi�
 **→ Script gửi tới BFF**
 
 ```http
-GET /api/v1/loan-applications/723a63e1-9469-4c98-a122-c3316b4dee82
+GET /api/v1/loan-applications/6f418994-26c8-4ec9-b628-656895f3abe1
 Authorization: Bearer <token của khách hàng>
 ```
 
@@ -227,8 +229,8 @@ HTTP 404 Not Found
     "details": []
   },
   "meta": {
-    "correlationId": "aed4b5dc-9b16-4090-91d6-841a72bbfa0a",
-    "timestamp": "2026-12-01T03:46:04.865278Z"
+    "correlationId": "de5d4373-22dd-4123-84bd-72f8a958aa69",
+    "timestamp": "2026-12-08T07:45:38.806891Z"
   }
 }
 ```
@@ -242,7 +244,7 @@ HTTP 404 Not Found
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT event_type, action, reason_code, principal_id, resource_id FROM security_audit_event WHERE correlation_id = 'aed4b5dc-9b16-4090-91d6-841a72bbfa0a'"
+scripts/demo/sql.sh saga "SELECT event_type, action, reason_code, principal_id, resource_id FROM security_audit_event WHERE correlation_id = 'de5d4373-22dd-4123-84bd-72f8a958aa69'"
 ```
 
 **Kỳ vọng:**
@@ -250,11 +252,11 @@ scripts/demo/sql.sh saga "SELECT event_type, action, reason_code, principal_id, 
 ```text
           event_type          |      action      |    reason_code     |   principal_id    |             resource_id              
 ------------------------------+------------------+--------------------+-------------------+--------------------------------------
- RESOURCE_OWNERSHIP_VIOLATION | READ_APPLICATION | OWNERSHIP_MISMATCH | customer-user-002 | 723a63e1-9469-4c98-a122-c3316b4dee82
+ RESOURCE_OWNERSHIP_VIOLATION | READ_APPLICATION | OWNERSHIP_MISMATCH | customer-user-002 | 6f418994-26c8-4ec9-b628-656895f3abe1
 (1 row)
 ```
 
-- 723a63e1-9469-4c98-a122-c3316b4dee82: loanApplicationId của hồ sơ được duyệt
+- 6f418994-26c8-4ec9-b628-656895f3abe1: loanApplicationId của hồ sơ được duyệt
 - customer-user-002: claim sub trong token của khách hàng thứ hai customer-user-002
 
 **Giải thích:**
@@ -272,7 +274,7 @@ Script tạo ngẫu nhiên một ID không thuộc hồ sơ nào.
 **→ Script gửi tới BFF**
 
 ```http
-GET /api/v1/loan-applications/77dfa298-6007-49f7-a035-c65ce6912a1e
+GET /api/v1/loan-applications/86ded6fb-c0f1-4d27-b892-43580fef5fd2
 Authorization: Bearer <token của khách hàng>
 ```
 
@@ -314,8 +316,8 @@ HTTP 404 Not Found
     "details": []
   },
   "meta": {
-    "correlationId": "e6bef337-4524-47dd-a6f6-7e3850be851e",
-    "timestamp": "2026-12-01T03:46:05.639745Z"
+    "correlationId": "5a201a5e-f23a-4aa2-ae99-6aac49557404",
+    "timestamp": "2026-12-08T07:45:39.587334Z"
   }
 }
 ```
@@ -329,7 +331,7 @@ HTTP 404 Not Found
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT count(*) AS audit_events FROM security_audit_event WHERE correlation_id = 'e6bef337-4524-47dd-a6f6-7e3850be851e'"
+scripts/demo/sql.sh saga "SELECT count(*) AS audit_events FROM security_audit_event WHERE correlation_id = '5a201a5e-f23a-4aa2-ae99-6aac49557404'"
 ```
 
 **Kỳ vọng:**
@@ -356,7 +358,7 @@ Báo cáo luôn che mã OTP thành ******.
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/723a63e1-9469-4c98-a122-c3316b4dee82/contract-signatures
+POST /api/v1/loan-applications/6f418994-26c8-4ec9-b628-656895f3abe1/contract-signatures
 Authorization: Bearer <token của khách hàng>
 
 {
@@ -403,8 +405,8 @@ HTTP 404 Not Found
     "details": []
   },
   "meta": {
-    "correlationId": "68aa7a41-fb75-493f-b0cf-27b8d998790b",
-    "timestamp": "2026-12-01T03:46:06.421779Z"
+    "correlationId": "7dbcabec-62e0-43af-adfb-4b8e4f09ed1f",
+    "timestamp": "2026-12-08T07:45:40.379218Z"
   }
 }
 ```
@@ -418,7 +420,7 @@ HTTP 404 Not Found
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT e.event_type, e.action, e.reason_code, e.principal_id, COALESCE(a.contract_signed_at <= '2026-12-01T03:46:06.421779Z', false) AS signed_by_then FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = '68aa7a41-fb75-493f-b0cf-27b8d998790b'"
+scripts/demo/sql.sh saga "SELECT e.event_type, e.action, e.reason_code, e.principal_id, COALESCE(a.contract_signed_at <= '2026-12-08T07:45:40.379218Z', false) AS signed_by_then FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = '7dbcabec-62e0-43af-adfb-4b8e4f09ed1f'"
 ```
 
 **Kỳ vọng:**
@@ -445,7 +447,7 @@ scripts/demo/sql.sh saga "SELECT e.event_type, e.action, e.reason_code, e.princi
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/77dfa298-6007-49f7-a035-c65ce6912a1e/contract-signatures
+POST /api/v1/loan-applications/86ded6fb-c0f1-4d27-b892-43580fef5fd2/contract-signatures
 Authorization: Bearer <token của khách hàng>
 
 {
@@ -492,8 +494,8 @@ HTTP 404 Not Found
     "details": []
   },
   "meta": {
-    "correlationId": "4cc49993-0df4-48a3-a07a-b08928f1d0a9",
-    "timestamp": "2026-12-01T03:46:07.245783Z"
+    "correlationId": "764d1c14-763d-45f2-8f0c-62795c8fa07f",
+    "timestamp": "2026-12-08T07:45:41.226952Z"
   }
 }
 ```
@@ -507,7 +509,7 @@ HTTP 404 Not Found
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT count(*) AS audit_events FROM security_audit_event WHERE correlation_id = '4cc49993-0df4-48a3-a07a-b08928f1d0a9'"
+scripts/demo/sql.sh saga "SELECT count(*) AS audit_events FROM security_audit_event WHERE correlation_id = '764d1c14-763d-45f2-8f0c-62795c8fa07f'"
 ```
 
 **Kỳ vọng:**
@@ -534,7 +536,7 @@ Script đăng nhập lại khách hàng chính customer-user-001 và gửi một
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/723a63e1-9469-4c98-a122-c3316b4dee82/contract-signatures
+POST /api/v1/loan-applications/6f418994-26c8-4ec9-b628-656895f3abe1/contract-signatures
 Authorization: Bearer <token của khách hàng>
 
 {
@@ -581,8 +583,8 @@ HTTP 422 Unprocessable Entity
     "details": []
   },
   "meta": {
-    "correlationId": "3eb81259-59a1-45da-b0e6-f8977cec01ef",
-    "timestamp": "2026-12-01T03:46:08.548143Z"
+    "correlationId": "e41fcfbe-ded0-46e6-bcde-04315562df4c",
+    "timestamp": "2026-12-08T07:45:42.148965Z"
   }
 }
 ```
@@ -596,7 +598,7 @@ HTTP 422 Unprocessable Entity
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, application_status, COALESCE(contract_signed_at <= '2026-12-01T03:46:08.548143Z', false) AS signed_by_then, (SELECT count(*) FROM security_audit_event WHERE correlation_id = '3eb81259-59a1-45da-b0e6-f8977cec01ef') AS audit_events FROM loan_application WHERE id = '723a63e1-9469-4c98-a122-c3316b4dee82'"
+scripts/demo/sql.sh saga "SELECT id, application_status, COALESCE(contract_signed_at <= '2026-12-08T07:45:42.148965Z', false) AS signed_by_then, (SELECT count(*) FROM security_audit_event WHERE correlation_id = 'e41fcfbe-ded0-46e6-bcde-04315562df4c') AS audit_events FROM loan_application WHERE id = '6f418994-26c8-4ec9-b628-656895f3abe1'"
 ```
 
 **Kỳ vọng:**
@@ -604,11 +606,11 @@ scripts/demo/sql.sh saga "SELECT id, application_status, COALESCE(contract_signe
 ```text
                   id                  | application_status | signed_by_then | audit_events 
 --------------------------------------+--------------------+----------------+--------------
- 723a63e1-9469-4c98-a122-c3316b4dee82 | APPROVED           | f              |            0
+ 6f418994-26c8-4ec9-b628-656895f3abe1 | APPROVED           | f              |            0
 (1 row)
 ```
 
-- 723a63e1-9469-4c98-a122-c3316b4dee82: loanApplicationId của hồ sơ được duyệt
+- 6f418994-26c8-4ec9-b628-656895f3abe1: loanApplicationId của hồ sơ được duyệt
 
 **Giải thích:**
 
@@ -623,7 +625,7 @@ scripts/demo/sql.sh saga "SELECT id, application_status, COALESCE(contract_signe
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/723a63e1-9469-4c98-a122-c3316b4dee82/contract-signatures
+POST /api/v1/loan-applications/6f418994-26c8-4ec9-b628-656895f3abe1/contract-signatures
 Authorization: Bearer <token của khách hàng>
 
 {
@@ -641,7 +643,7 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "723a63e1-9469-4c98-a122-c3316b4dee82",
+    "loanApplicationId": "6f418994-26c8-4ec9-b628-656895f3abe1",
     "contractVersion": "1.0",
     "contractSigned": true,
     "contractSignedAt": "<thời điểm ký hợp đồng>"
@@ -653,7 +655,7 @@ HTTP 200 OK
 }
 ```
 
-- 723a63e1-9469-4c98-a122-c3316b4dee82: loanApplicationId của hồ sơ được duyệt
+- 6f418994-26c8-4ec9-b628-656895f3abe1: loanApplicationId của hồ sơ được duyệt
 
 **Giải thích:**
 
@@ -666,14 +668,14 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "723a63e1-9469-4c98-a122-c3316b4dee82",
+    "loanApplicationId": "6f418994-26c8-4ec9-b628-656895f3abe1",
     "contractVersion": "1.0",
     "contractSigned": true,
-    "contractSignedAt": "2026-12-01T03:46:09.622179Z"
+    "contractSignedAt": "2026-12-08T07:45:43.053874Z"
   },
   "meta": {
-    "correlationId": "25adf8fd-f3bd-4ca3-9380-604702134e34",
-    "timestamp": "2026-12-01T03:46:09.633508Z"
+    "correlationId": "b6aec95d-a21e-45fb-bdb6-474cade1b7ca",
+    "timestamp": "2026-12-08T07:45:43.065849Z"
   }
 }
 ```
@@ -687,7 +689,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, application_status, contract_signed, contract_version, contract_signed_at, version FROM loan_application WHERE id = '723a63e1-9469-4c98-a122-c3316b4dee82'"
+scripts/demo/sql.sh saga "SELECT id, application_status, contract_signed, contract_version, contract_signed_at, version FROM loan_application WHERE id = '6f418994-26c8-4ec9-b628-656895f3abe1'"
 ```
 
 **Kỳ vọng:**
@@ -695,11 +697,11 @@ scripts/demo/sql.sh saga "SELECT id, application_status, contract_signed, contra
 ```text
                   id                  | application_status | contract_signed | contract_version |   contract_signed_at    |             version             
 --------------------------------------+--------------------+-----------------+------------------+-------------------------+---------------------------------
- 723a63e1-9469-4c98-a122-c3316b4dee82 | APPROVED           | t               | 1.0              | <thời điểm ký hợp đồng> | <số phiên bản của dòng dữ liệu>
+ 6f418994-26c8-4ec9-b628-656895f3abe1 | APPROVED           | t               | 1.0              | <thời điểm ký hợp đồng> | <số phiên bản của dòng dữ liệu>
 (1 row)
 ```
 
-- 723a63e1-9469-4c98-a122-c3316b4dee82: loanApplicationId của hồ sơ được duyệt
+- 6f418994-26c8-4ec9-b628-656895f3abe1: loanApplicationId của hồ sơ được duyệt
 
 **Giải thích:**
 
@@ -717,7 +719,7 @@ scripts/demo/sql.sh saga "SELECT id, application_status, contract_signed, contra
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/723a63e1-9469-4c98-a122-c3316b4dee82/contract-signatures
+POST /api/v1/loan-applications/6f418994-26c8-4ec9-b628-656895f3abe1/contract-signatures
 Authorization: Bearer <token của khách hàng>
 
 {
@@ -735,10 +737,10 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "723a63e1-9469-4c98-a122-c3316b4dee82",
+    "loanApplicationId": "6f418994-26c8-4ec9-b628-656895f3abe1",
     "contractVersion": "1.0",
     "contractSigned": true,
-    "contractSignedAt": "2026-12-01T03:46:09.622179Z"
+    "contractSignedAt": "2026-12-08T07:45:43.053874Z"
   },
   "meta": {
     "correlationId": "<UUID của request này>",
@@ -747,8 +749,8 @@ HTTP 200 OK
 }
 ```
 
-- 723a63e1-9469-4c98-a122-c3316b4dee82: loanApplicationId của hồ sơ được duyệt
-- 2026-12-01T03:46:09.622179Z: contractSignedAt trong response ở Thời điểm 3
+- 6f418994-26c8-4ec9-b628-656895f3abe1: loanApplicationId của hồ sơ được duyệt
+- 2026-12-08T07:45:43.053874Z: contractSignedAt trong response ở Thời điểm 3
 
 **Giải thích:**
 
@@ -762,14 +764,14 @@ HTTP 200 OK
 
 {
   "data": {
-    "loanApplicationId": "723a63e1-9469-4c98-a122-c3316b4dee82",
+    "loanApplicationId": "6f418994-26c8-4ec9-b628-656895f3abe1",
     "contractVersion": "1.0",
     "contractSigned": true,
-    "contractSignedAt": "2026-12-01T03:46:09.622179Z"
+    "contractSignedAt": "2026-12-08T07:45:43.053874Z"
   },
   "meta": {
-    "correlationId": "dd739ea4-92f7-4e31-a774-80b7c6b41914",
-    "timestamp": "2026-12-01T03:46:10.685869Z"
+    "correlationId": "856f29c0-dd49-4a96-a575-aabc0e95df5b",
+    "timestamp": "2026-12-08T07:45:44.003317Z"
   }
 }
 ```
@@ -783,7 +785,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT id, contract_version, contract_signed_at, version FROM loan_application WHERE id = '723a63e1-9469-4c98-a122-c3316b4dee82'"
+scripts/demo/sql.sh saga "SELECT id, contract_version, contract_signed_at, version FROM loan_application WHERE id = '6f418994-26c8-4ec9-b628-656895f3abe1'"
 ```
 
 **Kỳ vọng:**
@@ -791,12 +793,12 @@ scripts/demo/sql.sh saga "SELECT id, contract_version, contract_signed_at, versi
 ```text
                   id                  | contract_version |      contract_signed_at       | version 
 --------------------------------------+------------------+-------------------------------+---------
- 723a63e1-9469-4c98-a122-c3316b4dee82 | 1.0              | 2026-12-01 03:46:09.622179+00 |       2
+ 6f418994-26c8-4ec9-b628-656895f3abe1 | 1.0              | 2026-12-08 07:45:43.053874+00 |       2
 (1 row)
 ```
 
-- 723a63e1-9469-4c98-a122-c3316b4dee82: loanApplicationId của hồ sơ được duyệt
-- 2026-12-01 03:46:09.622179+00: contract_signed_at trong Saga ở Thời điểm 3
+- 6f418994-26c8-4ec9-b628-656895f3abe1: loanApplicationId của hồ sơ được duyệt
+- 2026-12-08 07:45:43.053874+00: contract_signed_at trong Saga ở Thời điểm 3
 
 **Giải thích:**
 
@@ -813,7 +815,7 @@ Script gửi phiên bản 2.0 sau khi hợp đồng 1.0 đã được ký.
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/723a63e1-9469-4c98-a122-c3316b4dee82/contract-signatures
+POST /api/v1/loan-applications/6f418994-26c8-4ec9-b628-656895f3abe1/contract-signatures
 Authorization: Bearer <token của khách hàng>
 
 {
@@ -860,8 +862,8 @@ HTTP 409 Conflict
     "details": []
   },
   "meta": {
-    "correlationId": "c596fe8b-43cd-4f2b-98fb-f797d6b1dd7a",
-    "timestamp": "2026-12-01T03:46:11.722690Z"
+    "correlationId": "0aaabdb4-d51b-4014-9506-43570e822c04",
+    "timestamp": "2026-12-08T07:45:44.970230Z"
   }
 }
 ```
@@ -875,7 +877,7 @@ HTTP 409 Conflict
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT e.event_type, e.reason_code, a.contract_version, a.contract_signed_at, a.version FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'c596fe8b-43cd-4f2b-98fb-f797d6b1dd7a'"
+scripts/demo/sql.sh saga "SELECT e.event_type, e.reason_code, a.contract_version, a.contract_signed_at, a.version FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = '0aaabdb4-d51b-4014-9506-43570e822c04'"
 ```
 
 **Kỳ vọng:**
@@ -883,11 +885,11 @@ scripts/demo/sql.sh saga "SELECT e.event_type, e.reason_code, a.contract_version
 ```text
             event_type            |        reason_code        | contract_version |      contract_signed_at       | version 
 ----------------------------------+---------------------------+------------------+-------------------------------+---------
- APPLICATION_STATE_GUARD_REJECTED | CONTRACT_VERSION_CONFLICT | 1.0              | 2026-12-01 03:46:09.622179+00 |       2
+ APPLICATION_STATE_GUARD_REJECTED | CONTRACT_VERSION_CONFLICT | 1.0              | 2026-12-08 07:45:43.053874+00 |       2
 (1 row)
 ```
 
-- 2026-12-01 03:46:09.622179+00: contract_signed_at trong Saga ở Thời điểm 3
+- 2026-12-08 07:45:43.053874+00: contract_signed_at trong Saga ở Thời điểm 3
 
 **Giải thích:**
 
@@ -902,7 +904,7 @@ scripts/demo/sql.sh saga "SELECT e.event_type, e.reason_code, a.contract_version
 **→ Script gửi tới BFF**
 
 ```http
-POST /api/v1/loan-applications/4b504091-e8ed-4d75-892d-fd81b6b3beed/contract-signatures
+POST /api/v1/loan-applications/69c4b810-4d1d-411b-a826-e7269586cca7/contract-signatures
 Authorization: Bearer <token của khách hàng>
 
 {
@@ -949,8 +951,8 @@ HTTP 409 Conflict
     "details": []
   },
   "meta": {
-    "correlationId": "cb2ef6ae-ae01-4cd3-a245-64f3ad57f572",
-    "timestamp": "2026-12-01T03:46:12.673243Z"
+    "correlationId": "a852663e-41d1-44f6-ae08-302cd7dd7dd6",
+    "timestamp": "2026-12-08T07:45:45.935124Z"
   }
 }
 ```
@@ -964,7 +966,7 @@ HTTP 409 Conflict
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh saga "SELECT e.event_type, e.reason_code, a.application_status, a.contract_signed FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'cb2ef6ae-ae01-4cd3-a245-64f3ad57f572'"
+scripts/demo/sql.sh saga "SELECT e.event_type, e.reason_code, a.application_status, a.contract_signed FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'a852663e-41d1-44f6-ae08-302cd7dd7dd6'"
 ```
 
 **Kỳ vọng:**

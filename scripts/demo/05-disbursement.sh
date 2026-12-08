@@ -335,6 +335,9 @@ Bình thường: thu phí trước, chuyển tiền sau, mỗi việc một lầ
 Phí bị từ chối: hồ sơ DISBURSEMENT_FAILED, Core Banking không bị gọi.
 Dịch vụ phí tạm lỗi: không đánh dấu thất bại; thử lại bằng cùng mã thao tác phí, chỉ thu phí một lần rồi mới chuyển tiền.
 EOF
+demo_see_also "Tài liệu highlight Idempotency" docs/highlights/idempotency.md
+demo_see_also "Tài liệu highlight Bảo mật và audit" docs/highlights/security-audit.md
+demo_see_also "Tài liệu highlight Kiểm thử bằng lỗi có chủ đích" docs/highlights/fault-injection.md
 
 demo_list --numbered "Tổng quan cách làm của script" <<'EOF'
 Chuẩn bị ba hồ sơ được duyệt: hồ sơ A chưa ký hợp đồng, hồ sơ B và C đã ký.

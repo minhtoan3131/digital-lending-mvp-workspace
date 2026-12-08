@@ -34,6 +34,8 @@
 - Core Banking không trả được số dư: availableBalance là null với balanceStatus UNAVAILABLE, không phải 0.
 - Trong một lần mở dashboard, BFF chỉ gọi hệ thống đang lỗi đúng một lần.
 
+**Tài liệu highlight Kiểm thử bằng lỗi có chủ đích:** [docs/highlights/fault-injection.md](../../docs/highlights/fault-injection.md)
+
 
 **Tổng quan cách làm của script**
 
@@ -106,8 +108,8 @@ HTTP 200 OK
     }
   },
   "meta": {
-    "correlationId": "9ce24b03-90ce-4044-822f-5c7665003297",
-    "timestamp": "2026-12-01T03:31:59.689510Z"
+    "correlationId": "aa1292a4-4680-47a2-bebc-0d9aad113213",
+    "timestamp": "2026-12-08T07:44:56.438315Z"
   }
 }
 ```
@@ -121,7 +123,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '9ce24b03-90ce-4044-822f-5c7665003297' ORDER BY recorded_at"
+scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'aa1292a4-4680-47a2-bebc-0d9aad113213' ORDER BY recorded_at"
 ```
 
 **Kỳ vọng:**
@@ -232,8 +234,8 @@ HTTP 200 OK
     }
   },
   "meta": {
-    "correlationId": "601c8ace-850b-4e07-a2ef-7e244ddd33a1",
-    "timestamp": "2026-12-01T03:32:01.104104Z"
+    "correlationId": "9e86a28c-807c-4db9-91cb-1c00b4da949c",
+    "timestamp": "2026-12-08T07:44:57.905303Z"
   }
 }
 ```
@@ -247,7 +249,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '601c8ace-850b-4e07-a2ef-7e244ddd33a1' ORDER BY recorded_at"
+scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '9e86a28c-807c-4db9-91cb-1c00b4da949c' ORDER BY recorded_at"
 ```
 
 **Kỳ vọng:**
@@ -357,8 +359,8 @@ HTTP 200 OK
     }
   },
   "meta": {
-    "correlationId": "25b74e19-41ed-4317-85a7-fab660f5c8ae",
-    "timestamp": "2026-12-01T03:32:02.745915Z"
+    "correlationId": "6ee67461-95e8-46a4-a3ba-ebc9d1f11d7d",
+    "timestamp": "2026-12-08T07:44:59.740744Z"
   }
 }
 ```
@@ -372,7 +374,7 @@ HTTP 200 OK
 **Chạy từ thư mục gốc repo:**
 
 ```bash
-scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '25b74e19-41ed-4317-85a7-fab660f5c8ae' ORDER BY recorded_at"
+scripts/demo/sql.sh simulator "SELECT call_name, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '6ee67461-95e8-46a4-a3ba-ebc9d1f11d7d' ORDER BY recorded_at"
 ```
 
 **Kỳ vọng:**

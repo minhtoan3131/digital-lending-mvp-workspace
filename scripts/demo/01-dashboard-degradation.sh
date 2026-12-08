@@ -107,6 +107,7 @@ CRM lỗi: BFF trả lời chào chung "Dear customer" và đánh dấu sourceSt
 Core Banking không trả được số dư: availableBalance là null với balanceStatus UNAVAILABLE, không phải 0.
 Trong một lần mở dashboard, BFF chỉ gọi hệ thống đang lỗi đúng một lần.
 EOF
+demo_see_also "Tài liệu highlight Kiểm thử bằng lỗi có chủ đích" docs/highlights/fault-injection.md
 
 demo_list --numbered "Tổng quan cách làm của script" <<'EOF'
 Thời điểm 1: mở dashboard khi cả hai hệ thống bình thường, để có kết quả đối chiếu.

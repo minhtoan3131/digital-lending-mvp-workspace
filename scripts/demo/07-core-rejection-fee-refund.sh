@@ -40,6 +40,8 @@ Saga lưu một mã hoàn phí cho khoản phí đã thu và dùng lại mã đ�
 Saga gọi dịch vụ hoàn phí ngoài transaction của database. Trong lúc chờ xác nhận hoàn phí, hồ sơ vẫn DISBURSING.
 Sau khi phí được hoàn, Saga ghi FAILED cho giao dịch và DISBURSEMENT_FAILED cho hồ sơ trong cùng transaction.
 EOF
+demo_see_also "Tài liệu highlight Saga bù trừ" docs/highlights/saga-compensation.md
+demo_see_also "Tài liệu highlight Kiểm thử bằng lỗi có chủ đích" docs/highlights/fault-injection.md
 
 demo_list --numbered "Tổng quan cách làm của script" <<'EOF'
 Chuẩn bị một hồ sơ đã được duyệt và đã ký hợp đồng.
