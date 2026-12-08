@@ -128,9 +128,9 @@ footer { margin-top: 48px; color: var(--muted); font-size: 15px; }
 window.DEMO_EVENTS = [
   {
     "type": "run",
-    "id": "05-20261207-232511",
+    "id": "05-20261208-144547",
     "demo": "05-disbursement.sh",
-    "startedAt": "2026-12-07 23:25:11 +0700"
+    "startedAt": "2026-12-08 14:45:47 +0700"
   },
   {
     "type": "title",
@@ -219,6 +219,24 @@ window.DEMO_EVENTS = [
     ]
   },
   {
+    "type": "see_also",
+    "label": "Tài liệu highlight Idempotency",
+    "path": "docs/highlights/idempotency.md",
+    "link": "https://github.com/minhtoan7868/digital-lending-mvp-workspace/blob/4b8e8b2600220e78195505f77f3d6c8217a6bd33/docs/highlights/idempotency.md"
+  },
+  {
+    "type": "see_also",
+    "label": "Tài liệu highlight Bảo mật và audit",
+    "path": "docs/highlights/security-audit.md",
+    "link": "https://github.com/minhtoan7868/digital-lending-mvp-workspace/blob/4b8e8b2600220e78195505f77f3d6c8217a6bd33/docs/highlights/security-audit.md"
+  },
+  {
+    "type": "see_also",
+    "label": "Tài liệu highlight Kiểm thử bằng lỗi có chủ đích",
+    "path": "docs/highlights/fault-injection.md",
+    "link": "https://github.com/minhtoan7868/digital-lending-mvp-workspace/blob/4b8e8b2600220e78195505f77f3d6c8217a6bd33/docs/highlights/fault-injection.md"
+  },
+  {
     "type": "list",
     "title": "Tổng quan cách làm của script",
     "numbered": true,
@@ -270,10 +288,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "chứng từ đã upload ở phần Chuẩn bị",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-4837a2f48b2c41e580b9950cee87d1cf'\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-0465d11f7fae4ed48a1c1aefb4fdb1a3'\"",
     "filled": [
       {
-        "value": "DMS-OBJ-4837a2f48b2c41e580b9950cee87d1cf",
+        "value": "DMS-OBJ-0465d11f7fae4ed48a1c1aefb4fdb1a3",
         "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
       }
     ],
@@ -290,14 +308,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "DMS-OBJ-4837a2f48b2c41e580b9950cee87d1cf",
+          "DMS-OBJ-0465d11f7fae4ed48a1c1aefb4fdb1a3",
           "INCOME_PROOF",
           "income-proof.pdf",
           "13062",
           "<thời điểm lưu chứng từ>"
         ]
       ],
-      "text": "            document_reference            | document_type | original_file_name | size_bytes |        stored_at         \n------------------------------------------+---------------+--------------------+------------+--------------------------\n DMS-OBJ-4837a2f48b2c41e580b9950cee87d1cf | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>\n(1 row)"
+      "text": "            document_reference            | document_type | original_file_name | size_bytes |        stored_at         \n------------------------------------------+---------------+--------------------+------------+--------------------------\n DMS-OBJ-0465d11f7fae4ed48a1c1aefb4fdb1a3 | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -309,14 +327,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "DMS-OBJ-4837a2f48b2c41e580b9950cee87d1cf",
+          "DMS-OBJ-0465d11f7fae4ed48a1c1aefb4fdb1a3",
           "INCOME_PROOF",
           "income-proof.pdf",
           "13062",
-          "2026-12-07 16:25:12.389756+00"
+          "2026-12-08 07:45:48.444595+00"
         ]
       ],
-      "text": "            document_reference            | document_type | original_file_name | size_bytes |           stored_at           \n------------------------------------------+---------------+--------------------+------------+-------------------------------\n DMS-OBJ-4837a2f48b2c41e580b9950cee87d1cf | INCOME_PROOF  | income-proof.pdf   |      13062 | 2026-12-07 16:25:12.389756+00\n(1 row)"
+      "text": "            document_reference            | document_type | original_file_name | size_bytes |           stored_at           \n------------------------------------------+---------------+--------------------+------------+-------------------------------\n DMS-OBJ-0465d11f7fae4ed48a1c1aefb4fdb1a3 | INCOME_PROOF  | income-proof.pdf   |      13062 | 2026-12-08 07:45:48.444595+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -325,10 +343,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ A sau khi được duyệt",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, requested_amount, approved_amount FROM loan_application WHERE id = '87e74685-3949-41be-bc73-720325c8c365'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, requested_amount, approved_amount FROM loan_application WHERE id = '596f3a03-89c3-4019-9571-2651e7c48214'\"",
     "filled": [
       {
-        "value": "87e74685-3949-41be-bc73-720325c8c365",
+        "value": "596f3a03-89c3-4019-9571-2651e7c48214",
         "source": "loanApplicationId của hồ sơ A"
       }
     ],
@@ -343,12 +361,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "87e74685-3949-41be-bc73-720325c8c365",
+          "596f3a03-89c3-4019-9571-2651e7c48214",
           "50000000",
           "50000000"
         ]
       ],
-      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n 87e74685-3949-41be-bc73-720325c8c365 |         50000000 |        50000000\n(1 row)"
+      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n 596f3a03-89c3-4019-9571-2651e7c48214 |         50000000 |        50000000\n(1 row)"
     },
     "actual": {
       "header": [
@@ -358,12 +376,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "87e74685-3949-41be-bc73-720325c8c365",
+          "596f3a03-89c3-4019-9571-2651e7c48214",
           "50000000",
           "50000000"
         ]
       ],
-      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n 87e74685-3949-41be-bc73-720325c8c365 |         50000000 |        50000000\n(1 row)"
+      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n 596f3a03-89c3-4019-9571-2651e7c48214 |         50000000 |        50000000\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -372,10 +390,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ B sau khi được duyệt",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, requested_amount, approved_amount FROM loan_application WHERE id = '5013b673-c5c0-42d6-8f16-f2d97ac8b6ca'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, requested_amount, approved_amount FROM loan_application WHERE id = 'ab0c2a67-08d4-4936-b67f-80a8baff6f0e'\"",
     "filled": [
       {
-        "value": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+        "value": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
         "source": "loanApplicationId của hồ sơ B"
       }
     ],
@@ -390,12 +408,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "50000000",
           "50000000"
         ]
       ],
-      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n 5013b673-c5c0-42d6-8f16-f2d97ac8b6ca |         50000000 |        50000000\n(1 row)"
+      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n ab0c2a67-08d4-4936-b67f-80a8baff6f0e |         50000000 |        50000000\n(1 row)"
     },
     "actual": {
       "header": [
@@ -405,12 +423,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "50000000",
           "50000000"
         ]
       ],
-      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n 5013b673-c5c0-42d6-8f16-f2d97ac8b6ca |         50000000 |        50000000\n(1 row)"
+      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n ab0c2a67-08d4-4936-b67f-80a8baff6f0e |         50000000 |        50000000\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -419,10 +437,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ C sau khi được duyệt",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, requested_amount, approved_amount FROM loan_application WHERE id = 'c6f75303-83d3-41f1-9adc-3060e31dbf6c'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, requested_amount, approved_amount FROM loan_application WHERE id = 'd2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2'\"",
     "filled": [
       {
-        "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+        "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
         "source": "loanApplicationId của hồ sơ C"
       }
     ],
@@ -437,12 +455,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "50000000",
           "50000000"
         ]
       ],
-      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n c6f75303-83d3-41f1-9adc-3060e31dbf6c |         50000000 |        50000000\n(1 row)"
+      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 |         50000000 |        50000000\n(1 row)"
     },
     "actual": {
       "header": [
@@ -452,12 +470,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "50000000",
           "50000000"
         ]
       ],
-      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n c6f75303-83d3-41f1-9adc-3060e31dbf6c |         50000000 |        50000000\n(1 row)"
+      "text": "                  id                  | requested_amount | approved_amount \n--------------------------------------+------------------+-----------------\n d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 |         50000000 |        50000000\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -466,10 +484,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hợp đồng của hồ sơ B",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, contract_signed, contract_version FROM loan_application WHERE id = '5013b673-c5c0-42d6-8f16-f2d97ac8b6ca'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, contract_signed, contract_version FROM loan_application WHERE id = 'ab0c2a67-08d4-4936-b67f-80a8baff6f0e'\"",
     "filled": [
       {
-        "value": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+        "value": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
         "source": "loanApplicationId của hồ sơ B"
       }
     ],
@@ -484,12 +502,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "t",
           "1.0"
         ]
       ],
-      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n 5013b673-c5c0-42d6-8f16-f2d97ac8b6ca | t               | 1.0\n(1 row)"
+      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n ab0c2a67-08d4-4936-b67f-80a8baff6f0e | t               | 1.0\n(1 row)"
     },
     "actual": {
       "header": [
@@ -499,12 +517,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "t",
           "1.0"
         ]
       ],
-      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n 5013b673-c5c0-42d6-8f16-f2d97ac8b6ca | t               | 1.0\n(1 row)"
+      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n ab0c2a67-08d4-4936-b67f-80a8baff6f0e | t               | 1.0\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -513,10 +531,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hợp đồng của hồ sơ C",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, contract_signed, contract_version FROM loan_application WHERE id = 'c6f75303-83d3-41f1-9adc-3060e31dbf6c'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, contract_signed, contract_version FROM loan_application WHERE id = 'd2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2'\"",
     "filled": [
       {
-        "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+        "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
         "source": "loanApplicationId của hồ sơ C"
       }
     ],
@@ -531,12 +549,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "t",
           "1.0"
         ]
       ],
-      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n c6f75303-83d3-41f1-9adc-3060e31dbf6c | t               | 1.0\n(1 row)"
+      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 | t               | 1.0\n(1 row)"
     },
     "actual": {
       "header": [
@@ -546,12 +564,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "t",
           "1.0"
         ]
       ],
-      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n c6f75303-83d3-41f1-9adc-3060e31dbf6c | t               | 1.0\n(1 row)"
+      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 | t               | 1.0\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -568,10 +586,10 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "POST",
-    "path": "/api/v1/loan-applications/87e74685-3949-41be-bc73-720325c8c365/disbursements",
+    "path": "/api/v1/loan-applications/596f3a03-89c3-4019-9571-2651e7c48214/disbursements",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: e9c3350d-0ddd-425e-9240-5f4dedd78382"
+      "X-Idempotency-Key: ac4f3472-bfca-4c75-9cfb-01759210321a"
     ],
     "body": {
       "approvedAmount": 50000000
@@ -591,8 +609,8 @@ window.DEMO_EVENTS = [
         "details": []
       },
       "meta": {
-        "correlationId": "7ce08db5-107d-4c68-b866-236e8135221c",
-        "timestamp": "2026-12-07T16:25:18.533974Z"
+        "correlationId": "f69c7ffc-881a-4483-af91-f70d8d357fa7",
+        "timestamp": "2026-12-08T07:45:54.278402Z"
       }
     },
     "check": {
@@ -622,14 +640,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "audit và hồ sơ sau request giải ngân khi chưa ký",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT e.event_type, e.action, e.reason_code, COALESCE(a.contract_signed_at <= '2026-12-07T16:25:18.533974Z', false) AS signed_by_then, (SELECT count(*) FROM disbursement_transaction d WHERE d.loan_application_id = a.id AND d.created_at <= '2026-12-07T16:25:18.533974Z') AS tickets_by_then FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = '7ce08db5-107d-4c68-b866-236e8135221c'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT e.event_type, e.action, e.reason_code, COALESCE(a.contract_signed_at <= '2026-12-08T07:45:54.278402Z', false) AS signed_by_then, (SELECT count(*) FROM disbursement_transaction d WHERE d.loan_application_id = a.id AND d.created_at <= '2026-12-08T07:45:54.278402Z') AS tickets_by_then FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'f69c7ffc-881a-4483-af91-f70d8d357fa7'\"",
     "filled": [
       {
-        "value": "7ce08db5-107d-4c68-b866-236e8135221c",
+        "value": "f69c7ffc-881a-4483-af91-f70d8d357fa7",
         "source": "meta.correlationId trong response của request giải ngân khi chưa ký"
       },
       {
-        "value": "2026-12-07T16:25:18.533974Z",
+        "value": "2026-12-08T07:45:54.278402Z",
         "source": "meta.timestamp trong response của request giải ngân khi chưa ký"
       }
     ],
@@ -692,10 +710,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hợp đồng của hồ sơ A",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, contract_signed, contract_version FROM loan_application WHERE id = '87e74685-3949-41be-bc73-720325c8c365'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, contract_signed, contract_version FROM loan_application WHERE id = '596f3a03-89c3-4019-9571-2651e7c48214'\"",
     "filled": [
       {
-        "value": "87e74685-3949-41be-bc73-720325c8c365",
+        "value": "596f3a03-89c3-4019-9571-2651e7c48214",
         "source": "loanApplicationId của hồ sơ A"
       }
     ],
@@ -710,12 +728,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "87e74685-3949-41be-bc73-720325c8c365",
+          "596f3a03-89c3-4019-9571-2651e7c48214",
           "t",
           "1.0"
         ]
       ],
-      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n 87e74685-3949-41be-bc73-720325c8c365 | t               | 1.0\n(1 row)"
+      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n 596f3a03-89c3-4019-9571-2651e7c48214 | t               | 1.0\n(1 row)"
     },
     "actual": {
       "header": [
@@ -725,12 +743,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "87e74685-3949-41be-bc73-720325c8c365",
+          "596f3a03-89c3-4019-9571-2651e7c48214",
           "t",
           "1.0"
         ]
       ],
-      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n 87e74685-3949-41be-bc73-720325c8c365 | t               | 1.0\n(1 row)"
+      "text": "                  id                  | contract_signed | contract_version \n--------------------------------------+-----------------+------------------\n 596f3a03-89c3-4019-9571-2651e7c48214 | t               | 1.0\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -738,10 +756,10 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "POST",
-    "path": "/api/v1/loan-applications/87e74685-3949-41be-bc73-720325c8c365/disbursements",
+    "path": "/api/v1/loan-applications/596f3a03-89c3-4019-9571-2651e7c48214/disbursements",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: caae3125-3790-41aa-9657-bc649f974796"
+      "X-Idempotency-Key: 1d6172d2-e11e-41f4-8342-c8f571e2c6f2"
     ],
     "body": {
       "approvedAmount": 80000000
@@ -761,8 +779,8 @@ window.DEMO_EVENTS = [
         "details": []
       },
       "meta": {
-        "correlationId": "edc0e2dc-1652-4c99-86e5-4496bf150277",
-        "timestamp": "2026-12-07T16:25:19.789637Z"
+        "correlationId": "a5fff395-3da5-42cf-b78b-a1af426b14f0",
+        "timestamp": "2026-12-08T07:45:55.715689Z"
       }
     },
     "check": {
@@ -792,14 +810,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "audit và hồ sơ sau request giải ngân sai số tiền",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT e.event_type, e.action, e.reason_code, COALESCE(a.contract_signed_at <= '2026-12-07T16:25:19.789637Z', false) AS signed_by_then, (SELECT count(*) FROM disbursement_transaction d WHERE d.loan_application_id = a.id AND d.created_at <= '2026-12-07T16:25:19.789637Z') AS tickets_by_then FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'edc0e2dc-1652-4c99-86e5-4496bf150277'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT e.event_type, e.action, e.reason_code, COALESCE(a.contract_signed_at <= '2026-12-08T07:45:55.715689Z', false) AS signed_by_then, (SELECT count(*) FROM disbursement_transaction d WHERE d.loan_application_id = a.id AND d.created_at <= '2026-12-08T07:45:55.715689Z') AS tickets_by_then FROM security_audit_event e JOIN loan_application a ON a.id = e.resource_id WHERE e.correlation_id = 'a5fff395-3da5-42cf-b78b-a1af426b14f0'\"",
     "filled": [
       {
-        "value": "edc0e2dc-1652-4c99-86e5-4496bf150277",
+        "value": "a5fff395-3da5-42cf-b78b-a1af426b14f0",
         "source": "meta.correlationId trong response của request giải ngân sai số tiền"
       },
       {
-        "value": "2026-12-07T16:25:19.789637Z",
+        "value": "2026-12-08T07:45:55.715689Z",
         "source": "meta.timestamp trong response của request giải ngân sai số tiền"
       }
     ],
@@ -856,10 +874,10 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "POST",
-    "path": "/api/v1/loan-applications/87e74685-3949-41be-bc73-720325c8c365/disbursements",
+    "path": "/api/v1/loan-applications/596f3a03-89c3-4019-9571-2651e7c48214/disbursements",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: c6e027d3-a030-47bb-ae8b-cb8861ade5e1"
+      "X-Idempotency-Key: 84ea617f-fe88-4769-a092-092ae2d54c39"
     ],
     "body": {
       "approvedAmount": 50000000
@@ -873,13 +891,13 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "87e74685-3949-41be-bc73-720325c8c365",
-        "disbursementTransactionId": "db7326ee-8821-49a4-aeb7-b92e5712c92a",
+        "loanApplicationId": "596f3a03-89c3-4019-9571-2651e7c48214",
+        "disbursementTransactionId": "6892bd71-1244-43d8-a164-eb1b08eabd18",
         "applicationStatus": "DISBURSING",
-        "acceptedAt": "2026-12-07T16:25:20.545173Z"
+        "acceptedAt": "2026-12-08T07:45:56.604444Z"
       },
       "meta": {
-        "correlationId": "ef1c2b77-117f-4c17-95c0-b507389507cd",
+        "correlationId": "b0778d72-c779-4d78-aa10-a452bfbe8f2f",
         "idempotencyReplayed": false
       }
     },
@@ -888,7 +906,7 @@ window.DEMO_EVENTS = [
       "reason": "Accepted",
       "body": {
         "data": {
-          "loanApplicationId": "87e74685-3949-41be-bc73-720325c8c365",
+          "loanApplicationId": "596f3a03-89c3-4019-9571-2651e7c48214",
           "disbursementTransactionId": "<UUID do Saga tạo cho giao dịch giải ngân>",
           "applicationStatus": "DISBURSING",
           "acceptedAt": "<thời điểm Saga nhận yêu cầu>"
@@ -904,7 +922,7 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "87e74685-3949-41be-bc73-720325c8c365",
+          "value": "596f3a03-89c3-4019-9571-2651e7c48214",
           "source": "loanApplicationId của hồ sơ A"
         }
       ],
@@ -916,18 +934,18 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch giải ngân vừa tạo ở Thời điểm 3",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, loan_application_id, correlation_id, fee_operation_id FROM disbursement_transaction WHERE id = 'db7326ee-8821-49a4-aeb7-b92e5712c92a'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, loan_application_id, correlation_id, fee_operation_id FROM disbursement_transaction WHERE id = '6892bd71-1244-43d8-a164-eb1b08eabd18'\"",
     "filled": [
       {
-        "value": "87e74685-3949-41be-bc73-720325c8c365",
+        "value": "596f3a03-89c3-4019-9571-2651e7c48214",
         "source": "loanApplicationId của hồ sơ A"
       },
       {
-        "value": "db7326ee-8821-49a4-aeb7-b92e5712c92a",
+        "value": "6892bd71-1244-43d8-a164-eb1b08eabd18",
         "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 3"
       },
       {
-        "value": "ef1c2b77-117f-4c17-95c0-b507389507cd",
+        "value": "b0778d72-c779-4d78-aa10-a452bfbe8f2f",
         "source": "meta.correlationId trong response BFF trả về ở Thời điểm 3"
       }
     ],
@@ -945,13 +963,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "db7326ee-8821-49a4-aeb7-b92e5712c92a",
-          "87e74685-3949-41be-bc73-720325c8c365",
-          "ef1c2b77-117f-4c17-95c0-b507389507cd",
+          "6892bd71-1244-43d8-a164-eb1b08eabd18",
+          "596f3a03-89c3-4019-9571-2651e7c48214",
+          "b0778d72-c779-4d78-aa10-a452bfbe8f2f",
           "<UUID mã thao tác thu phí>"
         ]
       ],
-      "text": "                  id                  |         loan_application_id          |            correlation_id            |      fee_operation_id      \n--------------------------------------+--------------------------------------+--------------------------------------+----------------------------\n db7326ee-8821-49a4-aeb7-b92e5712c92a | 87e74685-3949-41be-bc73-720325c8c365 | ef1c2b77-117f-4c17-95c0-b507389507cd | <UUID mã thao tác thu phí>\n(1 row)"
+      "text": "                  id                  |         loan_application_id          |            correlation_id            |      fee_operation_id      \n--------------------------------------+--------------------------------------+--------------------------------------+----------------------------\n 6892bd71-1244-43d8-a164-eb1b08eabd18 | 596f3a03-89c3-4019-9571-2651e7c48214 | b0778d72-c779-4d78-aa10-a452bfbe8f2f | <UUID mã thao tác thu phí>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -962,13 +980,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "db7326ee-8821-49a4-aeb7-b92e5712c92a",
-          "87e74685-3949-41be-bc73-720325c8c365",
-          "ef1c2b77-117f-4c17-95c0-b507389507cd",
-          "615143d0-4162-45f6-b5f4-0efc241ef37a"
+          "6892bd71-1244-43d8-a164-eb1b08eabd18",
+          "596f3a03-89c3-4019-9571-2651e7c48214",
+          "b0778d72-c779-4d78-aa10-a452bfbe8f2f",
+          "4947ba9a-009a-4f03-aeca-6d7ef5e76833"
         ]
       ],
-      "text": "                  id                  |         loan_application_id          |            correlation_id            |           fee_operation_id           \n--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------\n db7326ee-8821-49a4-aeb7-b92e5712c92a | 87e74685-3949-41be-bc73-720325c8c365 | ef1c2b77-117f-4c17-95c0-b507389507cd | 615143d0-4162-45f6-b5f4-0efc241ef37a\n(1 row)"
+      "text": "                  id                  |         loan_application_id          |            correlation_id            |           fee_operation_id           \n--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------\n 6892bd71-1244-43d8-a164-eb1b08eabd18 | 596f3a03-89c3-4019-9571-2651e7c48214 | b0778d72-c779-4d78-aa10-a452bfbe8f2f | 4947ba9a-009a-4f03-aeca-6d7ef5e76833\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -985,10 +1003,10 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "POST",
-    "path": "/api/v1/loan-applications/87e74685-3949-41be-bc73-720325c8c365/disbursements",
+    "path": "/api/v1/loan-applications/596f3a03-89c3-4019-9571-2651e7c48214/disbursements",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: c6e027d3-a030-47bb-ae8b-cb8861ade5e1"
+      "X-Idempotency-Key: 84ea617f-fe88-4769-a092-092ae2d54c39"
     ],
     "body": {
       "approvedAmount": 50000000
@@ -1002,13 +1020,13 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "87e74685-3949-41be-bc73-720325c8c365",
-        "disbursementTransactionId": "db7326ee-8821-49a4-aeb7-b92e5712c92a",
+        "loanApplicationId": "596f3a03-89c3-4019-9571-2651e7c48214",
+        "disbursementTransactionId": "6892bd71-1244-43d8-a164-eb1b08eabd18",
         "applicationStatus": "DISBURSING",
-        "acceptedAt": "2026-12-07T16:25:20.545173Z"
+        "acceptedAt": "2026-12-08T07:45:56.604444Z"
       },
       "meta": {
-        "correlationId": "cc881a35-1415-48b1-8ddf-4b8500a45e5b",
+        "correlationId": "ef138fdd-e407-4094-b0c9-80e3f2f51bb7",
         "idempotencyReplayed": true
       }
     },
@@ -1017,10 +1035,10 @@ window.DEMO_EVENTS = [
       "reason": "Accepted",
       "body": {
         "data": {
-          "loanApplicationId": "87e74685-3949-41be-bc73-720325c8c365",
-          "disbursementTransactionId": "db7326ee-8821-49a4-aeb7-b92e5712c92a",
+          "loanApplicationId": "596f3a03-89c3-4019-9571-2651e7c48214",
+          "disbursementTransactionId": "6892bd71-1244-43d8-a164-eb1b08eabd18",
           "applicationStatus": "DISBURSING",
-          "acceptedAt": "2026-12-07T16:25:20.545173Z"
+          "acceptedAt": "2026-12-08T07:45:56.604444Z"
         },
         "meta": {
           "correlationId": "<UUID của request này>",
@@ -1033,15 +1051,15 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "87e74685-3949-41be-bc73-720325c8c365",
+          "value": "596f3a03-89c3-4019-9571-2651e7c48214",
           "source": "loanApplicationId của hồ sơ A"
         },
         {
-          "value": "db7326ee-8821-49a4-aeb7-b92e5712c92a",
+          "value": "6892bd71-1244-43d8-a164-eb1b08eabd18",
           "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 3"
         },
         {
-          "value": "2026-12-07T16:25:20.545173Z",
+          "value": "2026-12-08T07:45:56.604444Z",
           "source": "acceptedAt trong response ở Thời điểm 3"
         }
       ],
@@ -1053,14 +1071,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "số giao dịch sau khi gửi lại request",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT (SELECT count(*) FROM disbursement_transaction WHERE loan_application_id = '87e74685-3949-41be-bc73-720325c8c365') AS tickets, (SELECT count(*) FROM idempotency_record WHERE operation_type = 'CONFIRM_DISBURSEMENT' AND idempotency_key = 'c6e027d3-a030-47bb-ae8b-cb8861ade5e1') AS key_records\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT (SELECT count(*) FROM disbursement_transaction WHERE loan_application_id = '596f3a03-89c3-4019-9571-2651e7c48214') AS tickets, (SELECT count(*) FROM idempotency_record WHERE operation_type = 'CONFIRM_DISBURSEMENT' AND idempotency_key = '84ea617f-fe88-4769-a092-092ae2d54c39') AS key_records\"",
     "filled": [
       {
-        "value": "87e74685-3949-41be-bc73-720325c8c365",
+        "value": "596f3a03-89c3-4019-9571-2651e7c48214",
         "source": "loanApplicationId của hồ sơ A"
       },
       {
-        "value": "c6e027d3-a030-47bb-ae8b-cb8861ade5e1",
+        "value": "84ea617f-fe88-4769-a092-092ae2d54c39",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 3"
       }
     ],
@@ -1109,7 +1127,7 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "GET",
-    "path": "/api/v1/loan-applications/87e74685-3949-41be-bc73-720325c8c365",
+    "path": "/api/v1/loan-applications/596f3a03-89c3-4019-9571-2651e7c48214",
     "headers": [
       "Authorization: Bearer <token của khách hàng>"
     ],
@@ -1123,7 +1141,7 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "87e74685-3949-41be-bc73-720325c8c365",
+        "loanApplicationId": "596f3a03-89c3-4019-9571-2651e7c48214",
         "productCode": "CONSUMER_CASH_LOAN_V1",
         "requestedAmount": 50000000,
         "approvedAmount": 50000000,
@@ -1132,13 +1150,13 @@ window.DEMO_EVENTS = [
         "loanPurpose": "Sửa nhà",
         "applicationStatus": "DISBURSED",
         "contractSigned": true,
-        "submittedAt": "2026-12-07T16:25:12.903098Z",
-        "updatedAt": "2026-12-07T16:25:20.944625Z",
-        "disbursementTransactionId": "db7326ee-8821-49a4-aeb7-b92e5712c92a"
+        "submittedAt": "2026-12-08T07:45:48.988430Z",
+        "updatedAt": "2026-12-08T07:45:57.140105Z",
+        "disbursementTransactionId": "6892bd71-1244-43d8-a164-eb1b08eabd18"
       },
       "meta": {
-        "correlationId": "c95623dc-1356-4852-92e2-ff56fe779c38",
-        "timestamp": "2026-12-07T16:25:22.356087Z"
+        "correlationId": "f8e0ff2d-0857-470f-8137-6985d415a353",
+        "timestamp": "2026-12-08T07:45:58.657374Z"
       }
     },
     "check": {
@@ -1146,7 +1164,7 @@ window.DEMO_EVENTS = [
       "reason": "OK",
       "body": {
         "data": {
-          "loanApplicationId": "87e74685-3949-41be-bc73-720325c8c365",
+          "loanApplicationId": "596f3a03-89c3-4019-9571-2651e7c48214",
           "productCode": "CONSUMER_CASH_LOAN_V1",
           "requestedAmount": 50000000,
           "approvedAmount": 50000000,
@@ -1157,7 +1175,7 @@ window.DEMO_EVENTS = [
           "contractSigned": true,
           "submittedAt": "<thời điểm nộp hồ sơ>",
           "updatedAt": "<thời điểm cập nhật hồ sơ>",
-          "disbursementTransactionId": "db7326ee-8821-49a4-aeb7-b92e5712c92a"
+          "disbursementTransactionId": "6892bd71-1244-43d8-a164-eb1b08eabd18"
         },
         "meta": {
           "correlationId": "<UUID của request này>",
@@ -1169,11 +1187,11 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "87e74685-3949-41be-bc73-720325c8c365",
+          "value": "596f3a03-89c3-4019-9571-2651e7c48214",
           "source": "loanApplicationId của hồ sơ A"
         },
         {
-          "value": "db7326ee-8821-49a4-aeb7-b92e5712c92a",
+          "value": "6892bd71-1244-43d8-a164-eb1b08eabd18",
           "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 3"
         }
       ],
@@ -1185,10 +1203,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "trạng thái hồ sơ trong Saga ở Thời điểm 5",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = '87e74685-3949-41be-bc73-720325c8c365'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = '596f3a03-89c3-4019-9571-2651e7c48214'\"",
     "filled": [
       {
-        "value": "87e74685-3949-41be-bc73-720325c8c365",
+        "value": "596f3a03-89c3-4019-9571-2651e7c48214",
         "source": "loanApplicationId của hồ sơ A"
       }
     ],
@@ -1203,12 +1221,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "87e74685-3949-41be-bc73-720325c8c365",
+          "596f3a03-89c3-4019-9571-2651e7c48214",
           "DISBURSED",
           "<thời điểm cập nhật hồ sơ>"
         ]
       ],
-      "text": "                  id                  | application_status |         updated_at         \n--------------------------------------+--------------------+----------------------------\n 87e74685-3949-41be-bc73-720325c8c365 | DISBURSED          | <thời điểm cập nhật hồ sơ>\n(1 row)"
+      "text": "                  id                  | application_status |         updated_at         \n--------------------------------------+--------------------+----------------------------\n 596f3a03-89c3-4019-9571-2651e7c48214 | DISBURSED          | <thời điểm cập nhật hồ sơ>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -1218,12 +1236,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "87e74685-3949-41be-bc73-720325c8c365",
+          "596f3a03-89c3-4019-9571-2651e7c48214",
           "DISBURSED",
-          "2026-12-07 16:25:20.944625+00"
+          "2026-12-08 07:45:57.140105+00"
         ]
       ],
-      "text": "                  id                  | application_status |          updated_at           \n--------------------------------------+--------------------+-------------------------------\n 87e74685-3949-41be-bc73-720325c8c365 | DISBURSED          | 2026-12-07 16:25:20.944625+00\n(1 row)"
+      "text": "                  id                  | application_status |          updated_at           \n--------------------------------------+--------------------+-------------------------------\n 596f3a03-89c3-4019-9571-2651e7c48214 | DISBURSED          | 2026-12-08 07:45:57.140105+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1232,14 +1250,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "các lệnh Simulator nhận được khi giải ngân ở Thời điểm 5",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'ef1c2b77-117f-4c17-95c0-b507389507cd' ORDER BY recorded_at\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'b0778d72-c779-4d78-aa10-a452bfbe8f2f' ORDER BY recorded_at\"",
     "filled": [
       {
-        "value": "ef1c2b77-117f-4c17-95c0-b507389507cd",
+        "value": "b0778d72-c779-4d78-aa10-a452bfbe8f2f",
         "source": "meta.correlationId trong response BFF trả về ở Thời điểm 3"
       },
       {
-        "value": "615143d0-4162-45f6-b5f4-0efc241ef37a",
+        "value": "4947ba9a-009a-4f03-aeca-6d7ef5e76833",
         "source": "fee_operation_id của giao dịch trong Saga ở Thời điểm 3"
       }
     ],
@@ -1257,7 +1275,7 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_COLLECT",
-          "615143d0-4162-45f6-b5f4-0efc241ef37a",
+          "4947ba9a-009a-4f03-aeca-6d7ef5e76833",
           "SUCCESS",
           "<thời điểm thu phí>"
         ],
@@ -1268,7 +1286,7 @@ window.DEMO_EVENTS = [
           "<thời điểm nhận lệnh chuyển tiền>"
         ]
       ],
-      "text": "  call_name  |             operation_id              | result_status |            recorded_at            \n-------------+---------------------------------------+---------------+-----------------------------------\n FEE_COLLECT | 615143d0-4162-45f6-b5f4-0efc241ef37a  | SUCCESS       | <thời điểm thu phí>\n CORE_POST   | <UUID mã tham chiếu lệnh chuyển tiền> | SUCCESS       | <thời điểm nhận lệnh chuyển tiền>\n(2 rows)"
+      "text": "  call_name  |             operation_id              | result_status |            recorded_at            \n-------------+---------------------------------------+---------------+-----------------------------------\n FEE_COLLECT | 4947ba9a-009a-4f03-aeca-6d7ef5e76833  | SUCCESS       | <thời điểm thu phí>\n CORE_POST   | <UUID mã tham chiếu lệnh chuyển tiền> | SUCCESS       | <thời điểm nhận lệnh chuyển tiền>\n(2 rows)"
     },
     "actual": {
       "header": [
@@ -1280,18 +1298,18 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_COLLECT",
-          "615143d0-4162-45f6-b5f4-0efc241ef37a",
+          "4947ba9a-009a-4f03-aeca-6d7ef5e76833",
           "SUCCESS",
-          "2026-12-07 16:25:20.920275+00"
+          "2026-12-08 07:45:57.070935+00"
         ],
         [
           "CORE_POST",
-          "2baf2822-8f1b-4b57-9a38-bddab76cc84d",
+          "cd6544cb-6b3f-493e-b658-b71b047ecd81",
           "SUCCESS",
-          "2026-12-07 16:25:20.941186+00"
+          "2026-12-08 07:45:57.135415+00"
         ]
       ],
-      "text": "  call_name  |             operation_id             | result_status |          recorded_at          \n-------------+--------------------------------------+---------------+-------------------------------\n FEE_COLLECT | 615143d0-4162-45f6-b5f4-0efc241ef37a | SUCCESS       | 2026-12-07 16:25:20.920275+00\n CORE_POST   | 2baf2822-8f1b-4b57-9a38-bddab76cc84d | SUCCESS       | 2026-12-07 16:25:20.941186+00\n(2 rows)"
+      "text": "  call_name  |             operation_id             | result_status |          recorded_at          \n-------------+--------------------------------------+---------------+-------------------------------\n FEE_COLLECT | 4947ba9a-009a-4f03-aeca-6d7ef5e76833 | SUCCESS       | 2026-12-08 07:45:57.070935+00\n CORE_POST   | cd6544cb-6b3f-493e-b658-b71b047ecd81 | SUCCESS       | 2026-12-08 07:45:57.135415+00\n(2 rows)"
     },
     "differences": [],
     "ok": true
@@ -1300,14 +1318,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "kết quả thu phí phía dịch vụ phí ở Thời điểm 5",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT fee_operation_id, outcome, transaction_reference, fee_amount, currency FROM simulator_fee_operation WHERE application_reference = '87e74685-3949-41be-bc73-720325c8c365'\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT fee_operation_id, outcome, transaction_reference, fee_amount, currency FROM simulator_fee_operation WHERE application_reference = '596f3a03-89c3-4019-9571-2651e7c48214'\"",
     "filled": [
       {
-        "value": "87e74685-3949-41be-bc73-720325c8c365",
+        "value": "596f3a03-89c3-4019-9571-2651e7c48214",
         "source": "loanApplicationId của hồ sơ A"
       },
       {
-        "value": "615143d0-4162-45f6-b5f4-0efc241ef37a",
+        "value": "4947ba9a-009a-4f03-aeca-6d7ef5e76833",
         "source": "fee_operation_id của giao dịch trong Saga ở Thời điểm 3"
       }
     ],
@@ -1324,14 +1342,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "615143d0-4162-45f6-b5f4-0efc241ef37a",
+          "4947ba9a-009a-4f03-aeca-6d7ef5e76833",
           "COLLECTED",
           "<mã giao dịch phí do dịch vụ phí cấp>",
           "100000",
           "VND"
         ]
       ],
-      "text": "           fee_operation_id           |  outcome  |         transaction_reference         | fee_amount | currency \n--------------------------------------+-----------+---------------------------------------+------------+----------\n 615143d0-4162-45f6-b5f4-0efc241ef37a | COLLECTED | <mã giao dịch phí do dịch vụ phí cấp> |     100000 | VND\n(1 row)"
+      "text": "           fee_operation_id           |  outcome  |         transaction_reference         | fee_amount | currency \n--------------------------------------+-----------+---------------------------------------+------------+----------\n 4947ba9a-009a-4f03-aeca-6d7ef5e76833 | COLLECTED | <mã giao dịch phí do dịch vụ phí cấp> |     100000 | VND\n(1 row)"
     },
     "actual": {
       "header": [
@@ -1343,14 +1361,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "615143d0-4162-45f6-b5f4-0efc241ef37a",
+          "4947ba9a-009a-4f03-aeca-6d7ef5e76833",
           "COLLECTED",
-          "46de1588-eb08-48aa-ae25-ccfb2639e67a",
+          "2cd8e126-46f2-495c-b62d-ada5bb459bac",
           "100000",
           "VND"
         ]
       ],
-      "text": "           fee_operation_id           |  outcome  |        transaction_reference         | fee_amount | currency \n--------------------------------------+-----------+--------------------------------------+------------+----------\n 615143d0-4162-45f6-b5f4-0efc241ef37a | COLLECTED | 46de1588-eb08-48aa-ae25-ccfb2639e67a |     100000 | VND\n(1 row)"
+      "text": "           fee_operation_id           |  outcome  |        transaction_reference         | fee_amount | currency \n--------------------------------------+-----------+--------------------------------------+------------+----------\n 4947ba9a-009a-4f03-aeca-6d7ef5e76833 | COLLECTED | 2cd8e126-46f2-495c-b62d-ada5bb459bac |     100000 | VND\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1359,14 +1377,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch giải ngân đã hoàn tất ở Thời điểm 5",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, attempt_count, fee_transaction_ref, core_trace_no, core_reference_no, failure_reason FROM disbursement_transaction WHERE id = 'db7326ee-8821-49a4-aeb7-b92e5712c92a'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, attempt_count, fee_transaction_ref, core_trace_no, core_reference_no, failure_reason FROM disbursement_transaction WHERE id = '6892bd71-1244-43d8-a164-eb1b08eabd18'\"",
     "filled": [
       {
-        "value": "db7326ee-8821-49a4-aeb7-b92e5712c92a",
+        "value": "6892bd71-1244-43d8-a164-eb1b08eabd18",
         "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 3"
       },
       {
-        "value": "46de1588-eb08-48aa-ae25-ccfb2639e67a",
+        "value": "2cd8e126-46f2-495c-b62d-ada5bb459bac",
         "source": "transaction_reference phía dịch vụ phí ở Thời điểm 5"
       }
     ],
@@ -1389,13 +1407,13 @@ window.DEMO_EVENTS = [
         [
           "COMPLETED",
           "2",
-          "46de1588-eb08-48aa-ae25-ccfb2639e67a",
+          "2cd8e126-46f2-495c-b62d-ada5bb459bac",
           "<UUID mã tham chiếu Saga gửi Core Banking>",
           "<mã giao dịch Core Banking cấp>",
           ""
         ]
       ],
-      "text": " execution_status | attempt_count |         fee_transaction_ref          |               core_trace_no                |        core_reference_no        | failure_reason \n------------------+---------------+--------------------------------------+--------------------------------------------+---------------------------------+----------------\n COMPLETED        |             2 | 46de1588-eb08-48aa-ae25-ccfb2639e67a | <UUID mã tham chiếu Saga gửi Core Banking> | <mã giao dịch Core Banking cấp> | \n(1 row)"
+      "text": " execution_status | attempt_count |         fee_transaction_ref          |               core_trace_no                |        core_reference_no        | failure_reason \n------------------+---------------+--------------------------------------+--------------------------------------------+---------------------------------+----------------\n COMPLETED        |             2 | 2cd8e126-46f2-495c-b62d-ada5bb459bac | <UUID mã tham chiếu Saga gửi Core Banking> | <mã giao dịch Core Banking cấp> | \n(1 row)"
     },
     "actual": {
       "header": [
@@ -1410,13 +1428,13 @@ window.DEMO_EVENTS = [
         [
           "COMPLETED",
           "2",
-          "46de1588-eb08-48aa-ae25-ccfb2639e67a",
-          "2baf2822-8f1b-4b57-9a38-bddab76cc84d",
-          "CORE-b386da0f9bb44887",
+          "2cd8e126-46f2-495c-b62d-ada5bb459bac",
+          "cd6544cb-6b3f-493e-b658-b71b047ecd81",
+          "CORE-d01ac1c1d0b34393",
           ""
         ]
       ],
-      "text": " execution_status | attempt_count |         fee_transaction_ref          |            core_trace_no             |   core_reference_no   | failure_reason \n------------------+---------------+--------------------------------------+--------------------------------------+-----------------------+----------------\n COMPLETED        |             2 | 46de1588-eb08-48aa-ae25-ccfb2639e67a | 2baf2822-8f1b-4b57-9a38-bddab76cc84d | CORE-b386da0f9bb44887 | \n(1 row)"
+      "text": " execution_status | attempt_count |         fee_transaction_ref          |            core_trace_no             |   core_reference_no   | failure_reason \n------------------+---------------+--------------------------------------+--------------------------------------+-----------------------+----------------\n COMPLETED        |             2 | 2cd8e126-46f2-495c-b62d-ada5bb459bac | cd6544cb-6b3f-493e-b658-b71b047ecd81 | CORE-d01ac1c1d0b34393 | \n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1425,14 +1443,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch phía Core Banking ở Thời điểm 5",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT client_transaction_ref, host_transaction_id, transaction_status, transaction_amount FROM simulator_core_transaction WHERE client_transaction_ref = '2baf2822-8f1b-4b57-9a38-bddab76cc84d'\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT client_transaction_ref, host_transaction_id, transaction_status, transaction_amount FROM simulator_core_transaction WHERE client_transaction_ref = 'cd6544cb-6b3f-493e-b658-b71b047ecd81'\"",
     "filled": [
       {
-        "value": "2baf2822-8f1b-4b57-9a38-bddab76cc84d",
+        "value": "cd6544cb-6b3f-493e-b658-b71b047ecd81",
         "source": "core_trace_no của giao dịch trong Saga ở Thời điểm 5"
       },
       {
-        "value": "CORE-b386da0f9bb44887",
+        "value": "CORE-d01ac1c1d0b34393",
         "source": "core_reference_no của giao dịch trong Saga ở Thời điểm 5"
       }
     ],
@@ -1449,13 +1467,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "2baf2822-8f1b-4b57-9a38-bddab76cc84d",
-          "CORE-b386da0f9bb44887",
+          "cd6544cb-6b3f-493e-b658-b71b047ecd81",
+          "CORE-d01ac1c1d0b34393",
           "BOOKED",
           "50000000"
         ]
       ],
-      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount \n--------------------------------------+-----------------------+--------------------+--------------------\n 2baf2822-8f1b-4b57-9a38-bddab76cc84d | CORE-b386da0f9bb44887 | BOOKED             |           50000000\n(1 row)"
+      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount \n--------------------------------------+-----------------------+--------------------+--------------------\n cd6544cb-6b3f-493e-b658-b71b047ecd81 | CORE-d01ac1c1d0b34393 | BOOKED             |           50000000\n(1 row)"
     },
     "actual": {
       "header": [
@@ -1466,13 +1484,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "2baf2822-8f1b-4b57-9a38-bddab76cc84d",
-          "CORE-b386da0f9bb44887",
+          "cd6544cb-6b3f-493e-b658-b71b047ecd81",
+          "CORE-d01ac1c1d0b34393",
           "BOOKED",
           "50000000"
         ]
       ],
-      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount \n--------------------------------------+-----------------------+--------------------+--------------------\n 2baf2822-8f1b-4b57-9a38-bddab76cc84d | CORE-b386da0f9bb44887 | BOOKED             |           50000000\n(1 row)"
+      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount \n--------------------------------------+-----------------------+--------------------+--------------------\n cd6544cb-6b3f-493e-b658-b71b047ecd81 | CORE-d01ac1c1d0b34393 | BOOKED             |           50000000\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1516,10 +1534,10 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_DECLINED",
-          "2026-12-07 16:25:25.761821+00"
+          "2026-12-08 07:46:02.672035+00"
         ]
       ],
-      "text": " active_profile |          updated_at           \n----------------+-------------------------------\n FEE_DECLINED   | 2026-12-07 16:25:25.761821+00\n(1 row)"
+      "text": " active_profile |          updated_at           \n----------------+-------------------------------\n FEE_DECLINED   | 2026-12-08 07:46:02.672035+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1531,10 +1549,10 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "POST",
-    "path": "/api/v1/loan-applications/5013b673-c5c0-42d6-8f16-f2d97ac8b6ca/disbursements",
+    "path": "/api/v1/loan-applications/ab0c2a67-08d4-4936-b67f-80a8baff6f0e/disbursements",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: a513451d-b1c5-438a-b53b-f9b95ebb11d6"
+      "X-Idempotency-Key: c50af270-0216-4a12-bcae-91e23a2dbd5e"
     ],
     "body": {
       "approvedAmount": 50000000
@@ -1548,13 +1566,13 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
-        "disbursementTransactionId": "03499a34-d613-4d08-90fe-e586d81baadc",
+        "loanApplicationId": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
+        "disbursementTransactionId": "2dcca8a8-572d-4b02-9cad-bafb8215b529",
         "applicationStatus": "DISBURSING",
-        "acceptedAt": "2026-12-07T16:25:26.578158Z"
+        "acceptedAt": "2026-12-08T07:46:03.608004Z"
       },
       "meta": {
-        "correlationId": "b7c8fcfa-273e-486f-b07e-f642e25e510c",
+        "correlationId": "1558edd9-39a7-49fc-8645-5bcd40b0997b",
         "idempotencyReplayed": false
       }
     },
@@ -1563,7 +1581,7 @@ window.DEMO_EVENTS = [
       "reason": "Accepted",
       "body": {
         "data": {
-          "loanApplicationId": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "loanApplicationId": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "disbursementTransactionId": "<UUID do Saga tạo cho giao dịch giải ngân>",
           "applicationStatus": "DISBURSING",
           "acceptedAt": "<thời điểm Saga nhận yêu cầu>"
@@ -1579,7 +1597,7 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "value": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "source": "loanApplicationId của hồ sơ B"
         }
       ],
@@ -1591,18 +1609,18 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch giải ngân vừa tạo ở Thời điểm 6",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, loan_application_id, correlation_id, fee_operation_id FROM disbursement_transaction WHERE id = '03499a34-d613-4d08-90fe-e586d81baadc'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, loan_application_id, correlation_id, fee_operation_id FROM disbursement_transaction WHERE id = '2dcca8a8-572d-4b02-9cad-bafb8215b529'\"",
     "filled": [
       {
-        "value": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+        "value": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
         "source": "loanApplicationId của hồ sơ B"
       },
       {
-        "value": "03499a34-d613-4d08-90fe-e586d81baadc",
+        "value": "2dcca8a8-572d-4b02-9cad-bafb8215b529",
         "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 6"
       },
       {
-        "value": "b7c8fcfa-273e-486f-b07e-f642e25e510c",
+        "value": "1558edd9-39a7-49fc-8645-5bcd40b0997b",
         "source": "meta.correlationId trong response BFF trả về ở Thời điểm 6"
       }
     ],
@@ -1620,13 +1638,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "03499a34-d613-4d08-90fe-e586d81baadc",
-          "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
-          "b7c8fcfa-273e-486f-b07e-f642e25e510c",
+          "2dcca8a8-572d-4b02-9cad-bafb8215b529",
+          "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
+          "1558edd9-39a7-49fc-8645-5bcd40b0997b",
           "<UUID mã thao tác thu phí>"
         ]
       ],
-      "text": "                  id                  |         loan_application_id          |            correlation_id            |      fee_operation_id      \n--------------------------------------+--------------------------------------+--------------------------------------+----------------------------\n 03499a34-d613-4d08-90fe-e586d81baadc | 5013b673-c5c0-42d6-8f16-f2d97ac8b6ca | b7c8fcfa-273e-486f-b07e-f642e25e510c | <UUID mã thao tác thu phí>\n(1 row)"
+      "text": "                  id                  |         loan_application_id          |            correlation_id            |      fee_operation_id      \n--------------------------------------+--------------------------------------+--------------------------------------+----------------------------\n 2dcca8a8-572d-4b02-9cad-bafb8215b529 | ab0c2a67-08d4-4936-b67f-80a8baff6f0e | 1558edd9-39a7-49fc-8645-5bcd40b0997b | <UUID mã thao tác thu phí>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -1637,13 +1655,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "03499a34-d613-4d08-90fe-e586d81baadc",
-          "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
-          "b7c8fcfa-273e-486f-b07e-f642e25e510c",
-          "adc0565d-139a-443e-a9e4-5a556f204408"
+          "2dcca8a8-572d-4b02-9cad-bafb8215b529",
+          "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
+          "1558edd9-39a7-49fc-8645-5bcd40b0997b",
+          "041d5a23-987d-4512-8314-a1e32b983b1a"
         ]
       ],
-      "text": "                  id                  |         loan_application_id          |            correlation_id            |           fee_operation_id           \n--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------\n 03499a34-d613-4d08-90fe-e586d81baadc | 5013b673-c5c0-42d6-8f16-f2d97ac8b6ca | b7c8fcfa-273e-486f-b07e-f642e25e510c | adc0565d-139a-443e-a9e4-5a556f204408\n(1 row)"
+      "text": "                  id                  |         loan_application_id          |            correlation_id            |           fee_operation_id           \n--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------\n 2dcca8a8-572d-4b02-9cad-bafb8215b529 | ab0c2a67-08d4-4936-b67f-80a8baff6f0e | 1558edd9-39a7-49fc-8645-5bcd40b0997b | 041d5a23-987d-4512-8314-a1e32b983b1a\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1655,7 +1673,7 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "GET",
-    "path": "/api/v1/loan-applications/5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+    "path": "/api/v1/loan-applications/ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
     "headers": [
       "Authorization: Bearer <token của khách hàng>"
     ],
@@ -1669,7 +1687,7 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+        "loanApplicationId": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
         "productCode": "CONSUMER_CASH_LOAN_V1",
         "requestedAmount": 50000000,
         "approvedAmount": 50000000,
@@ -1678,13 +1696,13 @@ window.DEMO_EVENTS = [
         "loanPurpose": "Sửa nhà",
         "applicationStatus": "DISBURSEMENT_FAILED",
         "contractSigned": true,
-        "submittedAt": "2026-12-07T16:25:14.048361Z",
-        "updatedAt": "2026-12-07T16:25:27.037104Z",
-        "disbursementTransactionId": "03499a34-d613-4d08-90fe-e586d81baadc"
+        "submittedAt": "2026-12-08T07:45:50.375815Z",
+        "updatedAt": "2026-12-08T07:46:03.796156Z",
+        "disbursementTransactionId": "2dcca8a8-572d-4b02-9cad-bafb8215b529"
       },
       "meta": {
-        "correlationId": "3a6e725f-3774-4435-b1c7-1522d9735318",
-        "timestamp": "2026-12-07T16:25:27.597435Z"
+        "correlationId": "05e318e3-3825-44e9-96ff-4a7c4acbbf15",
+        "timestamp": "2026-12-08T07:46:04.906254Z"
       }
     },
     "check": {
@@ -1692,7 +1710,7 @@ window.DEMO_EVENTS = [
       "reason": "OK",
       "body": {
         "data": {
-          "loanApplicationId": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "loanApplicationId": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "productCode": "CONSUMER_CASH_LOAN_V1",
           "requestedAmount": 50000000,
           "approvedAmount": 50000000,
@@ -1703,7 +1721,7 @@ window.DEMO_EVENTS = [
           "contractSigned": true,
           "submittedAt": "<thời điểm nộp hồ sơ>",
           "updatedAt": "<thời điểm cập nhật hồ sơ>",
-          "disbursementTransactionId": "03499a34-d613-4d08-90fe-e586d81baadc"
+          "disbursementTransactionId": "2dcca8a8-572d-4b02-9cad-bafb8215b529"
         },
         "meta": {
           "correlationId": "<UUID của request này>",
@@ -1715,11 +1733,11 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "value": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "source": "loanApplicationId của hồ sơ B"
         },
         {
-          "value": "03499a34-d613-4d08-90fe-e586d81baadc",
+          "value": "2dcca8a8-572d-4b02-9cad-bafb8215b529",
           "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 6"
         }
       ],
@@ -1731,10 +1749,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "trạng thái hồ sơ trong Saga ở Thời điểm 6",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = '5013b673-c5c0-42d6-8f16-f2d97ac8b6ca'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = 'ab0c2a67-08d4-4936-b67f-80a8baff6f0e'\"",
     "filled": [
       {
-        "value": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+        "value": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
         "source": "loanApplicationId của hồ sơ B"
       }
     ],
@@ -1749,12 +1767,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "DISBURSEMENT_FAILED",
           "<thời điểm cập nhật hồ sơ>"
         ]
       ],
-      "text": "                  id                  | application_status  |         updated_at         \n--------------------------------------+---------------------+----------------------------\n 5013b673-c5c0-42d6-8f16-f2d97ac8b6ca | DISBURSEMENT_FAILED | <thời điểm cập nhật hồ sơ>\n(1 row)"
+      "text": "                  id                  | application_status  |         updated_at         \n--------------------------------------+---------------------+----------------------------\n ab0c2a67-08d4-4936-b67f-80a8baff6f0e | DISBURSEMENT_FAILED | <thời điểm cập nhật hồ sơ>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -1764,12 +1782,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+          "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
           "DISBURSEMENT_FAILED",
-          "2026-12-07 16:25:27.037104+00"
+          "2026-12-08 07:46:03.796156+00"
         ]
       ],
-      "text": "                  id                  | application_status  |          updated_at           \n--------------------------------------+---------------------+-------------------------------\n 5013b673-c5c0-42d6-8f16-f2d97ac8b6ca | DISBURSEMENT_FAILED | 2026-12-07 16:25:27.037104+00\n(1 row)"
+      "text": "                  id                  | application_status  |          updated_at           \n--------------------------------------+---------------------+-------------------------------\n ab0c2a67-08d4-4936-b67f-80a8baff6f0e | DISBURSEMENT_FAILED | 2026-12-08 07:46:03.796156+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1778,14 +1796,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "các lệnh Simulator nhận được khi giải ngân ở Thời điểm 6",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'b7c8fcfa-273e-486f-b07e-f642e25e510c' ORDER BY recorded_at\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = '1558edd9-39a7-49fc-8645-5bcd40b0997b' ORDER BY recorded_at\"",
     "filled": [
       {
-        "value": "b7c8fcfa-273e-486f-b07e-f642e25e510c",
+        "value": "1558edd9-39a7-49fc-8645-5bcd40b0997b",
         "source": "meta.correlationId trong response BFF trả về ở Thời điểm 6"
       },
       {
-        "value": "adc0565d-139a-443e-a9e4-5a556f204408",
+        "value": "041d5a23-987d-4512-8314-a1e32b983b1a",
         "source": "fee_operation_id của giao dịch trong Saga ở Thời điểm 6"
       }
     ],
@@ -1802,12 +1820,12 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_COLLECT",
-          "adc0565d-139a-443e-a9e4-5a556f204408",
+          "041d5a23-987d-4512-8314-a1e32b983b1a",
           "BUSINESS_REJECTED",
           "<thời điểm thu phí>"
         ]
       ],
-      "text": "  call_name  |             operation_id             |   result_status   |     recorded_at     \n-------------+--------------------------------------+-------------------+---------------------\n FEE_COLLECT | adc0565d-139a-443e-a9e4-5a556f204408 | BUSINESS_REJECTED | <thời điểm thu phí>\n(1 row)"
+      "text": "  call_name  |             operation_id             |   result_status   |     recorded_at     \n-------------+--------------------------------------+-------------------+---------------------\n FEE_COLLECT | 041d5a23-987d-4512-8314-a1e32b983b1a | BUSINESS_REJECTED | <thời điểm thu phí>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -1819,12 +1837,12 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_COLLECT",
-          "adc0565d-139a-443e-a9e4-5a556f204408",
+          "041d5a23-987d-4512-8314-a1e32b983b1a",
           "BUSINESS_REJECTED",
-          "2026-12-07 16:25:27.032439+00"
+          "2026-12-08 07:46:03.787799+00"
         ]
       ],
-      "text": "  call_name  |             operation_id             |   result_status   |          recorded_at          \n-------------+--------------------------------------+-------------------+-------------------------------\n FEE_COLLECT | adc0565d-139a-443e-a9e4-5a556f204408 | BUSINESS_REJECTED | 2026-12-07 16:25:27.032439+00\n(1 row)"
+      "text": "  call_name  |             operation_id             |   result_status   |          recorded_at          \n-------------+--------------------------------------+-------------------+-------------------------------\n FEE_COLLECT | 041d5a23-987d-4512-8314-a1e32b983b1a | BUSINESS_REJECTED | 2026-12-08 07:46:03.787799+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1833,14 +1851,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "kết quả thu phí phía dịch vụ phí ở Thời điểm 6",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT fee_operation_id, outcome, transaction_reference, fee_amount, currency FROM simulator_fee_operation WHERE application_reference = '5013b673-c5c0-42d6-8f16-f2d97ac8b6ca'\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT fee_operation_id, outcome, transaction_reference, fee_amount, currency FROM simulator_fee_operation WHERE application_reference = 'ab0c2a67-08d4-4936-b67f-80a8baff6f0e'\"",
     "filled": [
       {
-        "value": "5013b673-c5c0-42d6-8f16-f2d97ac8b6ca",
+        "value": "ab0c2a67-08d4-4936-b67f-80a8baff6f0e",
         "source": "loanApplicationId của hồ sơ B"
       },
       {
-        "value": "adc0565d-139a-443e-a9e4-5a556f204408",
+        "value": "041d5a23-987d-4512-8314-a1e32b983b1a",
         "source": "fee_operation_id của giao dịch trong Saga ở Thời điểm 6"
       }
     ],
@@ -1857,14 +1875,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "adc0565d-139a-443e-a9e4-5a556f204408",
+          "041d5a23-987d-4512-8314-a1e32b983b1a",
           "DECLINED",
           "",
           "100000",
           "VND"
         ]
       ],
-      "text": "           fee_operation_id           | outcome  | transaction_reference | fee_amount | currency \n--------------------------------------+----------+-----------------------+------------+----------\n adc0565d-139a-443e-a9e4-5a556f204408 | DECLINED |                       |     100000 | VND\n(1 row)"
+      "text": "           fee_operation_id           | outcome  | transaction_reference | fee_amount | currency \n--------------------------------------+----------+-----------------------+------------+----------\n 041d5a23-987d-4512-8314-a1e32b983b1a | DECLINED |                       |     100000 | VND\n(1 row)"
     },
     "actual": {
       "header": [
@@ -1876,14 +1894,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "adc0565d-139a-443e-a9e4-5a556f204408",
+          "041d5a23-987d-4512-8314-a1e32b983b1a",
           "DECLINED",
           "",
           "100000",
           "VND"
         ]
       ],
-      "text": "           fee_operation_id           | outcome  | transaction_reference | fee_amount | currency \n--------------------------------------+----------+-----------------------+------------+----------\n adc0565d-139a-443e-a9e4-5a556f204408 | DECLINED |                       |     100000 | VND\n(1 row)"
+      "text": "           fee_operation_id           | outcome  | transaction_reference | fee_amount | currency \n--------------------------------------+----------+-----------------------+------------+----------\n 041d5a23-987d-4512-8314-a1e32b983b1a | DECLINED |                       |     100000 | VND\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -1892,10 +1910,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch giải ngân thất bại ở Thời điểm 6",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, attempt_count, fee_transaction_ref, core_trace_no, core_reference_no, failure_reason FROM disbursement_transaction WHERE id = '03499a34-d613-4d08-90fe-e586d81baadc'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, attempt_count, fee_transaction_ref, core_trace_no, core_reference_no, failure_reason FROM disbursement_transaction WHERE id = '2dcca8a8-572d-4b02-9cad-bafb8215b529'\"",
     "filled": [
       {
-        "value": "03499a34-d613-4d08-90fe-e586d81baadc",
+        "value": "2dcca8a8-572d-4b02-9cad-bafb8215b529",
         "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 6"
       }
     ],
@@ -1987,10 +2005,10 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_UNAVAILABLE",
-          "2026-12-07 16:25:30.897506+00"
+          "2026-12-08 07:46:09.04919+00"
         ]
       ],
-      "text": " active_profile  |          updated_at           \n-----------------+-------------------------------\n FEE_UNAVAILABLE | 2026-12-07 16:25:30.897506+00\n(1 row)"
+      "text": " active_profile  |          updated_at          \n-----------------+------------------------------\n FEE_UNAVAILABLE | 2026-12-08 07:46:09.04919+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -2002,10 +2020,10 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "POST",
-    "path": "/api/v1/loan-applications/c6f75303-83d3-41f1-9adc-3060e31dbf6c/disbursements",
+    "path": "/api/v1/loan-applications/d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2/disbursements",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: dc7a72b2-49ed-439a-8b6f-dfa9a4b735c7"
+      "X-Idempotency-Key: 2e43ec2e-af12-4e7c-8c56-fa125c1804d8"
     ],
     "body": {
       "approvedAmount": 50000000
@@ -2019,13 +2037,13 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
-        "disbursementTransactionId": "19c8636d-2123-428f-8d9b-60602219e524",
+        "loanApplicationId": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
+        "disbursementTransactionId": "9b2f6733-a31b-453f-9082-ec49c29259c4",
         "applicationStatus": "DISBURSING",
-        "acceptedAt": "2026-12-07T16:25:31.740438Z"
+        "acceptedAt": "2026-12-08T07:46:10.068057Z"
       },
       "meta": {
-        "correlationId": "f580a1f7-31a6-4c98-b4a0-12a7ff59c754",
+        "correlationId": "f4f71260-533e-4deb-a59f-04a5404fbf2c",
         "idempotencyReplayed": false
       }
     },
@@ -2034,7 +2052,7 @@ window.DEMO_EVENTS = [
       "reason": "Accepted",
       "body": {
         "data": {
-          "loanApplicationId": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "loanApplicationId": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "disbursementTransactionId": "<UUID do Saga tạo cho giao dịch giải ngân>",
           "applicationStatus": "DISBURSING",
           "acceptedAt": "<thời điểm Saga nhận yêu cầu>"
@@ -2050,7 +2068,7 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "source": "loanApplicationId của hồ sơ C"
         }
       ],
@@ -2062,18 +2080,18 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch giải ngân vừa tạo ở Thời điểm 7",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, loan_application_id, correlation_id, fee_operation_id FROM disbursement_transaction WHERE id = '19c8636d-2123-428f-8d9b-60602219e524'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, loan_application_id, correlation_id, fee_operation_id FROM disbursement_transaction WHERE id = '9b2f6733-a31b-453f-9082-ec49c29259c4'\"",
     "filled": [
       {
-        "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+        "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
         "source": "loanApplicationId của hồ sơ C"
       },
       {
-        "value": "19c8636d-2123-428f-8d9b-60602219e524",
+        "value": "9b2f6733-a31b-453f-9082-ec49c29259c4",
         "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 7"
       },
       {
-        "value": "f580a1f7-31a6-4c98-b4a0-12a7ff59c754",
+        "value": "f4f71260-533e-4deb-a59f-04a5404fbf2c",
         "source": "meta.correlationId trong response BFF trả về ở Thời điểm 7"
       }
     ],
@@ -2091,13 +2109,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "19c8636d-2123-428f-8d9b-60602219e524",
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
-          "f580a1f7-31a6-4c98-b4a0-12a7ff59c754",
+          "9b2f6733-a31b-453f-9082-ec49c29259c4",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
+          "f4f71260-533e-4deb-a59f-04a5404fbf2c",
           "<UUID mã thao tác thu phí>"
         ]
       ],
-      "text": "                  id                  |         loan_application_id          |            correlation_id            |      fee_operation_id      \n--------------------------------------+--------------------------------------+--------------------------------------+----------------------------\n 19c8636d-2123-428f-8d9b-60602219e524 | c6f75303-83d3-41f1-9adc-3060e31dbf6c | f580a1f7-31a6-4c98-b4a0-12a7ff59c754 | <UUID mã thao tác thu phí>\n(1 row)"
+      "text": "                  id                  |         loan_application_id          |            correlation_id            |      fee_operation_id      \n--------------------------------------+--------------------------------------+--------------------------------------+----------------------------\n 9b2f6733-a31b-453f-9082-ec49c29259c4 | d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 | f4f71260-533e-4deb-a59f-04a5404fbf2c | <UUID mã thao tác thu phí>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -2108,13 +2126,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "19c8636d-2123-428f-8d9b-60602219e524",
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
-          "f580a1f7-31a6-4c98-b4a0-12a7ff59c754",
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba"
+          "9b2f6733-a31b-453f-9082-ec49c29259c4",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
+          "f4f71260-533e-4deb-a59f-04a5404fbf2c",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91"
         ]
       ],
-      "text": "                  id                  |         loan_application_id          |            correlation_id            |           fee_operation_id           \n--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------\n 19c8636d-2123-428f-8d9b-60602219e524 | c6f75303-83d3-41f1-9adc-3060e31dbf6c | f580a1f7-31a6-4c98-b4a0-12a7ff59c754 | 1ca64eb0-5dde-440c-8287-af4cc8032aba\n(1 row)"
+      "text": "                  id                  |         loan_application_id          |            correlation_id            |           fee_operation_id           \n--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------\n 9b2f6733-a31b-453f-9082-ec49c29259c4 | d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 | f4f71260-533e-4deb-a59f-04a5404fbf2c | 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -2127,10 +2145,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch giải ngân trong lúc dịch vụ phí lỗi",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, fee_transaction_ref, core_trace_no, failure_reason FROM disbursement_transaction WHERE id = '19c8636d-2123-428f-8d9b-60602219e524'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, fee_transaction_ref, core_trace_no, failure_reason FROM disbursement_transaction WHERE id = '9b2f6733-a31b-453f-9082-ec49c29259c4'\"",
     "filled": [
       {
-        "value": "19c8636d-2123-428f-8d9b-60602219e524",
+        "value": "9b2f6733-a31b-453f-9082-ec49c29259c4",
         "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 7"
       }
     ],
@@ -2178,7 +2196,7 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "GET",
-    "path": "/api/v1/loan-applications/c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+    "path": "/api/v1/loan-applications/d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
     "headers": [
       "Authorization: Bearer <token của khách hàng>"
     ],
@@ -2192,7 +2210,7 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+        "loanApplicationId": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
         "productCode": "CONSUMER_CASH_LOAN_V1",
         "requestedAmount": 50000000,
         "approvedAmount": 50000000,
@@ -2201,13 +2219,13 @@ window.DEMO_EVENTS = [
         "loanPurpose": "Sửa nhà",
         "applicationStatus": "DISBURSING",
         "contractSigned": true,
-        "submittedAt": "2026-12-07T16:25:15.750052Z",
-        "updatedAt": "2026-12-07T16:25:31.740438Z",
-        "disbursementTransactionId": "19c8636d-2123-428f-8d9b-60602219e524"
+        "submittedAt": "2026-12-08T07:45:51.601855Z",
+        "updatedAt": "2026-12-08T07:46:10.068057Z",
+        "disbursementTransactionId": "9b2f6733-a31b-453f-9082-ec49c29259c4"
       },
       "meta": {
-        "correlationId": "96951134-70af-4b29-88fc-7041c4bdc540",
-        "timestamp": "2026-12-07T16:25:33.545892Z"
+        "correlationId": "b73c6a2f-daab-401f-8cb6-88d1a1bc2536",
+        "timestamp": "2026-12-08T07:46:12.124097Z"
       }
     },
     "check": {
@@ -2215,7 +2233,7 @@ window.DEMO_EVENTS = [
       "reason": "OK",
       "body": {
         "data": {
-          "loanApplicationId": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "loanApplicationId": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "productCode": "CONSUMER_CASH_LOAN_V1",
           "requestedAmount": 50000000,
           "approvedAmount": 50000000,
@@ -2226,7 +2244,7 @@ window.DEMO_EVENTS = [
           "contractSigned": true,
           "submittedAt": "<thời điểm nộp hồ sơ>",
           "updatedAt": "<thời điểm cập nhật hồ sơ>",
-          "disbursementTransactionId": "19c8636d-2123-428f-8d9b-60602219e524"
+          "disbursementTransactionId": "9b2f6733-a31b-453f-9082-ec49c29259c4"
         },
         "meta": {
           "correlationId": "<UUID của request này>",
@@ -2238,11 +2256,11 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "source": "loanApplicationId của hồ sơ C"
         },
         {
-          "value": "19c8636d-2123-428f-8d9b-60602219e524",
+          "value": "9b2f6733-a31b-453f-9082-ec49c29259c4",
           "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 7"
         }
       ],
@@ -2254,10 +2272,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "trạng thái hồ sơ trong Saga ở Thời điểm 7",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = 'c6f75303-83d3-41f1-9adc-3060e31dbf6c'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = 'd2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2'\"",
     "filled": [
       {
-        "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+        "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
         "source": "loanApplicationId của hồ sơ C"
       }
     ],
@@ -2272,12 +2290,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "DISBURSING",
           "<thời điểm cập nhật hồ sơ>"
         ]
       ],
-      "text": "                  id                  | application_status |         updated_at         \n--------------------------------------+--------------------+----------------------------\n c6f75303-83d3-41f1-9adc-3060e31dbf6c | DISBURSING         | <thời điểm cập nhật hồ sơ>\n(1 row)"
+      "text": "                  id                  | application_status |         updated_at         \n--------------------------------------+--------------------+----------------------------\n d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 | DISBURSING         | <thời điểm cập nhật hồ sơ>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -2287,12 +2305,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "DISBURSING",
-          "2026-12-07 16:25:31.740438+00"
+          "2026-12-08 07:46:10.068057+00"
         ]
       ],
-      "text": "                  id                  | application_status |          updated_at           \n--------------------------------------+--------------------+-------------------------------\n c6f75303-83d3-41f1-9adc-3060e31dbf6c | DISBURSING         | 2026-12-07 16:25:31.740438+00\n(1 row)"
+      "text": "                  id                  | application_status |          updated_at           \n--------------------------------------+--------------------+-------------------------------\n d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 | DISBURSING         | 2026-12-08 07:46:10.068057+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -2301,14 +2319,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "các lệnh Simulator nhận được khi giải ngân ở Thời điểm 7",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'f580a1f7-31a6-4c98-b4a0-12a7ff59c754' ORDER BY recorded_at LIMIT 1\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'f4f71260-533e-4deb-a59f-04a5404fbf2c' ORDER BY recorded_at LIMIT 1\"",
     "filled": [
       {
-        "value": "f580a1f7-31a6-4c98-b4a0-12a7ff59c754",
+        "value": "f4f71260-533e-4deb-a59f-04a5404fbf2c",
         "source": "meta.correlationId trong response BFF trả về ở Thời điểm 7"
       },
       {
-        "value": "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+        "value": "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
         "source": "fee_operation_id của giao dịch trong Saga ở Thời điểm 7"
       }
     ],
@@ -2325,12 +2343,12 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_COLLECT",
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
           "UNAVAILABLE",
           "<thời điểm thu phí lần đầu>"
         ]
       ],
-      "text": "  call_name  |             operation_id             | result_status |         recorded_at         \n-------------+--------------------------------------+---------------+-----------------------------\n FEE_COLLECT | 1ca64eb0-5dde-440c-8287-af4cc8032aba | UNAVAILABLE   | <thời điểm thu phí lần đầu>\n(1 row)"
+      "text": "  call_name  |             operation_id             | result_status |         recorded_at         \n-------------+--------------------------------------+---------------+-----------------------------\n FEE_COLLECT | 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91 | UNAVAILABLE   | <thời điểm thu phí lần đầu>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -2342,12 +2360,12 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_COLLECT",
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
           "UNAVAILABLE",
-          "2026-12-07 16:25:32.105745+00"
+          "2026-12-08 07:46:10.450518+00"
         ]
       ],
-      "text": "  call_name  |             operation_id             | result_status |          recorded_at          \n-------------+--------------------------------------+---------------+-------------------------------\n FEE_COLLECT | 1ca64eb0-5dde-440c-8287-af4cc8032aba | UNAVAILABLE   | 2026-12-07 16:25:32.105745+00\n(1 row)"
+      "text": "  call_name  |             operation_id             | result_status |          recorded_at          \n-------------+--------------------------------------+---------------+-------------------------------\n FEE_COLLECT | 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91 | UNAVAILABLE   | 2026-12-08 07:46:10.450518+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -2364,7 +2382,7 @@ window.DEMO_EVENTS = [
   {
     "type": "request",
     "method": "GET",
-    "path": "/api/v1/loan-applications/c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+    "path": "/api/v1/loan-applications/d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
     "headers": [
       "Authorization: Bearer <token của khách hàng>"
     ],
@@ -2378,7 +2396,7 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+        "loanApplicationId": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
         "productCode": "CONSUMER_CASH_LOAN_V1",
         "requestedAmount": 50000000,
         "approvedAmount": 50000000,
@@ -2387,13 +2405,13 @@ window.DEMO_EVENTS = [
         "loanPurpose": "Sửa nhà",
         "applicationStatus": "DISBURSED",
         "contractSigned": true,
-        "submittedAt": "2026-12-07T16:25:15.750052Z",
-        "updatedAt": "2026-12-07T16:25:47.576789Z",
-        "disbursementTransactionId": "19c8636d-2123-428f-8d9b-60602219e524"
+        "submittedAt": "2026-12-08T07:45:51.601855Z",
+        "updatedAt": "2026-12-08T07:46:25.798097Z",
+        "disbursementTransactionId": "9b2f6733-a31b-453f-9082-ec49c29259c4"
       },
       "meta": {
-        "correlationId": "72b297f3-9b7c-459f-a76f-3d1ae1a3dcee",
-        "timestamp": "2026-12-07T16:25:47.755157Z"
+        "correlationId": "3b7d39d6-27b2-451b-ae40-8e78cbc8f2ab",
+        "timestamp": "2026-12-08T07:46:26.447408Z"
       }
     },
     "check": {
@@ -2401,7 +2419,7 @@ window.DEMO_EVENTS = [
       "reason": "OK",
       "body": {
         "data": {
-          "loanApplicationId": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "loanApplicationId": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "productCode": "CONSUMER_CASH_LOAN_V1",
           "requestedAmount": 50000000,
           "approvedAmount": 50000000,
@@ -2412,7 +2430,7 @@ window.DEMO_EVENTS = [
           "contractSigned": true,
           "submittedAt": "<thời điểm nộp hồ sơ>",
           "updatedAt": "<thời điểm cập nhật hồ sơ>",
-          "disbursementTransactionId": "19c8636d-2123-428f-8d9b-60602219e524"
+          "disbursementTransactionId": "9b2f6733-a31b-453f-9082-ec49c29259c4"
         },
         "meta": {
           "correlationId": "<UUID của request này>",
@@ -2424,11 +2442,11 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "source": "loanApplicationId của hồ sơ C"
         },
         {
-          "value": "19c8636d-2123-428f-8d9b-60602219e524",
+          "value": "9b2f6733-a31b-453f-9082-ec49c29259c4",
           "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 7"
         }
       ],
@@ -2440,10 +2458,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "trạng thái hồ sơ trong Saga ở Thời điểm 8",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = 'c6f75303-83d3-41f1-9adc-3060e31dbf6c'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT id, application_status, updated_at FROM loan_application WHERE id = 'd2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2'\"",
     "filled": [
       {
-        "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+        "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
         "source": "loanApplicationId của hồ sơ C"
       }
     ],
@@ -2458,12 +2476,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "DISBURSED",
           "<thời điểm cập nhật hồ sơ>"
         ]
       ],
-      "text": "                  id                  | application_status |         updated_at         \n--------------------------------------+--------------------+----------------------------\n c6f75303-83d3-41f1-9adc-3060e31dbf6c | DISBURSED          | <thời điểm cập nhật hồ sơ>\n(1 row)"
+      "text": "                  id                  | application_status |         updated_at         \n--------------------------------------+--------------------+----------------------------\n d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 | DISBURSED          | <thời điểm cập nhật hồ sơ>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -2473,12 +2491,12 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+          "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
           "DISBURSED",
-          "2026-12-07 16:25:47.576789+00"
+          "2026-12-08 07:46:25.798097+00"
         ]
       ],
-      "text": "                  id                  | application_status |          updated_at           \n--------------------------------------+--------------------+-------------------------------\n c6f75303-83d3-41f1-9adc-3060e31dbf6c | DISBURSED          | 2026-12-07 16:25:47.576789+00\n(1 row)"
+      "text": "                  id                  | application_status |          updated_at           \n--------------------------------------+--------------------+-------------------------------\n d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2 | DISBURSED          | 2026-12-08 07:46:25.798097+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -2487,14 +2505,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "các lệnh Simulator nhận được khi giải ngân ở Thời điểm 8",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'f580a1f7-31a6-4c98-b4a0-12a7ff59c754' ORDER BY recorded_at\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT call_name, operation_id, result_status, recorded_at FROM simulator_call_journal WHERE correlation_id = 'f4f71260-533e-4deb-a59f-04a5404fbf2c' ORDER BY recorded_at\"",
     "filled": [
       {
-        "value": "f580a1f7-31a6-4c98-b4a0-12a7ff59c754",
+        "value": "f4f71260-533e-4deb-a59f-04a5404fbf2c",
         "source": "meta.correlationId trong response BFF trả về ở Thời điểm 7"
       },
       {
-        "value": "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+        "value": "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
         "source": "fee_operation_id của giao dịch trong Saga ở Thời điểm 7"
       }
     ],
@@ -2513,13 +2531,13 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_COLLECT",
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
           "UNAVAILABLE",
           "<thời điểm thu phí lần đầu>"
         ],
         [
           "FEE_COLLECT",
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
           "SUCCESS",
           "<thời điểm thu phí lần hai>"
         ],
@@ -2530,7 +2548,7 @@ window.DEMO_EVENTS = [
           "<thời điểm nhận lệnh chuyển tiền>"
         ]
       ],
-      "text": "  call_name  |             operation_id              | result_status |            recorded_at            \n-------------+---------------------------------------+---------------+-----------------------------------\n FEE_COLLECT | 1ca64eb0-5dde-440c-8287-af4cc8032aba  | UNAVAILABLE   | <thời điểm thu phí lần đầu>\n FEE_COLLECT | 1ca64eb0-5dde-440c-8287-af4cc8032aba  | SUCCESS       | <thời điểm thu phí lần hai>\n CORE_POST   | <UUID mã tham chiếu lệnh chuyển tiền> | SUCCESS       | <thời điểm nhận lệnh chuyển tiền>\n(3 rows)"
+      "text": "  call_name  |             operation_id              | result_status |            recorded_at            \n-------------+---------------------------------------+---------------+-----------------------------------\n FEE_COLLECT | 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91  | UNAVAILABLE   | <thời điểm thu phí lần đầu>\n FEE_COLLECT | 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91  | SUCCESS       | <thời điểm thu phí lần hai>\n CORE_POST   | <UUID mã tham chiếu lệnh chuyển tiền> | SUCCESS       | <thời điểm nhận lệnh chuyển tiền>\n(3 rows)"
     },
     "actual": {
       "header": [
@@ -2542,24 +2560,24 @@ window.DEMO_EVENTS = [
       "rows": [
         [
           "FEE_COLLECT",
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
           "UNAVAILABLE",
-          "2026-12-07 16:25:32.105745+00"
+          "2026-12-08 07:46:10.450518+00"
         ],
         [
           "FEE_COLLECT",
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
           "SUCCESS",
-          "2026-12-07 16:25:47.451006+00"
+          "2026-12-08 07:46:25.757119+00"
         ],
         [
           "CORE_POST",
-          "63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8",
+          "68478587-12c1-4bd0-aac9-0e962565a97f",
           "SUCCESS",
-          "2026-12-07 16:25:47.560001+00"
+          "2026-12-08 07:46:25.792809+00"
         ]
       ],
-      "text": "  call_name  |             operation_id             | result_status |          recorded_at          \n-------------+--------------------------------------+---------------+-------------------------------\n FEE_COLLECT | 1ca64eb0-5dde-440c-8287-af4cc8032aba | UNAVAILABLE   | 2026-12-07 16:25:32.105745+00\n FEE_COLLECT | 1ca64eb0-5dde-440c-8287-af4cc8032aba | SUCCESS       | 2026-12-07 16:25:47.451006+00\n CORE_POST   | 63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8 | SUCCESS       | 2026-12-07 16:25:47.560001+00\n(3 rows)"
+      "text": "  call_name  |             operation_id             | result_status |          recorded_at          \n-------------+--------------------------------------+---------------+-------------------------------\n FEE_COLLECT | 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91 | UNAVAILABLE   | 2026-12-08 07:46:10.450518+00\n FEE_COLLECT | 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91 | SUCCESS       | 2026-12-08 07:46:25.757119+00\n CORE_POST   | 68478587-12c1-4bd0-aac9-0e962565a97f | SUCCESS       | 2026-12-08 07:46:25.792809+00\n(3 rows)"
     },
     "differences": [],
     "ok": true
@@ -2568,14 +2586,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "kết quả thu phí phía dịch vụ phí ở Thời điểm 8",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT fee_operation_id, outcome, transaction_reference, fee_amount, currency FROM simulator_fee_operation WHERE application_reference = 'c6f75303-83d3-41f1-9adc-3060e31dbf6c'\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT fee_operation_id, outcome, transaction_reference, fee_amount, currency FROM simulator_fee_operation WHERE application_reference = 'd2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2'\"",
     "filled": [
       {
-        "value": "c6f75303-83d3-41f1-9adc-3060e31dbf6c",
+        "value": "d2cce2c4-b9f4-445f-a6ad-f1bc18fde4e2",
         "source": "loanApplicationId của hồ sơ C"
       },
       {
-        "value": "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+        "value": "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
         "source": "fee_operation_id của giao dịch trong Saga ở Thời điểm 7"
       }
     ],
@@ -2592,14 +2610,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
           "COLLECTED",
           "<mã giao dịch phí do dịch vụ phí cấp>",
           "100000",
           "VND"
         ]
       ],
-      "text": "           fee_operation_id           |  outcome  |         transaction_reference         | fee_amount | currency \n--------------------------------------+-----------+---------------------------------------+------------+----------\n 1ca64eb0-5dde-440c-8287-af4cc8032aba | COLLECTED | <mã giao dịch phí do dịch vụ phí cấp> |     100000 | VND\n(1 row)"
+      "text": "           fee_operation_id           |  outcome  |         transaction_reference         | fee_amount | currency \n--------------------------------------+-----------+---------------------------------------+------------+----------\n 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91 | COLLECTED | <mã giao dịch phí do dịch vụ phí cấp> |     100000 | VND\n(1 row)"
     },
     "actual": {
       "header": [
@@ -2611,14 +2629,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "1ca64eb0-5dde-440c-8287-af4cc8032aba",
+          "52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91",
           "COLLECTED",
-          "1f48bdfa-c9ee-48fd-8cf8-afd7ac4640f8",
+          "67bb66b0-70db-4584-bc6c-c02c4087219a",
           "100000",
           "VND"
         ]
       ],
-      "text": "           fee_operation_id           |  outcome  |        transaction_reference         | fee_amount | currency \n--------------------------------------+-----------+--------------------------------------+------------+----------\n 1ca64eb0-5dde-440c-8287-af4cc8032aba | COLLECTED | 1f48bdfa-c9ee-48fd-8cf8-afd7ac4640f8 |     100000 | VND\n(1 row)"
+      "text": "           fee_operation_id           |  outcome  |        transaction_reference         | fee_amount | currency \n--------------------------------------+-----------+--------------------------------------+------------+----------\n 52fa4fa4-4396-4dc6-b1ee-f2d5affa2b91 | COLLECTED | 67bb66b0-70db-4584-bc6c-c02c4087219a |     100000 | VND\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -2627,14 +2645,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch giải ngân đã hoàn tất ở Thời điểm 8",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, attempt_count, fee_transaction_ref, core_trace_no, core_reference_no, failure_reason FROM disbursement_transaction WHERE id = '19c8636d-2123-428f-8d9b-60602219e524'\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT execution_status, attempt_count, fee_transaction_ref, core_trace_no, core_reference_no, failure_reason FROM disbursement_transaction WHERE id = '9b2f6733-a31b-453f-9082-ec49c29259c4'\"",
     "filled": [
       {
-        "value": "19c8636d-2123-428f-8d9b-60602219e524",
+        "value": "9b2f6733-a31b-453f-9082-ec49c29259c4",
         "source": "disbursementTransactionId trong response BFF trả về ở Thời điểm 7"
       },
       {
-        "value": "1f48bdfa-c9ee-48fd-8cf8-afd7ac4640f8",
+        "value": "67bb66b0-70db-4584-bc6c-c02c4087219a",
         "source": "transaction_reference phía dịch vụ phí ở Thời điểm 8"
       }
     ],
@@ -2657,13 +2675,13 @@ window.DEMO_EVENTS = [
         [
           "COMPLETED",
           "3",
-          "1f48bdfa-c9ee-48fd-8cf8-afd7ac4640f8",
+          "67bb66b0-70db-4584-bc6c-c02c4087219a",
           "<UUID mã tham chiếu Saga gửi Core Banking>",
           "<mã giao dịch Core Banking cấp>",
           ""
         ]
       ],
-      "text": " execution_status | attempt_count |         fee_transaction_ref          |               core_trace_no                |        core_reference_no        | failure_reason \n------------------+---------------+--------------------------------------+--------------------------------------------+---------------------------------+----------------\n COMPLETED        |             3 | 1f48bdfa-c9ee-48fd-8cf8-afd7ac4640f8 | <UUID mã tham chiếu Saga gửi Core Banking> | <mã giao dịch Core Banking cấp> | \n(1 row)"
+      "text": " execution_status | attempt_count |         fee_transaction_ref          |               core_trace_no                |        core_reference_no        | failure_reason \n------------------+---------------+--------------------------------------+--------------------------------------------+---------------------------------+----------------\n COMPLETED        |             3 | 67bb66b0-70db-4584-bc6c-c02c4087219a | <UUID mã tham chiếu Saga gửi Core Banking> | <mã giao dịch Core Banking cấp> | \n(1 row)"
     },
     "actual": {
       "header": [
@@ -2678,13 +2696,13 @@ window.DEMO_EVENTS = [
         [
           "COMPLETED",
           "3",
-          "1f48bdfa-c9ee-48fd-8cf8-afd7ac4640f8",
-          "63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8",
-          "CORE-6fb03499f5204f91",
+          "67bb66b0-70db-4584-bc6c-c02c4087219a",
+          "68478587-12c1-4bd0-aac9-0e962565a97f",
+          "CORE-352ffec16eeb4750",
           ""
         ]
       ],
-      "text": " execution_status | attempt_count |         fee_transaction_ref          |            core_trace_no             |   core_reference_no   | failure_reason \n------------------+---------------+--------------------------------------+--------------------------------------+-----------------------+----------------\n COMPLETED        |             3 | 1f48bdfa-c9ee-48fd-8cf8-afd7ac4640f8 | 63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8 | CORE-6fb03499f5204f91 | \n(1 row)"
+      "text": " execution_status | attempt_count |         fee_transaction_ref          |            core_trace_no             |   core_reference_no   | failure_reason \n------------------+---------------+--------------------------------------+--------------------------------------+-----------------------+----------------\n COMPLETED        |             3 | 67bb66b0-70db-4584-bc6c-c02c4087219a | 68478587-12c1-4bd0-aac9-0e962565a97f | CORE-352ffec16eeb4750 | \n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -2693,14 +2711,14 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "giao dịch phía Core Banking ở Thời điểm 8",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT client_transaction_ref, host_transaction_id, transaction_status, transaction_amount FROM simulator_core_transaction WHERE client_transaction_ref = '63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8'\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT client_transaction_ref, host_transaction_id, transaction_status, transaction_amount FROM simulator_core_transaction WHERE client_transaction_ref = '68478587-12c1-4bd0-aac9-0e962565a97f'\"",
     "filled": [
       {
-        "value": "63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8",
+        "value": "68478587-12c1-4bd0-aac9-0e962565a97f",
         "source": "core_trace_no của giao dịch trong Saga ở Thời điểm 8"
       },
       {
-        "value": "CORE-6fb03499f5204f91",
+        "value": "CORE-352ffec16eeb4750",
         "source": "core_reference_no của giao dịch trong Saga ở Thời điểm 8"
       }
     ],
@@ -2717,13 +2735,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8",
-          "CORE-6fb03499f5204f91",
+          "68478587-12c1-4bd0-aac9-0e962565a97f",
+          "CORE-352ffec16eeb4750",
           "BOOKED",
           "50000000"
         ]
       ],
-      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount \n--------------------------------------+-----------------------+--------------------+--------------------\n 63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8 | CORE-6fb03499f5204f91 | BOOKED             |           50000000\n(1 row)"
+      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount \n--------------------------------------+-----------------------+--------------------+--------------------\n 68478587-12c1-4bd0-aac9-0e962565a97f | CORE-352ffec16eeb4750 | BOOKED             |           50000000\n(1 row)"
     },
     "actual": {
       "header": [
@@ -2734,13 +2752,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8",
-          "CORE-6fb03499f5204f91",
+          "68478587-12c1-4bd0-aac9-0e962565a97f",
+          "CORE-352ffec16eeb4750",
           "BOOKED",
           "50000000"
         ]
       ],
-      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount \n--------------------------------------+-----------------------+--------------------+--------------------\n 63ae7e0c-2fcb-4bcd-9e6d-61e9223fcab8 | CORE-6fb03499f5204f91 | BOOKED             |           50000000\n(1 row)"
+      "text": "        client_transaction_ref        |  host_transaction_id  | transaction_status | transaction_amount \n--------------------------------------+-----------------------+--------------------+--------------------\n 68478587-12c1-4bd0-aac9-0e962565a97f | CORE-352ffec16eeb4750 | BOOKED             |           50000000\n(1 row)"
     },
     "differences": [],
     "ok": true

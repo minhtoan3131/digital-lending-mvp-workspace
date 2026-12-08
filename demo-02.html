@@ -128,9 +128,9 @@ footer { margin-top: 48px; color: var(--muted); font-size: 15px; }
 window.DEMO_EVENTS = [
   {
     "type": "run",
-    "id": "02-20261207-232432",
+    "id": "02-20261208-144501",
     "demo": "02-idempotent-submit.sh",
-    "startedAt": "2026-12-07 23:24:32 +0700"
+    "startedAt": "2026-12-08 14:45:01 +0700"
   },
   {
     "type": "title",
@@ -205,6 +205,12 @@ window.DEMO_EVENTS = [
     ]
   },
   {
+    "type": "see_also",
+    "label": "Tài liệu highlight Idempotency",
+    "path": "docs/highlights/idempotency.md",
+    "link": "https://github.com/minhtoan7868/digital-lending-mvp-workspace/blob/4b8e8b2600220e78195505f77f3d6c8217a6bd33/docs/highlights/idempotency.md"
+  },
+  {
     "type": "list",
     "title": "Tổng quan cách làm của script",
     "numbered": true,
@@ -252,10 +258,10 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "chứng từ đã upload ở phần Chuẩn bị",
     "target": "simulator",
-    "command": "scripts/demo/sql.sh simulator \"SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff'\"",
+    "command": "scripts/demo/sql.sh simulator \"SELECT document_reference, document_type, original_file_name, size_bytes, stored_at FROM simulator_dms_object WHERE document_reference = 'DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6'\"",
     "filled": [
       {
-        "value": "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+        "value": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
         "source": "documentId trong response upload chứng từ ở phần Chuẩn bị"
       }
     ],
@@ -272,14 +278,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+          "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
           "INCOME_PROOF",
           "income-proof.pdf",
           "13062",
           "<thời điểm lưu chứng từ>"
         ]
       ],
-      "text": "            document_reference            | document_type | original_file_name | size_bytes |        stored_at         \n------------------------------------------+---------------+--------------------+------------+--------------------------\n DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>\n(1 row)"
+      "text": "            document_reference            | document_type | original_file_name | size_bytes |        stored_at         \n------------------------------------------+---------------+--------------------+------------+--------------------------\n DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6 | INCOME_PROOF  | income-proof.pdf   |      13062 | <thời điểm lưu chứng từ>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -291,14 +297,14 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+          "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
           "INCOME_PROOF",
           "income-proof.pdf",
           "13062",
-          "2026-12-07 16:24:32.896292+00"
+          "2026-12-08 07:45:02.436859+00"
         ]
       ],
-      "text": "            document_reference            | document_type | original_file_name | size_bytes |           stored_at           \n------------------------------------------+---------------+--------------------+------------+-------------------------------\n DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff | INCOME_PROOF  | income-proof.pdf   |      13062 | 2026-12-07 16:24:32.896292+00\n(1 row)"
+      "text": "            document_reference            | document_type | original_file_name | size_bytes |           stored_at           \n------------------------------------------+---------------+--------------------+------------+-------------------------------\n DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6 | INCOME_PROOF  | income-proof.pdf   |      13062 | 2026-12-08 07:45:02.436859+00\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -314,7 +320,7 @@ window.DEMO_EVENTS = [
     "path": "/api/v1/loan-applications",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: 315f2a2f-6746-4cf5-a598-8611a060dac9"
+      "X-Idempotency-Key: 1158c4b3-1195-41fe-b911-a1215771b7b5"
     ],
     "body": {
       "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -324,7 +330,7 @@ window.DEMO_EVENTS = [
       "settlementAccountId": "ACC-000001",
       "documents": [
         {
-          "documentId": "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+          "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
           "documentType": "INCOME_PROOF"
         }
       ]
@@ -338,12 +344,12 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "loanApplicationId": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "applicationStatus": "PENDING_EVALUATION",
-        "submittedAt": "2026-12-07T16:24:33.459966Z"
+        "submittedAt": "2026-12-08T07:45:03.105394Z"
       },
       "meta": {
-        "correlationId": "5f64f8c4-2116-4613-818b-007a0cdfe607",
+        "correlationId": "cf204d78-3953-464b-a7ed-a6f3910860fc",
         "idempotencyReplayed": false
       }
     },
@@ -374,26 +380,26 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ và bản ghi idempotency sau Thời điểm 1",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-07 16:24:32.520045+00' AND '2026-12-07 16:24:33.688879+00' ORDER BY a.created_at\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:03.35882+00' ORDER BY a.created_at\"",
     "filled": [
       {
         "value": "customer-user-001",
         "source": "claim sub trong token đăng nhập của khách hàng"
       },
       {
-        "value": "2026-12-07 16:24:32.520045+00",
+        "value": "2026-12-08 07:45:01.934277+00",
         "source": "thời điểm lần chạy demo bắt đầu, theo giờ của database"
       },
       {
-        "value": "315f2a2f-6746-4cf5-a598-8611a060dac9",
+        "value": "1158c4b3-1195-41fe-b911-a1215771b7b5",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 1"
       },
       {
-        "value": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "value": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
       },
       {
-        "value": "2026-12-07 16:24:33.688879+00",
+        "value": "2026-12-08 07:45:03.35882+00",
         "source": "thời điểm ngay sau response ở Thời điểm 1, theo giờ của database"
       }
     ],
@@ -410,13 +416,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
           "<mã băm của nội dung request>"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |         request_hash          \n--------------------------------------+------------------+--------------------------------------+-------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | <mã băm của nội dung request>\n(1 row)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |         request_hash          \n--------------------------------------+------------------+--------------------------------------+-------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | <mã băm của nội dung request>\n(1 row)"
     },
     "actual": {
       "header": [
@@ -427,13 +433,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n(1 row)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -453,7 +459,7 @@ window.DEMO_EVENTS = [
     "path": "/api/v1/loan-applications",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: 315f2a2f-6746-4cf5-a598-8611a060dac9"
+      "X-Idempotency-Key: 1158c4b3-1195-41fe-b911-a1215771b7b5"
     ],
     "body": {
       "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -463,7 +469,7 @@ window.DEMO_EVENTS = [
       "settlementAccountId": "ACC-000001",
       "documents": [
         {
-          "documentId": "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+          "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
           "documentType": "INCOME_PROOF"
         }
       ]
@@ -477,12 +483,12 @@ window.DEMO_EVENTS = [
     "headers": [],
     "body": {
       "data": {
-        "loanApplicationId": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "loanApplicationId": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "applicationStatus": "PENDING_EVALUATION",
-        "submittedAt": "2026-12-07T16:24:33.459966Z"
+        "submittedAt": "2026-12-08T07:45:03.105394Z"
       },
       "meta": {
-        "correlationId": "78292a8d-b60d-4e2f-b22f-ae15ec45ab38",
+        "correlationId": "501e912f-8f24-4105-9ea7-c43ab5a5d5da",
         "idempotencyReplayed": true
       }
     },
@@ -491,9 +497,9 @@ window.DEMO_EVENTS = [
       "reason": "Accepted",
       "body": {
         "data": {
-          "loanApplicationId": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "loanApplicationId": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "applicationStatus": "PENDING_EVALUATION",
-          "submittedAt": "2026-12-07T16:24:33.459966Z"
+          "submittedAt": "2026-12-08T07:45:03.105394Z"
         },
         "meta": {
           "correlationId": "<UUID của request này>",
@@ -507,11 +513,11 @@ window.DEMO_EVENTS = [
       ],
       "filled": [
         {
-          "value": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "value": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
         },
         {
-          "value": "2026-12-07T16:24:33.459966Z",
+          "value": "2026-12-08T07:45:03.105394Z",
           "source": "submittedAt trong response BFF trả về ở Thời điểm 1"
         }
       ],
@@ -523,30 +529,30 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ và bản ghi idempotency sau Thời điểm 2",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-07 16:24:32.520045+00' AND '2026-12-07 16:24:34.587912+00' ORDER BY a.created_at\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:04.941062+00' ORDER BY a.created_at\"",
     "filled": [
       {
         "value": "customer-user-001",
         "source": "claim sub trong token đăng nhập của khách hàng"
       },
       {
-        "value": "2026-12-07 16:24:32.520045+00",
+        "value": "2026-12-08 07:45:01.934277+00",
         "source": "thời điểm lần chạy demo bắt đầu, theo giờ của database"
       },
       {
-        "value": "315f2a2f-6746-4cf5-a598-8611a060dac9",
+        "value": "1158c4b3-1195-41fe-b911-a1215771b7b5",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 1"
       },
       {
-        "value": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "value": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
       },
       {
-        "value": "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e",
+        "value": "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc",
         "source": "request_hash trong database của Saga ở Thời điểm 1"
       },
       {
-        "value": "2026-12-07 16:24:34.587912+00",
+        "value": "2026-12-08 07:45:04.941062+00",
         "source": "thời điểm ngay sau response ở Thời điểm 2, theo giờ của database"
       }
     ],
@@ -562,13 +568,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n(1 row)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n(1 row)"
     },
     "actual": {
       "header": [
@@ -579,13 +585,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n(1 row)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -605,7 +611,7 @@ window.DEMO_EVENTS = [
     "path": "/api/v1/loan-applications",
     "headers": [
       "Authorization: Bearer <token của khách hàng>",
-      "X-Idempotency-Key: 315f2a2f-6746-4cf5-a598-8611a060dac9"
+      "X-Idempotency-Key: 1158c4b3-1195-41fe-b911-a1215771b7b5"
     ],
     "body": {
       "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -615,7 +621,7 @@ window.DEMO_EVENTS = [
       "settlementAccountId": "ACC-000001",
       "documents": [
         {
-          "documentId": "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+          "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
           "documentType": "INCOME_PROOF"
         }
       ]
@@ -635,8 +641,8 @@ window.DEMO_EVENTS = [
         "details": []
       },
       "meta": {
-        "correlationId": "d27e36a1-102e-432e-bad3-c805cf22ff5e",
-        "timestamp": "2026-12-07T16:24:35.271861Z"
+        "correlationId": "89f4d8c6-7d10-4656-a499-4759a70163cb",
+        "timestamp": "2026-12-08T07:45:05.748158Z"
       }
     },
     "check": {
@@ -667,30 +673,30 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ và bản ghi idempotency sau Thời điểm 3",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-07 16:24:32.520045+00' AND '2026-12-07 16:24:35.528105+00' ORDER BY a.created_at\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:06.048856+00' ORDER BY a.created_at\"",
     "filled": [
       {
         "value": "customer-user-001",
         "source": "claim sub trong token đăng nhập của khách hàng"
       },
       {
-        "value": "2026-12-07 16:24:32.520045+00",
+        "value": "2026-12-08 07:45:01.934277+00",
         "source": "thời điểm lần chạy demo bắt đầu, theo giờ của database"
       },
       {
-        "value": "315f2a2f-6746-4cf5-a598-8611a060dac9",
+        "value": "1158c4b3-1195-41fe-b911-a1215771b7b5",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 1"
       },
       {
-        "value": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "value": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
       },
       {
-        "value": "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e",
+        "value": "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc",
         "source": "request_hash trong database của Saga ở Thời điểm 1"
       },
       {
-        "value": "2026-12-07 16:24:35.528105+00",
+        "value": "2026-12-08 07:45:06.048856+00",
         "source": "thời điểm ngay sau response ở Thời điểm 3, theo giờ của database"
       }
     ],
@@ -707,13 +713,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n(1 row)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n(1 row)"
     },
     "actual": {
       "header": [
@@ -724,13 +730,13 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n(1 row)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n(1 row)"
     },
     "differences": [],
     "ok": true
@@ -742,14 +748,14 @@ window.DEMO_EVENTS = [
   },
   {
     "type": "note",
-    "text": "Script gửi cùng lúc 5 request POST /api/v1/loan-applications, số tiền vay 30.000.000 VND, cùng X-Idempotency-Key f123a2b2-9816-44ed-a51f-e6c36ad9a7b0."
+    "text": "Script gửi cùng lúc 5 request POST /api/v1/loan-applications, số tiền vay 30.000.000 VND, cùng X-Idempotency-Key 8165895f-127c-44e6-9be2-457f5738c2ac."
   },
   {
     "type": "compare",
     "label": "Kết quả của 5 request",
     "filled": [
       {
-        "value": "b7497024-67b1-4c01-b985-7bc5d2541daf",
+        "value": "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
         "source": "loanApplicationId của request được xử lý thật ở Thời điểm 4"
       }
     ],
@@ -769,27 +775,27 @@ window.DEMO_EVENTS = [
         [
           "202",
           "false",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ],
         [
           "202",
           "true",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ],
         [
           "202",
           "true",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ],
         [
           "202",
           "true",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ],
         [
           "202",
           "true",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ]
       ]
     },
@@ -803,27 +809,27 @@ window.DEMO_EVENTS = [
         [
           "202",
           "false",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ],
         [
           "202",
           "true",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ],
         [
           "202",
           "true",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ],
         [
           "202",
           "true",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ],
         [
           "202",
           "true",
-          "b7497024-67b1-4c01-b985-7bc5d2541daf"
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1"
         ]
       ]
     },
@@ -834,38 +840,38 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ và bản ghi idempotency sau Thời điểm 4",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-07 16:24:32.520045+00' AND '2026-12-07 16:24:36.899778+00' ORDER BY a.created_at\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:07.818628+00' ORDER BY a.created_at\"",
     "filled": [
       {
         "value": "customer-user-001",
         "source": "claim sub trong token đăng nhập của khách hàng"
       },
       {
-        "value": "2026-12-07 16:24:32.520045+00",
+        "value": "2026-12-08 07:45:01.934277+00",
         "source": "thời điểm lần chạy demo bắt đầu, theo giờ của database"
       },
       {
-        "value": "315f2a2f-6746-4cf5-a598-8611a060dac9",
+        "value": "1158c4b3-1195-41fe-b911-a1215771b7b5",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 1"
       },
       {
-        "value": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "value": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
       },
       {
-        "value": "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e",
+        "value": "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc",
         "source": "request_hash trong database của Saga ở Thời điểm 1"
       },
       {
-        "value": "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
+        "value": "8165895f-127c-44e6-9be2-457f5738c2ac",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 4"
       },
       {
-        "value": "b7497024-67b1-4c01-b985-7bc5d2541daf",
+        "value": "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
         "source": "loanApplicationId của request được xử lý thật ở Thời điểm 4"
       },
       {
-        "value": "2026-12-07 16:24:36.899778+00",
+        "value": "2026-12-08 07:45:07.818628+00",
         "source": "thời điểm ngay sau response ở Thời điểm 4, theo giờ của database"
       }
     ],
@@ -882,19 +888,19 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ],
         [
-          "b7497024-67b1-4c01-b985-7bc5d2541daf",
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
           "30000000",
-          "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
+          "8165895f-127c-44e6-9be2-457f5738c2ac",
           "<mã băm của nội dung request>"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n b7497024-67b1-4c01-b985-7bc5d2541daf |         30000000 | f123a2b2-9816-44ed-a51f-e6c36ad9a7b0 | <mã băm của nội dung request>\n(2 rows)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | <mã băm của nội dung request>\n(2 rows)"
     },
     "actual": {
       "header": [
@@ -905,19 +911,19 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ],
         [
-          "b7497024-67b1-4c01-b985-7bc5d2541daf",
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
           "30000000",
-          "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
-          "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5"
+          "8165895f-127c-44e6-9be2-457f5738c2ac",
+          "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n b7497024-67b1-4c01-b985-7bc5d2541daf |         30000000 | f123a2b2-9816-44ed-a51f-e6c36ad9a7b0 | 39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5\n(2 rows)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508\n(2 rows)"
     },
     "differences": [],
     "ok": true
@@ -946,7 +952,7 @@ window.DEMO_EVENTS = [
       "settlementAccountId": "ACC-000001",
       "documents": [
         {
-          "documentId": "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+          "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
           "documentType": "INCOME_PROOF"
         }
       ]
@@ -966,8 +972,8 @@ window.DEMO_EVENTS = [
         "details": []
       },
       "meta": {
-        "correlationId": "8f641302-66f7-4336-a89a-549a1d33eb1f",
-        "timestamp": "2026-12-07T16:24:37.634010Z"
+        "correlationId": "d52eb8ff-c85a-4481-8ecc-59a8e625a2da",
+        "timestamp": "2026-12-08T07:45:09.030982Z"
       }
     },
     "check": {
@@ -995,42 +1001,42 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ và bản ghi idempotency sau Thời điểm 5, request thiếu key",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-07 16:24:32.520045+00' AND '2026-12-07 16:24:37.902092+00' ORDER BY a.created_at\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:09.333447+00' ORDER BY a.created_at\"",
     "filled": [
       {
         "value": "customer-user-001",
         "source": "claim sub trong token đăng nhập của khách hàng"
       },
       {
-        "value": "2026-12-07 16:24:32.520045+00",
+        "value": "2026-12-08 07:45:01.934277+00",
         "source": "thời điểm lần chạy demo bắt đầu, theo giờ của database"
       },
       {
-        "value": "315f2a2f-6746-4cf5-a598-8611a060dac9",
+        "value": "1158c4b3-1195-41fe-b911-a1215771b7b5",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 1"
       },
       {
-        "value": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "value": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
       },
       {
-        "value": "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e",
+        "value": "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc",
         "source": "request_hash trong database của Saga ở Thời điểm 1"
       },
       {
-        "value": "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
+        "value": "8165895f-127c-44e6-9be2-457f5738c2ac",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 4"
       },
       {
-        "value": "b7497024-67b1-4c01-b985-7bc5d2541daf",
+        "value": "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
         "source": "loanApplicationId của request được xử lý thật ở Thời điểm 4"
       },
       {
-        "value": "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5",
+        "value": "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508",
         "source": "request_hash của key dùng cho 5 request ở Thời điểm 4"
       },
       {
-        "value": "2026-12-07 16:24:37.902092+00",
+        "value": "2026-12-08 07:45:09.333447+00",
         "source": "thời điểm ngay sau response ở Thời điểm 5, request thiếu key, theo giờ của database"
       }
     ],
@@ -1046,19 +1052,19 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ],
         [
-          "b7497024-67b1-4c01-b985-7bc5d2541daf",
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
           "30000000",
-          "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
-          "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5"
+          "8165895f-127c-44e6-9be2-457f5738c2ac",
+          "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n b7497024-67b1-4c01-b985-7bc5d2541daf |         30000000 | f123a2b2-9816-44ed-a51f-e6c36ad9a7b0 | 39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5\n(2 rows)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508\n(2 rows)"
     },
     "actual": {
       "header": [
@@ -1069,19 +1075,19 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ],
         [
-          "b7497024-67b1-4c01-b985-7bc5d2541daf",
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
           "30000000",
-          "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
-          "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5"
+          "8165895f-127c-44e6-9be2-457f5738c2ac",
+          "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n b7497024-67b1-4c01-b985-7bc5d2541daf |         30000000 | f123a2b2-9816-44ed-a51f-e6c36ad9a7b0 | 39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5\n(2 rows)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508\n(2 rows)"
     },
     "differences": [],
     "ok": true
@@ -1106,7 +1112,7 @@ window.DEMO_EVENTS = [
       "settlementAccountId": "ACC-000001",
       "documents": [
         {
-          "documentId": "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+          "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
           "documentType": "INCOME_PROOF"
         }
       ]
@@ -1126,8 +1132,8 @@ window.DEMO_EVENTS = [
         "details": []
       },
       "meta": {
-        "correlationId": "d28fb094-3c17-4186-b39b-48908234db25",
-        "timestamp": "2026-12-07T16:24:38.685276Z"
+        "correlationId": "abce0814-b253-407d-a348-1b876d156aac",
+        "timestamp": "2026-12-08T07:45:10.177139Z"
       }
     },
     "check": {
@@ -1155,42 +1161,42 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ và bản ghi idempotency sau Thời điểm 5, key không phải UUID v4",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-07 16:24:32.520045+00' AND '2026-12-07 16:24:38.956862+00' ORDER BY a.created_at\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:10.476296+00' ORDER BY a.created_at\"",
     "filled": [
       {
         "value": "customer-user-001",
         "source": "claim sub trong token đăng nhập của khách hàng"
       },
       {
-        "value": "2026-12-07 16:24:32.520045+00",
+        "value": "2026-12-08 07:45:01.934277+00",
         "source": "thời điểm lần chạy demo bắt đầu, theo giờ của database"
       },
       {
-        "value": "315f2a2f-6746-4cf5-a598-8611a060dac9",
+        "value": "1158c4b3-1195-41fe-b911-a1215771b7b5",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 1"
       },
       {
-        "value": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "value": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
       },
       {
-        "value": "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e",
+        "value": "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc",
         "source": "request_hash trong database của Saga ở Thời điểm 1"
       },
       {
-        "value": "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
+        "value": "8165895f-127c-44e6-9be2-457f5738c2ac",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 4"
       },
       {
-        "value": "b7497024-67b1-4c01-b985-7bc5d2541daf",
+        "value": "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
         "source": "loanApplicationId của request được xử lý thật ở Thời điểm 4"
       },
       {
-        "value": "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5",
+        "value": "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508",
         "source": "request_hash của key dùng cho 5 request ở Thời điểm 4"
       },
       {
-        "value": "2026-12-07 16:24:38.956862+00",
+        "value": "2026-12-08 07:45:10.476296+00",
         "source": "thời điểm ngay sau response ở Thời điểm 5, key không phải UUID v4, theo giờ của database"
       }
     ],
@@ -1206,19 +1212,19 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ],
         [
-          "b7497024-67b1-4c01-b985-7bc5d2541daf",
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
           "30000000",
-          "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
-          "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5"
+          "8165895f-127c-44e6-9be2-457f5738c2ac",
+          "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n b7497024-67b1-4c01-b985-7bc5d2541daf |         30000000 | f123a2b2-9816-44ed-a51f-e6c36ad9a7b0 | 39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5\n(2 rows)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508\n(2 rows)"
     },
     "actual": {
       "header": [
@@ -1229,19 +1235,19 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ],
         [
-          "b7497024-67b1-4c01-b985-7bc5d2541daf",
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
           "30000000",
-          "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
-          "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5"
+          "8165895f-127c-44e6-9be2-457f5738c2ac",
+          "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n b7497024-67b1-4c01-b985-7bc5d2541daf |         30000000 | f123a2b2-9816-44ed-a51f-e6c36ad9a7b0 | 39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5\n(2 rows)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508\n(2 rows)"
     },
     "differences": [],
     "ok": true
@@ -1255,7 +1261,7 @@ window.DEMO_EVENTS = [
     "method": "POST",
     "path": "/api/v1/loan-applications",
     "headers": [
-      "X-Idempotency-Key: da34e983-55ce-4075-9ea5-053c05a24f41"
+      "X-Idempotency-Key: 99f7661b-a49b-416f-8baf-70b49bdf731b"
     ],
     "body": {
       "productCode": "CONSUMER_CASH_LOAN_V1",
@@ -1265,7 +1271,7 @@ window.DEMO_EVENTS = [
       "settlementAccountId": "ACC-000001",
       "documents": [
         {
-          "documentId": "DMS-OBJ-e9f842c5b1144b778ff66f2c61e02fff",
+          "documentId": "DMS-OBJ-6227f84976d647a0a7d1187c69cf87f6",
           "documentType": "INCOME_PROOF"
         }
       ]
@@ -1285,8 +1291,8 @@ window.DEMO_EVENTS = [
         "details": []
       },
       "meta": {
-        "correlationId": "65c96589-2518-4b93-8001-0c6563350894",
-        "timestamp": "2026-12-07T16:24:39.718412Z"
+        "correlationId": "6a264842-2720-48c9-8e10-a11131a9aacf",
+        "timestamp": "2026-12-08T07:45:11.389824Z"
       }
     },
     "check": {
@@ -1314,42 +1320,42 @@ window.DEMO_EVENTS = [
     "type": "verify",
     "label": "hồ sơ và bản ghi idempotency sau Thời điểm 5, request không có token",
     "target": "saga",
-    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-07 16:24:32.520045+00' AND '2026-12-07 16:24:39.981975+00' ORDER BY a.created_at\"",
+    "command": "scripts/demo/sql.sh saga \"SELECT a.id AS loan_application_id, a.requested_amount, r.idempotency_key, r.request_hash FROM loan_application a LEFT JOIN idempotency_record r ON r.resource_id = a.id AND r.operation_type = 'SUBMIT_APPLICATION' WHERE a.customer_subject = 'customer-user-001' AND a.created_at BETWEEN '2026-12-08 07:45:01.934277+00' AND '2026-12-08 07:45:11.721855+00' ORDER BY a.created_at\"",
     "filled": [
       {
         "value": "customer-user-001",
         "source": "claim sub trong token đăng nhập của khách hàng"
       },
       {
-        "value": "2026-12-07 16:24:32.520045+00",
+        "value": "2026-12-08 07:45:01.934277+00",
         "source": "thời điểm lần chạy demo bắt đầu, theo giờ của database"
       },
       {
-        "value": "315f2a2f-6746-4cf5-a598-8611a060dac9",
+        "value": "1158c4b3-1195-41fe-b911-a1215771b7b5",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 1"
       },
       {
-        "value": "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+        "value": "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
         "source": "loanApplicationId trong response BFF trả về ở Thời điểm 1"
       },
       {
-        "value": "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e",
+        "value": "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc",
         "source": "request_hash trong database của Saga ở Thời điểm 1"
       },
       {
-        "value": "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
+        "value": "8165895f-127c-44e6-9be2-457f5738c2ac",
         "source": "X-Idempotency-Key script gửi ở Thời điểm 4"
       },
       {
-        "value": "b7497024-67b1-4c01-b985-7bc5d2541daf",
+        "value": "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
         "source": "loanApplicationId của request được xử lý thật ở Thời điểm 4"
       },
       {
-        "value": "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5",
+        "value": "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508",
         "source": "request_hash của key dùng cho 5 request ở Thời điểm 4"
       },
       {
-        "value": "2026-12-07 16:24:39.981975+00",
+        "value": "2026-12-08 07:45:11.721855+00",
         "source": "thời điểm ngay sau response ở Thời điểm 5, request không có token, theo giờ của database"
       }
     ],
@@ -1365,19 +1371,19 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ],
         [
-          "b7497024-67b1-4c01-b985-7bc5d2541daf",
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
           "30000000",
-          "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
-          "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5"
+          "8165895f-127c-44e6-9be2-457f5738c2ac",
+          "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n b7497024-67b1-4c01-b985-7bc5d2541daf |         30000000 | f123a2b2-9816-44ed-a51f-e6c36ad9a7b0 | 39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5\n(2 rows)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508\n(2 rows)"
     },
     "actual": {
       "header": [
@@ -1388,19 +1394,19 @@ window.DEMO_EVENTS = [
       ],
       "rows": [
         [
-          "0dc91334-e6a7-4097-a052-0c879cb7fdd7",
+          "ddbd47d3-82d6-4b16-bcbb-40fb909d012d",
           "50000000",
-          "315f2a2f-6746-4cf5-a598-8611a060dac9",
-          "d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e"
+          "1158c4b3-1195-41fe-b911-a1215771b7b5",
+          "05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc"
         ],
         [
-          "b7497024-67b1-4c01-b985-7bc5d2541daf",
+          "1b496ac0-00e9-400f-aecf-6e6c5e3e74c1",
           "30000000",
-          "f123a2b2-9816-44ed-a51f-e6c36ad9a7b0",
-          "39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5"
+          "8165895f-127c-44e6-9be2-457f5738c2ac",
+          "01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508"
         ]
       ],
-      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n 0dc91334-e6a7-4097-a052-0c879cb7fdd7 |         50000000 | 315f2a2f-6746-4cf5-a598-8611a060dac9 | d92e8dc7071e52060627beab963bccbc31e773734d1779b4161cf326c73f5e4e\n b7497024-67b1-4c01-b985-7bc5d2541daf |         30000000 | f123a2b2-9816-44ed-a51f-e6c36ad9a7b0 | 39c88fd8b7bd9919515cafd51ecca310322e6510971638a27695fc66ab286df5\n(2 rows)"
+      "text": "         loan_application_id          | requested_amount |           idempotency_key            |                           request_hash                           \n--------------------------------------+------------------+--------------------------------------+------------------------------------------------------------------\n ddbd47d3-82d6-4b16-bcbb-40fb909d012d |         50000000 | 1158c4b3-1195-41fe-b911-a1215771b7b5 | 05e8933ca3b23dcc4f313dac1295d9aba516732f9a81d420bc11d887012ee2fc\n 1b496ac0-00e9-400f-aecf-6e6c5e3e74c1 |         30000000 | 8165895f-127c-44e6-9be2-457f5738c2ac | 01b275db1f07229fa1e81d3cb9439e4e27631603c324899b34b6e958f7a6c508\n(2 rows)"
     },
     "differences": [],
     "ok": true
