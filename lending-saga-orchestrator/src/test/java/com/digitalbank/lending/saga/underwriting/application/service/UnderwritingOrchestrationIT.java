@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -291,7 +292,7 @@ public class UnderwritingOrchestrationIT extends AbstractSagaSpringBootIT {
                     claimUseCase.claimNext(
                                     new ClaimUnderwritingExecutionCommand(
                                             "orchestration-test-worker",
-                                            Instant.now(),
+                                            Instant.now().truncatedTo(ChronoUnit.MICROS),
                                             Duration.ofSeconds(15),
                                             3))
                             .orElseThrow();

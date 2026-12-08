@@ -31,6 +31,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -103,7 +104,7 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
         refundPort.reset();
         corePort.reset();
         statusPort.reset();
-        clock.set(Instant.now());
+        clock.set(Instant.now().truncatedTo(ChronoUnit.MICROS));
     }
 
     /**
@@ -673,7 +674,8 @@ class DisbursementWorkerRecoveryIT extends AbstractSagaSpringBootIT {
     /** A clock that tests can set and move forward. */
     static final class MutableClock extends Clock {
 
-        private Instant now = Instant.now();
+        // Whole microseconds, like the app clock: PostgreSQL rounds extra digits on save.
+        private Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
 
         void set(Instant value) {
             now = value;

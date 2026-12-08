@@ -35,6 +35,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -487,7 +488,7 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
         UUID applicationId = UUID.randomUUID();
         LoanApplicationRowFixture.insertApprovedSigned(jdbcTemplate, applicationId);
         confirmUseCase.confirm(ConfirmDisbursementFixture.command(applicationId));
-        CLOCK.set(Instant.now());
+        CLOCK.set(Instant.now().truncatedTo(ChronoUnit.MICROS));
         return applicationId;
     }
 
@@ -686,7 +687,8 @@ class DisbursementExecutionIT extends AbstractSagaSpringBootIT {
     /** A clock that tests can set and move forward. */
     private static final class TestClock extends Clock {
 
-        private Instant now = Instant.now();
+        // Whole microseconds, like the app clock: PostgreSQL rounds extra digits on save.
+        private Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
 
         void set(Instant value) {
             now = value;
