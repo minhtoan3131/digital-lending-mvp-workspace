@@ -1,27 +1,7 @@
-## Samples
+# Samples
 
-Thư mục này dành cho sample config hoặc sample request không nhạy cảm phục vụ local development.
+Chỗ để sample request hoặc sample config không nhạy cảm cho phát triển local. Hiện chưa có file mẫu nào.
 
+Nên đặt: request không chứa token, config không chứa secret, payload đã ẩn dữ liệu nhạy cảm.
 
-### Được phép đặt
-```text
-sample request không chứa token
-sample config không chứa secret
-sample payload đã ẩn dữ liệu nhạy cảm
-ghi chú thao tác local
-```
-
-
-### Không được đặt
-```text
-JWT thật
-refresh token
-client secret thật
-OTP
-raw PII
-full account number
-document binary
-private key
-.env.local
-```
-
+Không đặt: JWT thật, refresh token, client secret, OTP, dữ liệu cá nhân thật, số tài khoản đầy đủ, file chứng từ, private key, `.env.local`.

@@ -17,6 +17,8 @@ Mọi request cần JWT của khách hàng do Keycloak cấp. Danh tính khách 
 
 CRM, Core Banking và DMS do [`external-systems-simulator`](../external-systems-simulator) đóng vai.
 
+Ngoài các API trên, `GET /api/v1/_security/customer-context` chỉ dùng để kiểm tra token của khách, không phục vụ màn hình nào.
+
 ## Những điểm đáng chú ý
 
 **Dashboard vẫn trả về khi một hệ thống lỗi.** Nếu CRM lỗi, dashboard dùng lời chào mặc định. Nếu Core Banking lỗi, tài khoản được đánh dấu "không lấy được số dư", không bao giờ hiện số dư bằng 0. Khách vẫn thấy màn hình thay vì một trang lỗi. Xem [demo 01](../docs/demo/01-dashboard-degradation.md).
@@ -27,11 +29,11 @@ CRM, Core Banking và DMS do [`external-systems-simulator`](../external-systems-
 
 **Token riêng cho từng nơi nhận.** Khi gọi Saga hoặc Simulator, BFF không chuyển tiếp token của khách. BFF lấy token dịch vụ (client credentials) với scope riêng cho từng nơi, và chuyển danh tính khách sang Saga qua header `X-Customer-Subject` và `X-Customer-Cif-Code`.
 
-**Timeout rõ ràng cho mỗi lời gọi.** Mỗi lời gọi sang Saga có connect timeout và read timeout riêng (2 đến 5 giây trong profile `local`). Hết thời gian thì BFF trả lỗi có mã rõ ràng thay vì để client chờ.
+**Timeout rõ ràng cho mỗi lời gọi.** Mỗi lời gọi ra ngoài có connect timeout và read timeout riêng. Giá trị mặc định: connect 2 giây cho mọi lời gọi; read 2 giây khi đọc hồ sơ từ Saga và khi gọi CRM, Core Banking cho dashboard; 5 giây khi nộp hồ sơ, ký hợp đồng và xác nhận giải ngân; 10 giây khi upload chứng từ sang DMS. Hết thời gian thì BFF trả lỗi có mã rõ ràng thay vì để client chờ; riêng dashboard thì dùng giá trị thay thế như mô tả ở trên.
 
 ## Cấu trúc
 
-Code chia theo tính năng (`dashboard`, `document`, `loanapplication`), mỗi tính năng tách `application` (use case và port) và `adapter` (controller, client gọi ra ngoài). Phần dùng chung trong ứng dụng nằm ở `platform` (bảo mật, correlation id, xử lý lỗi, log).
+Code chia theo tính năng (`dashboard`, `document`, `loanapplication`), mỗi tính năng tách `application` (use case và port) và `adapter` (controller, client gọi ra ngoài). Phần dùng chung trong ứng dụng nằm ở `platform` (bảo mật, correlation id, xử lý lỗi, log) và `foundation` (ngữ cảnh request, danh tính khách dùng chung giữa các tính năng).
 
 Test ArchUnit trong [`architecture/`](src/test/java/com/digitalbank/lending/bff/architecture) kiểm tra, trong đó có:
 
@@ -41,6 +43,8 @@ Test ArchUnit trong [`architecture/`](src/test/java/com/digitalbank/lending/bff/
 - BFF không truy cập database và không dùng code của ứng dụng khác.
 
 ## Chạy và test
+
+Kiến trúc tổng thể và luồng dashboard ở [docs/architecture.md](../docs/architecture.md).
 
 Ứng dụng được khởi động cùng hai ứng dụng còn lại bằng `scripts/local/start-apps.sh`. Xem [README gốc](../README.md#chạy-trên-máy).
 
@@ -52,4 +56,4 @@ scripts/build/mvn-test.sh bff
 scripts/build/mvn-verify.sh bff
 ```
 
-Test giả lập Saga, CRM, Core Banking và DMS bằng MockWebServer, nên không cần ứng dụng khác chạy cùng.
+Test giả lập Saga, CRM, Core Banking và DMS bằng MockWebServer và dùng JWT tạo sẵn trong test, nên không cần Docker, Keycloak hay ứng dụng khác chạy cùng. Riêng `BffServiceTokenProviderLocalKeycloakTest` lấy token từ Keycloak local thật, và chỉ chạy khi đặt biến môi trường `RUN_LOCAL_KEYCLOAK_TESTS=true`.

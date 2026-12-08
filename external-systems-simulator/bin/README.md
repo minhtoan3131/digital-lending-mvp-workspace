@@ -1,3 +1,3 @@
-# Simulator Local/Test CLI
+# bin
 
-Thư mục này sẽ chứa test-only CLI `simulator-admin` trong các giai đoạn sau.
+Thư mục này hiện không có công cụ nào. Các script hỗ trợ Simulator (đổi lỗi giả lập, xem journal, lấy token) nằm ở [`scripts/tools/`](../../scripts/tools/README.md).

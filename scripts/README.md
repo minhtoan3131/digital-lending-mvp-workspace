@@ -1,9 +1,10 @@
 # Scripts
 
 Mọi script chạy được từ bất kỳ thư mục nào và đọc cấu hình từ `.env.local` ở thư mục gốc repo.
-Chỉ có một sự phụ thuộc: các script ở `build/`, `tools/` và `demo/` cần hạ tầng và ứng dụng đã
-được khởi động bằng các script trong `local/`. Ngoài ra, không script nào gọi script ở thư mục
-khác.
+Chỉ có một sự phụ thuộc: các script ở `tools/` và `demo/` cần hạ tầng và ứng dụng đã được khởi
+động bằng các script trong `local/`. Ở `build/`, `mvn-test.sh` không cần gì; `mvn-verify.sh` cần
+Docker với Saga và Simulator (BFF thì không), và cần thêm Keycloak local đang chạy khi chạy integration test của Saga. Ngoài ra, không
+script nào gọi script ở thư mục khác.
 
 | Thư mục | Dùng để | Xem |
 |---|---|---|

@@ -1,23 +1,14 @@
-## Keycloak Local Configuration
+# Keycloak local
 
-Thư mục này dành cho cấu hình Keycloak local của MVP.
+[`digital-lending-mvp-realm.json`](digital-lending-mvp-realm.json) là realm `digital-lending-mvp`, được Docker Compose import khi Keycloak khởi động. Keycloak chạy ở `http://127.0.0.1:8446`.
 
+Realm có:
 
-### Dự kiến chứa về sau
+- hai khách hàng test: `customer-user-001`, `customer-user-002`;
+- một nhân viên test: `operator-001`;
+- client cho người dùng test: `local-customer-cli`, `local-operations-cli`;
+- client dịch vụ: `lending-bff-gateway`, `lending-saga-orchestrator`.
 
-```text
-realm import/export file
-realm README
-ghi chú về customer test user
-ghi chú về operator test user
-ghi chú về service clients
-```
+Lấy token bằng [`scripts/tools/get-token.sh`](../../scripts/tools/README.md). Tên client và mật khẩu test lấy từ `.env.local` (mẫu ở `.env.local.example`).
 
-### Ranh giới
-
-Thư mục này không triển khai Spring Security trong BFF hoặc Saga.
-
-Thư mục này không chứng minh application đã validate JWT.
-
-Thư mục này không chứa token thật, refresh token, client secret cá nhân hoặc credential dùng riêng trên máy local.
-
+Không đưa token thật, refresh token hay credential dùng riêng trên máy cá nhân vào file realm.

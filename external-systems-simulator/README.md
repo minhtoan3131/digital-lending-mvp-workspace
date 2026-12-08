@@ -5,24 +5,24 @@ Simulator đóng vai các hệ thống bên ngoài mà BFF và Saga cần gọi:
 Simulator có ba mục đích:
 
 - chạy được toàn bộ luồng vay trên một máy, không cần hệ thống thật;
-- bật lỗi theo ý muốn (timeout, từ chối, không phản hồi) để kiểm tra cách BFF và Saga xử lý;
+- bật lỗi theo ý muốn (trả lỗi, từ chối, trả lời quá chậm) để kiểm tra cách BFF và Saga xử lý;
 - làm nguồn đối chứng độc lập: Simulator ghi lại mọi lệnh gọi nó nhận được, nên có thể kiểm tra hành vi của Saga từ phía bên kia thay vì chỉ tin dữ liệu Saga tự ghi.
 
 ## Các hệ thống được giả lập
 
 | Hệ thống | Giao thức | Endpoint hoặc hàm | Ai gọi |
 |---|---|---|---|
-| CRM | REST | `GET /v1/crm/customer-records/{customerNo}` | BFF |
-| Core Banking: số dư | REST | `GET /v1/core/accounts/{accountRef}/balances` | BFF |
-| Kho chứng từ (DMS) | REST | `POST /v1/dms/objects` | BFF |
-| AML | REST | `POST /v1/aml/screening-cases` | Saga |
-| CIC | REST | `POST /v1/cic/credit-reports` | Saga |
-| eKYC | REST | `POST /v1/ekyc/verification-cases` | Saga |
+| CRM | REST | `GET /simulator/v1/crm/customer-records/{customerNo}` | BFF |
+| Core Banking: số dư | REST | `GET /simulator/v1/core/accounts/{accountRef}/balances` | BFF |
+| Kho chứng từ (DMS) | REST | `POST /simulator/v1/dms/objects` | BFF |
+| AML | REST | `POST /simulator/v1/aml/screening-cases` | Saga |
+| CIC | REST | `POST /simulator/v1/cic/credit-reports` | Saga |
+| eKYC | REST | `POST /simulator/v1/ekyc/verification-cases` | Saga |
 | Rule engine | gRPC | `Evaluate` | Saga |
 | Dịch vụ phí | gRPC | `CollectFee`, `RefundFee` | Saga |
-| Core Banking: chuyển tiền | REST | `POST /v1/core/transactions`, `GET /v1/core/transactions/{clientTransactionRef}` | Saga |
+| Core Banking: chuyển tiền | REST | `POST /simulator/v1/core/transactions`, `GET /simulator/v1/core/transactions/{clientTransactionRef}` | Saga |
 
-Mọi lời gọi cần JWT dịch vụ do Keycloak cấp, kèm scope của đúng hệ thống đó (ví dụ `simulator.fee.invoke`, `simulator.core.disburse`).
+Mọi lời gọi cần JWT dịch vụ do Keycloak cấp, kèm scope của đúng hệ thống đó (ví dụ `simulator.fee.invoke`, `simulator.core.disburse`). Endpoint `GET /simulator/v1/_security/service-context` chỉ dùng để kiểm tra token dịch vụ, không thuộc hệ thống giả lập nào.
 
 ## Chặn trùng như hệ thống thật
 
@@ -40,13 +40,13 @@ Một công tắc chung, lưu trong database, quyết định Simulator đang gi
 
 | Lỗi | Hành vi |
 |---|---|
-| `CRM_UNAVAILABLE` | CRM không phản hồi. |
-| `CORE_BALANCE_UNAVAILABLE` | Core không trả được số dư. |
+| `CRM_UNAVAILABLE` | CRM trả lỗi 503 ngay. |
+| `CORE_BALANCE_UNAVAILABLE` | Core trả lỗi 503 khi hỏi số dư. |
 | `AML_HARD_HIT` | AML báo khách nằm trong danh sách cấm. |
 | `CIC_TIMEOUT` | CIC giữ request cho tới khi bên gọi hết thời gian chờ. |
 | `RULE_REJECT` | Rule engine từ chối hồ sơ. |
 | `FEE_DECLINED` | Dịch vụ phí từ chối các lệnh thu phí mới. |
-| `FEE_UNAVAILABLE` | Dịch vụ phí không phản hồi. |
+| `FEE_UNAVAILABLE` | Dịch vụ phí trả lỗi gRPC `UNAVAILABLE` ngay cho cả thu phí và hoàn phí, không lưu gì. |
 | `CORE_UNKNOWN_OUTCOME` | Core lưu giao dịch chuyển tiền, rồi trả lời chậm hơn thời gian chờ của bên gọi: tiền đã chuyển nhưng bên gọi không biết. |
 | `CORE_REJECTED` | Core từ chối dứt khoát các lệnh chuyển tiền mới. |
 
@@ -80,7 +80,7 @@ Các demo dùng journal để chứng minh, ví dụ, Core chỉ nhận đúng m
 
 ## Cấu trúc
 
-Mỗi hệ thống giả lập là một package riêng (`crm`, `core`, `dms`, `aml`, `cic`, `ekyc`, `rule`, `fee`). Phần dùng chung nằm ở `fault` (lỗi giả lập), `journal`, `platform` (bảo mật, gRPC, persistence, lưu file) và `admin` (lệnh dòng lệnh mà các script trong `scripts/tools/` dùng). Test ArchUnit nằm ở [`architecture/`](src/test/java/com/digitalbank/lending/simulator/architecture).
+Mỗi hệ thống giả lập là một package riêng (`crm`, `core`, `dms`, `aml`, `cic`, `ekyc`, `rule`, `fee`). Package `underwriting` giữ phần kiểm tra request và định dạng lỗi dùng chung của AML, CIC và eKYC. Phần dùng chung còn lại nằm ở `fault` (lỗi giả lập), `journal`, `seed` (ghi nhận seed kỹ thuật ban đầu, chạy lặp lại không gây trùng), `platform` (bảo mật, gRPC, persistence, lưu file) và `admin` (lệnh dòng lệnh mà các script trong `scripts/tools/` dùng). Test ArchUnit nằm ở [`architecture/`](src/test/java/com/digitalbank/lending/simulator/architecture).
 
 ## Chạy và test
 

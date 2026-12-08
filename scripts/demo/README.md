@@ -1,7 +1,7 @@
 # Demo
 
 Mỗi script gọi API công khai của BFF giống như ứng dụng di động, tự kiểm tra kết quả, rồi tạo
-báo cáo HTML ghi lại request, response và kết luận. Output đã ghi sẵn của từng demo nằm trong [`docs/demo/`](../../docs/demo/).
+báo cáo HTML ghi lại request, response và kết luận. Output đã ghi sẵn của từng demo nằm trong [`docs/demo/`](../../docs/demo/) (Markdown), và bản báo cáo HTML của cùng lần chạy được đăng ở [GitHub Pages](https://minhtoan7868.github.io/digital-lending-mvp-workspace/).
 
 | Script | Nội dung |
 |---|---|

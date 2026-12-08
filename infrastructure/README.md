@@ -1,55 +1,14 @@
 # Infrastructure
 
-Thư mục này chứa cấu hình và tài nguyên phục vụ môi trường hạ tầng local của MVP.
+Cấu hình và tài nguyên cho hạ tầng local: PostgreSQL và Keycloak chạy bằng `compose.yaml` ở thư mục gốc. Khởi động và dừng bằng các script trong [`scripts/local/`](../scripts/local/README.md).
 
-Phạm vi của thư mục này là local infrastructure, bao gồm:
+Thư mục này không chứa source code của ba ứng dụng, không phải Maven project và không dùng để tạo thư viện dùng chung.
 
-- certificate local;
-- Keycloak realm import/export;
-- PostgreSQL initialization;
-- sample config hoặc sample request không nhạy cảm.
+| Thư mục | Nội dung |
+|---|---|
+| [`keycloak/`](keycloak/README.md) | Realm `digital-lending-mvp` được import khi Keycloak khởi động. |
+| [`postgres/`](postgres/README.md) | Script tạo database và user khi PostgreSQL khởi động lần đầu. |
+| [`certs/`](certs/README.md) | Chỗ để certificate local. Hiện chưa được dùng. |
+| [`samples/`](samples/README.md) | Chỗ để sample request hoặc config không nhạy cảm. Hiện chỉ có README. |
 
-Thư mục này không chứa source code của ba deployable unit:
-
-- lending-bff-gateway;
-- lending-saga-orchestrator;
-- external-systems-simulator.
-
-Thư mục này không phải Maven project, không phải Java module và không được dùng để tạo shared runtime library.
-
-## Cấu trúc
-
-```text
-infrastructure/
-├── certs/
-├── keycloak/
-├── postgres/
-└── samples/
-````
-
-## Ranh giới trách nhiệm
-
-### certs/
-
-Chứa quy ước, hướng dẫn hoặc output certificate local phục vụ Docker Compose và test local.
-
-Không commit private key, certificate cá nhân, secret thật hoặc material nhạy cảm.
-
-### keycloak/
-
-Chứa file realm export/import cho Keycloak local.
-
-Không hardcode secret thật dùng riêng trên máy cá nhân.
-
-### postgres/
-
-Chứa init script phục vụ tạo logical database, user và quyền local cho PostgreSQL.
-
-Không chứa migration nghiệp vụ của Saga hoặc Simulator.
-
-### samples/
-
-Chứa sample config hoặc sample request không nhạy cảm.
-
-Không chứa token, OTP, secret, raw PII hoặc document binary.
-EOF
+Không commit secret thật, token, private key hay dữ liệu cá nhân vào thư mục này.

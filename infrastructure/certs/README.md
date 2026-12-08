@@ -1,30 +1,5 @@
-## Local Certificates
+# Certificate local
 
-Thư mục này dành cho local CA và certificate dùng trong môi trường Docker Compose local.
+Thư mục này dành cho certificate local. Hiện chưa có thành phần nào dùng: Keycloak và các ứng dụng giao tiếp qua HTTP trên `127.0.0.1`.
 
-### Dự kiến sử dụng về sau
-
-Certificate local có thể phục vụ các hostname:
-
-```text
-bff.local
-saga.local
-simulator.local
-keycloak.local
-````
-
-### Không commit
-
-Không commit các file nhạy cảm như:
-
-```text
-*.key
-*.pem
-*.p12
-*.jks
-*.crt
-*.csr
-*.srl
-```
-
-
+Thư mục `generated/` (nếu có) chứa file do máy bạn tự sinh. Git bỏ qua mọi file ở đây, trừ `.gitignore` và README này, nên không file nhạy cảm nào bị commit (`*.key`, `*.pem`, `*.crt`, `*.csr`, `*.srl`...).
