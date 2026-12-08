@@ -45,7 +45,7 @@ public abstract class AbstractSagaPostgresTestcontainersBase {
      * use the same container instance during one JVM test run.
      */
     @ServiceConnection
-    protected static PostgreSQLContainer postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:15-alpine"));
+    protected static PostgreSQLContainer postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"));
 
     /**
      * Starts the shared PostgreSQL container once when this class is loaded.
