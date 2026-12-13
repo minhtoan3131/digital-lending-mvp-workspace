@@ -1,12 +1,12 @@
 # Digital Lending: API Gateway, Omnichannel BFF và Saga giải ngân
 
-[![CI](https://github.com/minhtoan7868/digital-lending-mvp-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/minhtoan7868/digital-lending-mvp-workspace/actions/workflows/ci.yml)
+[![CI](https://github.com/minhtoan3131/digital-lending-mvp-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/minhtoan3131/digital-lending-mvp-workspace/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Keycloak 26](https://img.shields.io/badge/Keycloak-26-4D4D4D?logo=keycloak&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker_Compose-local-2496ED?logo=docker&logoColor=white)
-[![Demo](https://img.shields.io/badge/Demo-8_b%C3%A1o_c%C3%A1o-0A7EA4)](https://minhtoan7868.github.io/digital-lending-mvp-workspace/)
+[![Demo](https://img.shields.io/badge/Demo-8_b%C3%A1o_c%C3%A1o-0A7EA4)](https://minhtoan3131.github.io/digital-lending-mvp-workspace/)
 
 Digital Lending là dự án backend Java cá nhân cho quy trình vay tiêu dùng số: khách xem dashboard, tải chứng từ, nộp hồ sơ, chờ thẩm định, ký hợp đồng bằng OTP và nhận giải ngân.
 
@@ -140,20 +140,20 @@ Mô tả đầy đủ các script ở [scripts/README.md](scripts/README.md).
 
 ## Demo
 
-[Xem mục lục 8 báo cáo demo trên GitHub Pages](https://minhtoan7868.github.io/digital-lending-mvp-workspace/)
+[Xem mục lục 8 báo cáo demo trên GitHub Pages](https://minhtoan3131.github.io/digital-lending-mvp-workspace/)
 
 Mỗi demo gọi API công khai của BFF như ứng dụng di động, tự kiểm tra kết quả và tạo báo cáo HTML. Cùng một lần chạy được lưu thành hai bản: báo cáo HTML trên GitHub Pages và bản Markdown trong [docs/demo](docs/demo) để đọc ngay trên GitHub.
 
 | Demo | Nội dung | Markdown |
 |---|---|---|
-| [00](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-00.html) | Hành trình vay trọn vẹn: từ mở ứng dụng đến nhận tiền | [00-full-journey.md](docs/demo/00-full-journey.md) |
-| [01](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-01.html) | Dashboard khi CRM hoặc Core Banking gặp lỗi | [01-dashboard-degradation.md](docs/demo/01-dashboard-degradation.md) |
-| [02](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-02.html) | Gửi lại request nộp hồ sơ, kể cả gửi song song | [02-idempotent-submit.md](docs/demo/02-idempotent-submit.md) |
-| [03](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-03.html) | Thẩm định: duyệt, từ chối, chuyển xét duyệt thủ công | [03-underwriting-outcomes.md](docs/demo/03-underwriting-outcomes.md) |
-| [04](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-04.html) | Ký hợp đồng: đúng chủ hồ sơ, đúng trạng thái, đúng OTP | [04-contract-signing-security.md](docs/demo/04-contract-signing-security.md) |
-| [05](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-05.html) | Giải ngân: thu phí trước, chuyển tiền sau | [05-disbursement.md](docs/demo/05-disbursement.md) |
-| [06](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-06.html) | Core Banking trả lời quá chậm | [06-core-unknown-outcome-recovery.md](docs/demo/06-core-unknown-outcome-recovery.md) |
-| [07](https://minhtoan7868.github.io/digital-lending-mvp-workspace/demo-07.html) | Core Banking từ chối chuyển tiền và hoàn phí | [07-core-rejection-fee-refund.md](docs/demo/07-core-rejection-fee-refund.md) |
+| [00](https://minhtoan3131.github.io/digital-lending-mvp-workspace/demo-00.html) | Hành trình vay trọn vẹn: từ mở ứng dụng đến nhận tiền | [00-full-journey.md](docs/demo/00-full-journey.md) |
+| [01](https://minhtoan3131.github.io/digital-lending-mvp-workspace/demo-01.html) | Dashboard khi CRM hoặc Core Banking gặp lỗi | [01-dashboard-degradation.md](docs/demo/01-dashboard-degradation.md) |
+| [02](https://minhtoan3131.github.io/digital-lending-mvp-workspace/demo-02.html) | Gửi lại request nộp hồ sơ, kể cả gửi song song | [02-idempotent-submit.md](docs/demo/02-idempotent-submit.md) |
+| [03](https://minhtoan3131.github.io/digital-lending-mvp-workspace/demo-03.html) | Thẩm định: duyệt, từ chối, chuyển xét duyệt thủ công | [03-underwriting-outcomes.md](docs/demo/03-underwriting-outcomes.md) |
+| [04](https://minhtoan3131.github.io/digital-lending-mvp-workspace/demo-04.html) | Ký hợp đồng: đúng chủ hồ sơ, đúng trạng thái, đúng OTP | [04-contract-signing-security.md](docs/demo/04-contract-signing-security.md) |
+| [05](https://minhtoan3131.github.io/digital-lending-mvp-workspace/demo-05.html) | Giải ngân: thu phí trước, chuyển tiền sau | [05-disbursement.md](docs/demo/05-disbursement.md) |
+| [06](https://minhtoan3131.github.io/digital-lending-mvp-workspace/demo-06.html) | Core Banking trả lời quá chậm | [06-core-unknown-outcome-recovery.md](docs/demo/06-core-unknown-outcome-recovery.md) |
+| [07](https://minhtoan3131.github.io/digital-lending-mvp-workspace/demo-07.html) | Core Banking từ chối chuyển tiền và hoàn phí | [07-core-rejection-fee-refund.md](docs/demo/07-core-rejection-fee-refund.md) |
 
 Ở các bước có dữ liệu cần đối chiếu, báo cáo kèm câu truy vấn database của Saga hoặc Simulator.
 
